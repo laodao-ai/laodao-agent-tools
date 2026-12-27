@@ -23,7 +23,7 @@ READERS = (claude, codex, antigravity)
 # 本机见过、有会话记录、但还没有模块读的 Agent：名字、目录、记录的后缀。
 UNSUPPORTED = (
     ("Qoder CN", "~/.qoder-cn/projects", (".jsonl",)),
-    ("Cursor", "~/.cursor/projects", (".jsonl",)),
+    ("Grok Build（原 Cursor）", "~/.cursor/projects", (".jsonl",)),
     ("WorkBuddy", "~/.workbuddy/projects", (".jsonl",)),
     ("CodeBuddy", "~/.codebuddy/projects", (".jsonl",)),
     ("DeepSeek Harness", "~/.dsh/sessions", (".jsonl", ".jsonl.zstd")),

@@ -2,6 +2,7 @@
 import os
 
 import checkup_agents as agents
+import checkup_codex as codex
 import checkup_common as common
 import checkup_files as files
 import checkup_records as records
@@ -19,6 +20,13 @@ CATEGORIES = (
 )
 CHECKUP_NAME = "laodao-skill-checkup"
 MISSED_IN_TEXT = 60
+# Codex 里没调用它的地方，先看什么。各版本给模型看的不一样，不能一律怪描述。
+CODEX_ADVICE = (
+    (codex.NAMES_ONLY, "0.176.0 起", "缺省只给模型看名字和位置，不给描述。先看名字能不能看出任务。"
+                                    "用户设了 omit_skill_descriptions = false 时仍给描述，设没设没有查"),
+    (codex.WITH_DESCRIPTIONS, "0.176.0 之前", "名字和描述都给模型看，两样都看"),
+    (codex.UNKNOWN_LIST, "不知道版本", "记录里没有版本号，或者看不出是哪一种。先看名字，再看描述"),
+)
 
 
 def local_time(moment):
@@ -311,7 +319,11 @@ def find_missed(target, directories, words):
         "，".join("%s %d 句" % item for item in spoken.items()), len(hits)))
     search.report.add_not_checked("算不算漏触发", "只列事实。用户那句话是不是在要这个 Skill 做的事，要读原话判断")
     search.report.add_not_checked("当时装没装这个 Skill", "记录早于安装的日期时，没调用是正常的")
+    missed = [hit for hit in hits if hit["agent"] == codex.NAME and not hit["used_this_turn"]]
+    by_version = [{"versions": versions, "count": sum(hit["codex_shows"] == shows for hit in missed), "look_at": advice}
+                  for shows, versions, advice in CODEX_ADVICE]
     return search.result(target, words=words, counts=counts(hits), spoken=spoken,
+                         codex_not_used=[item for item in by_version if item["count"]],
                          counts_by_agent={name: counts([hit for hit in hits if hit["agent"] == name]) for name in spoken},
                          hits=hits)
 
@@ -329,6 +341,10 @@ def _missed_one(task):
         if matched:
             _, record = _read_mentions(reader, path, names)
             found = describe_hits(reader, path, matched, [item for _, item in said], record, target)
+            version = codex.version_of(picked.rows) if reader is codex else None
+            for hit in found:
+                hit["codex_version"] = version
+                hit["codex_shows"] = codex.skill_list_of(version) if reader is codex else None
         return ([mark for mark, _ in said], found), None
     except OSError as exc:
         return None, exc.strerror or str(exc)
@@ -372,6 +388,10 @@ def missed_text(result):
              for name, c in result["counts_by_agent"].items()]
     lines = ["%s：%s" % (result["skill"]["name"], result["status"]), "找的词：%s" % "、".join(result["words"]), ""]
     lines += table(rows) + ["", "一轮从这句话算起，到用户下一次开口之前。"]
+    if result["codex_not_used"]:
+        lines += ["", "Codex 没调用的，先看什么"]
+        lines += ["- %s（%d 处）：%s。" % (item["versions"], item["count"], item["look_at"]) for item in result["codex_not_used"]]
+        lines.append("版本是会话开始时的。后来升级过的会话，这里看不出。")
     missed = [hit for hit in result["hits"] if not hit["used_this_turn"]]
     called = [hit for hit in result["hits"] if hit["used_this_turn"]]
     for title, hits, limit in (("那一轮没有调用它", missed, MISSED_IN_TEXT), ("那一轮调用了它", called, 10)):
@@ -387,6 +407,8 @@ def missed_text(result):
 
 def hit_lines(hit):
     notes = [hit["agent"]]
+    if hit["agent"] == codex.NAME:
+        notes = ["%s %s" % (codex.NAME, hit["codex_version"]) if hit["codex_version"] else codex.NAME + "，不知道版本"]
     if hit["used_this_turn"]:
         notes.append("%s%s，第 %d 行" % (hit["used_this_turn"]["how"], "（推断）" if hit["used_this_turn"]["inferred"] else "",
                                       hit["used_this_turn"]["record_line"]))

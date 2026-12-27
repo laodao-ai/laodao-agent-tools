@@ -430,11 +430,11 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </script>
 </head>
 <body>
-<main data-run="1" data-version="第 1 次出，2026-12-27 11:28" data-source="sort-list.source.md">
+<main data-run="3" data-version="第 3 次出，2026-12-27 12:34" data-source="sort-list.source.md">
 <header class="hero" id="top" data-where="开头和概览图">
 <h1>sort-list 评估报告</h1>
 <div class="lsc-fact" title="被查的是 sort-list：把清单排好序，去掉重复项。" >被查的是 <code>sort-list</code>：把清单排好序，去掉重复项。</div>
-<div class="lsc-fact" title="合成样本，第 1 版｜第 1 次出，2026-12-27 11:28｜docs/examples/sort-list" data-no-annotate>合成样本，第 1 版｜第 1 次出，2026-12-27 11:28｜<code>docs/examples/sort-list</code></div>
+<div class="lsc-fact" title="合成样本，第 1 版｜第 3 次出，2026-12-27 12:34｜docs/examples/sort-list" data-no-annotate>合成样本，第 1 版｜第 3 次出，2026-12-27 12:34｜<code>docs/examples/sort-list</code></div>
 <div class="lead">能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。</div>
 <div class="lsc-board" data-no-annotate>
 <div class="lsc-stat lsc-stat-grade lsc-suggest"><b>可以改进</b><span>总评</span></div>
@@ -793,8 +793,8 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4>本工具本来就不查的</h4>
 <ul>
 <li>在各家装上以后能不能用。没有实际装过、跑过，只看文件和运行记录。</li>
-<li>没核对过的 Agent。私有字段只对过 Claude Code、Cursor、VS Code；描述长度只对过 Claude Code 和 Codex。</li>
-<li>各家后来的改动。对照的是 2026-11-07 的文档和源码。</li>
+<li>没核对过的 Agent。私有字段只对过 Claude Code、Grok Build（原 Cursor）的桌面版、VS Code；描述怎么给模型看，只对过 Claude Code 和 Codex。</li>
+<li>各家后来的改动。对照的是 2026-11-07 的文档和源码，Codex 怎么列 Skill、Grok Build（原 Cursor）的字段是 2026-12-27 的。</li>
 <li>操作系统之间的差别，例如在 Windows 上能不能跑。</li>
 </ul>
 </div>
@@ -848,7 +848,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <section id="rules" data-where="规则">
 <div class="section-head"><h2>规则</h2></div>
 <details class="lsc lsc-file lsc-block">
-<summary class="lsc-name"><b>第一级 写清楚</b>6 个要点，29 条规则。这次有意见的：<span class="lsc-tag lsc-suggest">1.1</span></summary>
+<summary class="lsc-name"><b>第一级 写清楚</b>6 个要点，30 条规则。这次有意见的：<span class="lsc-tag lsc-suggest">1.1</span></summary>
 <h4 class="lsc-point" id="point-spec" data-lsc="point-spec">合规范 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-skill-md-missing" data-lsc="rule-skill-md-missing">
 <h5>Skill 目录里要有 SKILL.md（<code>skill-md-missing</code>）</h5>
@@ -936,11 +936,10 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </div>
 <div class="lsc-rule" id="rule-description-length" data-lsc="rule-description-length">
 <h5>description 不超过 1024 个字符（<code>description-length</code>）</h5>
-<p>不符合开放规范。Codex 会从这里截断，别的 Agent 可能拒绝。</p>
+<p>不符合开放规范。有的 Agent 可能拒绝。</p>
 <p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`description` field</a></li>
-<li><a href="https://github.com/openai/codex/blob/main/codex-rs/ext/skills/src/render.rs">Codex 源码，render.rs</a></li>
 </ul>
 </div>
 <div class="lsc-rule" id="rule-compatibility-length" data-lsc="rule-compatibility-length">
@@ -977,12 +976,22 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </ul>
 </div>
 <h4 class="lsc-point" id="point-description" data-lsc="point-description">描述 <span class="lsc-tag lsc-good">好</span></h4>
+<div class="lsc-rule" id="rule-name-unclear" data-lsc="rule-name-unclear">
+<h5>名字要说出它做什么（<code>name-unclear</code>）</h5>
+<p>Codex 从 0.176.0 起，缺省只把 Skill 的名字和位置给模型看，不给描述。只报 <code>release</code>、<code>helper</code>、<code>utils</code> 这类看不出做什么的名字，例如写发布说明的 <code>release</code> 改叫 <code>write-release-notes</code>。名字已经看得出任务的不报，也不用把描述里的内容都放进名字。改名有代价：目录名、别处的引用、用户的习惯都要跟着改，意见里要写明。不改名也有办法：用户点名用它，或者在 <code>~/.codex/config.toml</code> 的 <code>[features]</code> 下写 <code>omit_skill_descriptions = false</code>，让模型重新看到描述。</p>
+<p>模型判断，最高标「建议」。依据：Codex 官方文档的建议</p>
+<ul>
+<li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Skill descriptions in Codex CLI</a></li>
+<li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Skill descriptions in Codex CLI</a></li>
+</ul>
+</div>
 <div class="lsc-rule" id="rule-description-unclear" data-lsc="rule-description-unclear">
 <h5>描述写清做什么、什么时候用（<code>description-unclear</code>）</h5>
-<p>模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。</p>
-<p>模型判断，最高标「建议」。依据：开放规范的建议</p>
+<p>Claude Code 等 Agent 里，模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。Codex 从 0.176.0 起缺省只给模型看名字，见「名字要说出它做什么」；描述仍是必填，用户挑 Skill 时会看到，也要写清。</p>
+<p>模型判断，最高标「建议」。依据：开放规范和 Codex 官方文档的建议</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`description` field</a></li>
+<li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Skill descriptions in Codex CLI</a></li>
 </ul>
 </div>
 <div class="lsc-rule" id="rule-description-too-broad" data-lsc="rule-description-too-broad">
@@ -1276,7 +1285,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-triggered" data-lsc="point-triggered">该用时用上了 <span class="lsc-tag lsc-unchecked">没查</span></h4>
 <div class="lsc-rule" id="rule-missed-trigger" data-lsc="rule-missed-trigger">
 <h5>该用的时候，模型用上了它（<code>missed-trigger</code>）</h5>
-<p>在运行记录里找这样的地方：用户说的话符合描述，模型却没有载入它。没载入，正文写得再好也不起作用。多半要改描述，把用户实际的说法补进去。</p>
+<p>在运行记录里找这样的地方：用户要的正是它做的事，模型却没有载入它。没载入，正文写得再好也不起作用。怎么改，看那一家给模型看了什么。Claude Code 给看描述，多半要把用户实际的说法补进去。Codex 从 0.176.0 起缺省只给看名字，先看名字能不能看出任务，见「名字要说出它做什么」。</p>
 <p>模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来找是本工具归纳</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/optimizing-descriptions">agentskills.io 描述优化指南，The optimization loop</a></li>
@@ -1368,7 +1377,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-not-truncated" data-lsc="point-not-truncated">描述不被截断 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-description-truncated" data-lsc="rule-description-truncated">
 <h5>描述不超过 Claude Code 的显示长度（<code>description-truncated</code>）</h5>
-<p>Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 1,024 个字符截断，和规范的上限一样，由「description 不超过 1024 个字符」那条查。</p>
+<p>Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 0.176.0 起缺省不把描述给模型看，见「名字要说出它做什么」。规范的上限由「description 不超过 1024 个字符」那条查。</p>
 <p>脚本查，最高标「建议」。依据：Claude Code 的实际行为</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Skill descriptions are cut short</a></li>
@@ -1377,11 +1386,11 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-invocation" data-lsc="point-invocation">调用限制各家都配 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-invocation-limit-one-host" data-lsc="rule-invocation-limit-one-host">
 <h5>只许手动调用的，每一家都要配（<code>invocation-limit-one-host</code>）</h5>
-<p>不想让模型自动用时，Claude Code、Cursor、VS Code 认 frontmatter 里的 <code>disable-model-invocation: true</code>，Codex 认 <code>agents/openai.yaml</code> 里的 <code>allow_implicit_invocation: false</code>。只写一边，在另一边不生效。</p>
-<p>脚本查，最高标「建议」。依据：Codex 和 Cursor 的官方文档</p>
+<p>不想让模型自动用时，Claude Code、Grok Build（原 Cursor）、VS Code 认 frontmatter 里的 <code>disable-model-invocation: true</code>，Codex 认 <code>agents/openai.yaml</code> 里的 <code>allow_implicit_invocation: false</code>。只写一边，在另一边不生效。</p>
+<p>脚本查，最高标「建议」。依据：Codex 和 Grok Build（原 Cursor）的官方文档</p>
 <ul>
 <li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Optional metadata</a></li>
-<li><a href="https://cursor.com/docs/skills">Cursor 文档，Frontmatter fields</a></li>
+<li><a href="https://docs.grok.com/build/agents-window/skills">Grok Build（原 Cursor）文档，Frontmatter fields</a></li>
 </ul>
 </div>
 <h4 class="lsc-point" id="point-no-host-only" data-lsc="point-no-host-only">不靠某一家的功能 <span class="lsc-tag lsc-good">好</span></h4>
@@ -2272,7 +2281,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
   }
 })();
 </script>
-<script type="application/json" id="lsc-intro-data">{"title": "laodao-skill-checkup 评估", "name": "sort-list", "date": "2026-12-27", "version": "合成样本，第 1 版", "grade": "可以改进", "gradeKind": "lsc-suggest", "kinds": [{"name": "必改", "css": "lsc-must", "count": 0}, {"name": "建议", "css": "lsc-suggest", "count": 5}, {"name": "待验证", "css": "lsc-verify", "count": 1}], "points": {"要点": 27, "好": 19, "有问题": 4, "没查": 4}, "rules": {"total": 61, "by": [{"name": "脚本查", "count": 37}, {"name": "模型判断", "count": 24}]}, "blocks": [{"stage": "第一级", "name": "写清楚", "points": [{"name": "合规范", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述", "css": "lsc-good", "state": "好", "counts": []}, {"name": "没有空话和重复", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1]]}, {"name": "没有用不上的内容", "css": "lsc-good", "state": "好", "counts": []}, {"name": "参考文件好找", "css": "lsc-good", "state": "好", "counts": []}, {"name": "要求说得准", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第二级", "name": "定松紧", "points": [{"name": "常规任务给方向", "css": "lsc-good", "state": "好", "counts": []}, {"name": "易错步骤写具体", "css": "lsc-good", "state": "好", "counts": []}, {"name": "禁令有理由", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第三级", "name": "交脚本守边界", "points": [{"name": "该做成 Skill", "css": "lsc-good", "state": "好", "counts": []}, {"name": "该交脚本的交了", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1]]}, {"name": "脚本一看就会用", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 2]]}, {"name": "不往自己目录里写", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第四级", "name": "能验证", "points": [{"name": "有题考过", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1], ["待验证", 1]]}, {"name": "该用时用上了", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "结果不用返工", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "花得值", "css": "lsc-unchecked", "state": "没查", "counts": []}]}, {"stage": "", "name": "安全", "points": [{"name": "没有隐藏字符", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不执行下载来的东西", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不碰凭据", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不夹带配置", "css": "lsc-good", "state": "好", "counts": []}, {"name": "依赖写死版本", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "", "name": "可移植", "points": [{"name": "字段各家都认", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述不被截断", "css": "lsc-good", "state": "好", "counts": []}, {"name": "调用限制各家都配", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不靠某一家的功能", "css": "lsc-good", "state": "好", "counts": []}, {"name": "各家都用得上", "css": "lsc-unchecked", "state": "没查", "counts": []}]}]}</script>
+<script type="application/json" id="lsc-intro-data">{"title": "laodao-skill-checkup 评估", "name": "sort-list", "date": "2026-12-27", "version": "合成样本，第 1 版", "grade": "可以改进", "gradeKind": "lsc-suggest", "kinds": [{"name": "必改", "css": "lsc-must", "count": 0}, {"name": "建议", "css": "lsc-suggest", "count": 5}, {"name": "待验证", "css": "lsc-verify", "count": 1}], "points": {"要点": 27, "好": 19, "有问题": 4, "没查": 4}, "rules": {"total": 62, "by": [{"name": "脚本查", "count": 37}, {"name": "模型判断", "count": 25}]}, "blocks": [{"stage": "第一级", "name": "写清楚", "points": [{"name": "合规范", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述", "css": "lsc-good", "state": "好", "counts": []}, {"name": "没有空话和重复", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1]]}, {"name": "没有用不上的内容", "css": "lsc-good", "state": "好", "counts": []}, {"name": "参考文件好找", "css": "lsc-good", "state": "好", "counts": []}, {"name": "要求说得准", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第二级", "name": "定松紧", "points": [{"name": "常规任务给方向", "css": "lsc-good", "state": "好", "counts": []}, {"name": "易错步骤写具体", "css": "lsc-good", "state": "好", "counts": []}, {"name": "禁令有理由", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第三级", "name": "交脚本守边界", "points": [{"name": "该做成 Skill", "css": "lsc-good", "state": "好", "counts": []}, {"name": "该交脚本的交了", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1]]}, {"name": "脚本一看就会用", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 2]]}, {"name": "不往自己目录里写", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第四级", "name": "能验证", "points": [{"name": "有题考过", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1], ["待验证", 1]]}, {"name": "该用时用上了", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "结果不用返工", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "花得值", "css": "lsc-unchecked", "state": "没查", "counts": []}]}, {"stage": "", "name": "安全", "points": [{"name": "没有隐藏字符", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不执行下载来的东西", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不碰凭据", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不夹带配置", "css": "lsc-good", "state": "好", "counts": []}, {"name": "依赖写死版本", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "", "name": "可移植", "points": [{"name": "字段各家都认", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述不被截断", "css": "lsc-good", "state": "好", "counts": []}, {"name": "调用限制各家都配", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不靠某一家的功能", "css": "lsc-good", "state": "好", "counts": []}, {"name": "各家都用得上", "css": "lsc-unchecked", "state": "没查", "counts": []}]}]}</script>
 <script>
 (function () {
   'use strict';

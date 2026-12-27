@@ -1,6 +1,6 @@
 """查换一家 Agent 会不会出问题：私有字段、描述截断、手动调用的限制、只有某一家认的写法。
 
-各家认哪些字段，照 2026-11-07 的官方文档和源码整理。
+各家认哪些字段，照 2026-11-07 的官方文档和源码整理，Grok Build（原 Cursor）的照 2026-12-27 的文档。
 """
 import re
 
@@ -10,7 +10,7 @@ SPEC_FIELDS = ("name", "description", "license", "compatibility", "metadata", "a
 PRIVATE_FIELDS = {
     "Claude Code": ("when_to_use", "argument-hint", "arguments", "disable-model-invocation", "user-invocable",
                     "disallowed-tools", "model", "effort", "context", "agent", "background", "hooks", "paths", "shell"),
-    "Cursor": ("paths", "disable-model-invocation", "icon", "color", "globs"),
+    "Grok Build（原 Cursor）": ("paths", "disable-model-invocation", "icon", "color", "globs"),
     "VS Code": ("argument-hint", "user-invocable", "disable-model-invocation", "context"),
 }
 CLAUDE_LISTING_CHARS = 1536
@@ -63,7 +63,7 @@ def check_invocation(report, fields, codex_config):
     elif in_codex and not in_frontmatter:
         line = codex_config[:CODEX_LIMIT_RE.search(codex_config).end()].count("\n") + 1
         report.add_finding("invocation-limit-one-host", "frontmatter", "只给 Codex 配了只许手动调用，SKILL.md 的 frontmatter 里没有 "
-                           "disable-model-invocation: true，Claude Code、Cursor、VS Code 里仍会自动用上", file=CODEX_CONFIG, line=line)
+                           "disable-model-invocation: true，Claude Code、Grok Build（原 Cursor）、VS Code 里仍会自动用上", file=CODEX_CONFIG, line=line)
 
 
 def check_features(report, documents, instructions):

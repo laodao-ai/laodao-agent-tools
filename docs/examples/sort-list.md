@@ -2,7 +2,7 @@
 
 - 被查的是 `sort-list`：把清单排好序，去掉重复项。
 - `docs/examples/sort-list`。合成样本，第 1 版。2 个文件，`SKILL.md` 22 行，自带脚本 1 个。2026-12-27 评估。
-- 第 1 次出，2026-12-27 11:28
+- 第 3 次出，2026-12-27 12:34
 
 能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。
 
@@ -304,8 +304,8 @@
 **本工具本来就不查的**
 
 - 在各家装上以后能不能用。没有实际装过、跑过，只看文件和运行记录。
-- 没核对过的 Agent。私有字段只对过 Claude Code、Cursor、VS Code；描述长度只对过 Claude Code 和 Codex。
-- 各家后来的改动。对照的是 2026-11-07 的文档和源码。
+- 没核对过的 Agent。私有字段只对过 Claude Code、Grok Build（原 Cursor）的桌面版、VS Code；描述怎么给模型看，只对过 Claude Code 和 Codex。
+- 各家后来的改动。对照的是 2026-11-07 的文档和源码，Codex 怎么列 Skill、Grok Build（原 Cursor）的字段是 2026-12-27 的。
 - 操作系统之间的差别，例如在 Windows 上能不能跑。
 
 ## 做得好的
@@ -368,7 +368,7 @@
 - **name 不以连字符开头或结尾，也不连用连字符**（`name-hyphen`）：不符合开放规范。部分 Agent 会拒绝加载或上传。脚本查，最高标「必改」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>。
 - **name 要和目录名一致**（`name-dir-mismatch`）：不符合开放规范。宽松的 Agent 可能只告警、照常加载。脚本查，最高标「必改」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>。
 - **description 必填，不能为空**（`description-missing`）：模型不知道什么时候用它。接入指南建议 Agent 直接跳过这样的 Skill。脚本查，最高标「必改」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>；agentskills.io 接入指南，Lenient validation，<https://agentskills.io/client-implementation/adding-skills-support>。
-- **description 不超过 1024 个字符**（`description-length`）：不符合开放规范。Codex 会从这里截断，别的 Agent 可能拒绝。脚本查，最高标「必改」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>；Codex 源码，render.rs，<https://github.com/openai/codex/blob/main/codex-rs/ext/skills/src/render.rs>。
+- **description 不超过 1024 个字符**（`description-length`）：不符合开放规范。有的 Agent 可能拒绝。脚本查，最高标「必改」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>。
 - **compatibility 写了就要是 1 到 500 个字符**（`compatibility-length`）：compatibility 写这个 Skill 对环境的要求，可以不写。写了就不能是空的，也不能超过 500 个字符，否则不符合开放规范。各 Agent 遇到时怎么处理，没核对。脚本查，最高标「必改」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`compatibility` field，<https://agentskills.io/specification>。
 - **metadata 是字符串到字符串的映射**（`metadata-type`）：metadata 放版本号、作者这类附加信息，键和值都要是字符串。数字和 true、false 不加引号会被解析成别的类型，按规范读取的客户端可能读不出。脚本查，最高标「建议」。依据：开放规范的格式说明。出处：Agent Skills 开放规范，`metadata` field，<https://agentskills.io/specification>。
 - **allowed-tools 是空格分隔的字符串**（`allowed-tools-type`）：allowed-tools 列出可以免确认使用的工具，规范的写法是用空格分隔。Claude Code 也接受列表和逗号，别的 Agent 可能读不出。脚本查，最高标「建议」。依据：开放规范的格式说明。出处：Agent Skills 开放规范，`allowed-tools` field，<https://agentskills.io/specification>。
@@ -376,7 +376,8 @@
 
 #### 描述
 
-- **描述写清做什么、什么时候用**（`description-unclear`）：模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。模型判断，最高标「建议」。依据：开放规范的建议。出处：Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>。
+- **名字要说出它做什么**（`name-unclear`）：Codex 从 0.176.0 起，缺省只把 Skill 的名字和位置给模型看，不给描述。只报 `release`、`helper`、`utils` 这类看不出做什么的名字，例如写发布说明的 `release` 改叫 `write-release-notes`。名字已经看得出任务的不报，也不用把描述里的内容都放进名字。改名有代价：目录名、别处的引用、用户的习惯都要跟着改，意见里要写明。不改名也有办法：用户点名用它，或者在 `~/.codex/config.toml` 的 `[features]` 下写 `omit_skill_descriptions = false`，让模型重新看到描述。模型判断，最高标「建议」。依据：Codex 官方文档的建议。出处：Codex 文档，Skill descriptions in Codex CLI，<https://learn.chatgpt.com/docs/build-skills>；Codex 文档，Skill descriptions in Codex CLI，<https://learn.chatgpt.com/docs/build-skills>。
+- **描述写清做什么、什么时候用**（`description-unclear`）：Claude Code 等 Agent 里，模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。Codex 从 0.176.0 起缺省只给模型看名字，见「名字要说出它做什么」；描述仍是必填，用户挑 Skill 时会看到，也要写清。模型判断，最高标「建议」。依据：开放规范和 Codex 官方文档的建议。出处：Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>；Codex 文档，Skill descriptions in Codex CLI，<https://learn.chatgpt.com/docs/build-skills>。
 - **描述只覆盖该管的事**（`description-too-broad`）：描述里写「处理数据库时用」，模型一碰到数据库就会用上它；写「新增或修改迁移时用」，范围就清楚了。相近但不该用的请求容易混进来时，写一句什么情况不用。模型判断，最高标「建议」。依据：OpenAI 官方建议。出处：OpenAI codex 仓的 skill-creator，Core Principles，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>。
 - **描述里不写流程步骤**（`description-steps`）：描述只写它做什么、什么时候用。把步骤也写进去，模型可能看完描述就动手，正文里写得更细的要求没有读到。模型判断，最高标「建议」。依据：Superpowers 的做法。出处：Superpowers 的描述写法，1. Rich Description Field，<https://github.com/obra/superpowers/blob/main/skills/writing-skills/references/discovery.md>。
 - **同一个目录里的 Skill，描述不重叠**（`description-overlap`）：脚本按用词的重合度，找出描述相近的几对。只在给的目录里放了多个 Skill 时才查。会不会真的抢同一个请求，要读了两边的描述才知道。脚本查，最高标「待验证」。依据：Gemini CLI 文档和 agentskills.io 指南的建议。出处：Gemini CLI 文档，Design for discovery，<https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills-best-practices.md>；agentskills.io 描述优化指南，The optimization loop，<https://agentskills.io/skill-creation/optimizing-descriptions>。
@@ -453,7 +454,7 @@
 
 #### 该用时用上了
 
-- **该用的时候，模型用上了它**（`missed-trigger`）：在运行记录里找这样的地方：用户说的话符合描述，模型却没有载入它。没载入，正文写得再好也不起作用。多半要改描述，把用户实际的说法补进去。模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来找是本工具归纳。出处：agentskills.io 描述优化指南，The optimization loop，<https://agentskills.io/skill-creation/optimizing-descriptions>；本工具归纳，检查几个 Skill 时，该用却没用上的地方要到运行记录里才找得到。
+- **该用的时候，模型用上了它**（`missed-trigger`）：在运行记录里找这样的地方：用户要的正是它做的事，模型却没有载入它。没载入，正文写得再好也不起作用。怎么改，看那一家给模型看了什么。Claude Code 给看描述，多半要把用户实际的说法补进去。Codex 从 0.176.0 起缺省只给看名字，先看名字能不能看出任务，见「名字要说出它做什么」。模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来找是本工具归纳。出处：agentskills.io 描述优化指南，The optimization loop，<https://agentskills.io/skill-creation/optimizing-descriptions>；本工具归纳，检查几个 Skill 时，该用却没用上的地方要到运行记录里才找得到。
 
 #### 结果不用返工
 
@@ -493,11 +494,11 @@
 
 #### 描述不被截断
 
-- **描述不超过 Claude Code 的显示长度**（`description-truncated`）：Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 1,024 个字符截断，和规范的上限一样，由「description 不超过 1024 个字符」那条查。脚本查，最高标「建议」。依据：Claude Code 的实际行为。出处：Claude Code 文档，Skill descriptions are cut short，<https://code.claude.com/docs/en/skills>。
+- **描述不超过 Claude Code 的显示长度**（`description-truncated`）：Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 0.176.0 起缺省不把描述给模型看，见「名字要说出它做什么」。规范的上限由「description 不超过 1024 个字符」那条查。脚本查，最高标「建议」。依据：Claude Code 的实际行为。出处：Claude Code 文档，Skill descriptions are cut short，<https://code.claude.com/docs/en/skills>。
 
 #### 调用限制各家都配
 
-- **只许手动调用的，每一家都要配**（`invocation-limit-one-host`）：不想让模型自动用时，Claude Code、Cursor、VS Code 认 frontmatter 里的 `disable-model-invocation: true`，Codex 认 `agents/openai.yaml` 里的 `allow_implicit_invocation: false`。只写一边，在另一边不生效。脚本查，最高标「建议」。依据：Codex 和 Cursor 的官方文档。出处：Codex 文档，Optional metadata，<https://learn.chatgpt.com/docs/build-skills>；Cursor 文档，Frontmatter fields，<https://cursor.com/docs/skills>。
+- **只许手动调用的，每一家都要配**（`invocation-limit-one-host`）：不想让模型自动用时，Claude Code、Grok Build（原 Cursor）、VS Code 认 frontmatter 里的 `disable-model-invocation: true`，Codex 认 `agents/openai.yaml` 里的 `allow_implicit_invocation: false`。只写一边，在另一边不生效。脚本查，最高标「建议」。依据：Codex 和 Grok Build（原 Cursor）的官方文档。出处：Codex 文档，Optional metadata，<https://learn.chatgpt.com/docs/build-skills>；Grok Build（原 Cursor）文档，Frontmatter fields，<https://docs.grok.com/build/agents-window/skills>。
 
 #### 不靠某一家的功能
 

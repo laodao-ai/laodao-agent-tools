@@ -29,6 +29,10 @@ READ_WHOLE_FILE = False
 SESSION_VARIABLE = "CODEX_THREAD_ID"
 
 BY_NAME = "用户点名"
+# 从这一版起，会话开头的 Skill 列表缺省只有名字和位置，没有描述。
+NAMES_ONLY_SINCE = (0, 176, 0)
+VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)(-.+)?")
+NAMES_ONLY, WITH_DESCRIPTIONS, UNKNOWN_LIST = "只给名字", "名字和描述都给", "不知道版本"
 # 这几个工具只是在等，时间算到所等的事上。
 WAITING_TOOLS = {"wait": "commands", "write_stdin": "commands", "wait_agent": "agents"}
 SESSION_RE = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl(?:\.zst)?$")
@@ -76,6 +80,33 @@ def has_no_speech(path):
 
 def keep_speech(line):
     return b"item_completed" in line[:400] or b'"session_meta"' in line[:200]
+
+
+def version_of(rows):
+    """这场会话开始时的 Codex 版本号。记录里没有时是 None。"""
+    for _, text in rows:
+        try:
+            row = json.loads(text)
+        except ValueError:
+            continue
+        if isinstance(row, dict) and row.get("type") == "session_meta":
+            # 分叉出来的会话会抄上级的会话信息，第一条才是自己的。
+            payload = row.get("payload")
+            version = payload.get("cli_version") if isinstance(payload, dict) else None
+            return version if isinstance(version, str) and version else None
+    return None
+
+
+def skill_list_of(version):
+    """这一版的 Codex 缺省给模型看 Skill 的什么。"""
+    match = VERSION_RE.fullmatch(version or "")
+    if not match:
+        return UNKNOWN_LIST
+    numbers = tuple(int(part) for part in match.groups()[:3])
+    # 自己编译的版本号是 0.0.0；0.176.0 的预览版改没改过来不清楚。
+    if numbers == (0, 0, 0) or (numbers == NAMES_ONLY_SINCE and match.group(4)):
+        return UNKNOWN_LIST
+    return NAMES_ONLY if numbers >= NAMES_ONLY_SINCE else WITH_DESCRIPTIONS
 
 
 def _who_speaks(meta):
