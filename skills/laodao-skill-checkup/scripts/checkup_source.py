@@ -14,7 +14,11 @@ GRADES = ("非常好", "可以改进", "推荐修改")
 GRADE_KINDS = dict(zip(GRADES, (page_tools.GOOD, page_tools.SUGGEST, page_tools.MUST)))
 KINDS = {kind.name: kind for kind in (page_tools.MUST, page_tools.SUGGEST, page_tools.VERIFY)}
 
-HEAD_FIELDS = ("档次", "总评", "做什么", "目录", "版本", "规模", "运行记录", "评估日期")
+RECORDS, RESULTS = "运行记录", "评测结果"
+HEAD_FIELDS = ("档次", "总评", "做什么", "目录", "版本", "规模", RECORDS, RESULTS, "评估日期")
+HEAD_OPTIONAL = (RESULTS,)
+# 这两项没有材料时，开头这样写。
+NONE = "没有"
 ITEM_FIELDS = ("级别", "依据", "理由", "原文", "证据原文", "这段在管什么", "有什么后果", "证据", "建议")
 ITEM_OPTIONAL = ("理由", "证据原文")
 RUN_FIELDS = ("Agent", "让它做什么", "做成了没有", "用时", "写了多少", "读了多少", "出了什么状况", "是这一版")
@@ -165,6 +169,7 @@ class Reader:
         items = [part for part in sections[ITEMS] if part[0] == 3]
         self.read_items(items)
         self.read_unchecked(sections[UNCHECKED][0][3])
+        self.say_what_is_missing()
         self.report.harmless = self.placed(sections[HARMLESS][0][3], HARMLESS)
         self.read_good(sections[GOOD][0][3])
         self.read_usage(sections[USAGE])
@@ -192,7 +197,8 @@ class Reader:
         self.report.name = tops[0][1].strip("`")
         if PLACEHOLDER_RE.match(self.report.name):
             self.problem("开头", "Skill 名还是模板里的占位")
-        self.report.head = self.fields(tops[0][3], HEAD_FIELDS, (), "开头")
+        self.report.head = self.fields(tops[0][3], HEAD_FIELDS, HEAD_OPTIONAL, "开头")
+        self.report.head.setdefault(RESULTS, NONE)
 
     def sections(self):
         """{节名: [这一节，和它下面的 ###]}。少了哪一节就补一个空的，后面的核对照常走。"""
@@ -349,6 +355,23 @@ class Reader:
                     self.report.unchecked[name] = said
                 else:
                     self.report.partly[name].append(said)
+
+    def say_what_is_missing(self):
+        """有的要点要有运行记录或评测结果才能查。没有材料、又没有意见的，算没查，不算好；写明要什么才能查。"""
+        report = self.report
+        have = [name for name in (RECORDS, RESULTS) if not report.head.get(name, "").startswith(NONE)]
+        for block in self.catalog.blocks:
+            for point in block["points"]:
+                name = point["name"]
+                if "needs" not in point:
+                    continue
+                enough = any(need in have for need in point["needs"])
+                if not enough and not report.counts(name):
+                    report.unchecked.setdefault(name, point["missing"])
+                if name in report.unchecked:
+                    report.unchecked[name] = "%s。%s" % (report.unchecked[name].rstrip("。"), point["to_check"])
+                elif "only_records" in point and have == [RECORDS]:
+                    report.partly[block["name"]].append(point["only_records"])
 
     def read_good(self, text):
         for line in self.bullets(text, GOOD):

@@ -6,14 +6,18 @@
 用法：
   runs.py <Skill 目录或 Skill 名> <记录> [<记录> ...] [--all] [--format json|text]
   runs.py <Skill 目录或 Skill 名> --find [--agent <哪家>] [--format json|text]
-  runs.py <Skill 目录或 Skill 名> --missed <词> [<词> ...] [--agent <哪家>] [--format json|text]
+  runs.py <Skill 目录或 Skill 名> --missed <词> [<词> ...] [--drafts <目录>] [--agent <哪家>] [--format json|text]
+  runs.py <Skill 目录或 Skill 名> --summary [<记录> ...] [--agent <哪家>] [--format json|text]
 
 第一种分析给出的记录，按每一次使用分段报。整份记录是专门跑这个 Skill 的，报整份。是哪家的记录自动认。
 第二种在本机的记录里找提到这个 Skill 的，分清在用它、在开发它、只读没用。只列出来，不分析。
 第三种在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。算不算漏触发要自己判断。
 Codex 没调用的按版本分开列：0.176.0 起缺省只给模型看名字，不给描述。
+加 --drafts 时，把这些原话整理成触发题的候选，写进给定的目录。不能是 Skill 目录，已经有的文件不覆盖。
+第四种把几次使用合起来看：参考文件读过几次，自带脚本和说明里的命令成了几次，同一件事反复跑了几轮。
+没给记录时在本机找，只算在用它的。第一种的输出里也有这一部分。
 
-后两种缺省三家都找。--agent 只找某一家，可以写几次。
+在本机找时，缺省三家都找。--agent 只找某一家，可以写几次。
 记录不在缺省的位置时，用 --projects-dir（Claude Code）、--codex-dir、--antigravity-dir 指定；
 指定了位置又没写 --agent 的，只找指定了的那几家。
 
@@ -21,7 +25,7 @@ Codex 没调用的按版本分开列：0.176.0 起缺省只给模型看名字，
 给的是目录时，会比较载入的 SKILL.md 是不是这一版。不是这一版的段，问题单独列、不计入条数，
 缺省只给一行和读源码的位置，加 --all 展开。
 引用的命令和对话都截短，像密钥的部分会盖住。
-只读记录和 Skill 目录，不写文件，不联网，不执行 Skill 的脚本。
+只读记录和 Skill 目录，除了 --drafts 不写文件，不联网，不执行 Skill 的脚本。
 .zst 压缩的记录用 Python 3.14 的标准库或本机的 zstd 命令解压，两样都没有时列进未核验。
 
 退出码：0 查完，没有必改 | 1 查完，有必改 | 2 没查完（记录读不了、有坏行，或记录里没用到这个 Skill）
@@ -38,9 +42,12 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import checkup_agents as agents  # noqa: E402
 import checkup_common as common  # noqa: E402
+import checkup_drafts as drafts_of  # noqa: E402
+import checkup_files as files  # noqa: E402
 import checkup_find as find  # noqa: E402
 import checkup_records as records  # noqa: E402
 import checkup_shell as shell  # noqa: E402
+import checkup_summary as summary_of  # noqa: E402
 import checkup_uses as uses_of  # noqa: E402
 
 # 步骤清单的上限。超出时留开头和结尾，中间写明省略了几步。
@@ -298,6 +305,8 @@ def analyze(target, paths, show_all=False):
     report = common.Report("runs.py")
     others = common.Report("runs.py")
     runs, uses, other_uses, summaries = [], [], [], []
+    documented = summary_of.documented_commands(target) if target.directory else {}
+    facts, other_facts = [], []
     for path in paths:
         try:
             reader = agents.reader_of(path)
@@ -326,10 +335,13 @@ def analyze(target, paths, show_all=False):
             use, run = describe_span(record, span, whole_use, target, show_all)
             runs.append(run)
             (other_uses if run["other_version"] else uses).append((record, use))
+            (other_facts if run["other_version"] else facts).append(summary_of.facts_of(run, use, documented))
             add_span_doubts(report, path, use, run)
         report.add_completed("运行记录", "%s 的 %s，用到 %d 次" % (record.agent, short_name(record.path), len(spans)))
     add_findings(report, uses)
     add_findings(others, other_uses)
+    together = summary_of.summarize(target, facts, documented)
+    summary_of.add_findings(report, together)
     folded = sum(run["folded"] for run in runs)
     if folded:
         report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，只能作旁证，没有展开。加 --all 看全部" % folded)
@@ -341,7 +353,71 @@ def analyze(target, paths, show_all=False):
                           span_rule=[uses_of.SPAN_RULE, uses_of.WHOLE_RULE],
                           use_rules=[reader.RULE for reader in agents.READERS
                                      if reader.NAME in {item["agent"] for item in summaries}], records=summaries, runs=runs,
+                          together=together, together_other_version=summary_of.summarize(target, other_facts, documented),
                           other_version_findings=others.sorted_findings())
+
+
+def _facts_one(task):
+    """一份记录里每次使用的事实。返回 ((是不是别的版本, 事实) 的列表, 读不了的原因)。"""
+    path, target, documented = task
+    try:
+        reader = agents.reader_of(path)
+        record = reader.read(path) if reader else None
+    except OSError as exc:
+        return [], exc.strerror or str(exc)
+    if record is None or not record.events:
+        return [], "认不出是哪家 Agent 的记录，或里面没有会话内容"
+    whole_use = records.SkillUse(record, target)
+    found = []
+    for span in uses_of.find_spans(record, target, whole_use, uses_of.find_loads(record, target, whole_use)):
+        use, run = describe_span(record, span, whole_use, target, False)
+        found.append((run["other_version"], summary_of.facts_of(run, use, documented)))
+    return found, None
+
+
+def summarize_uses(target, paths, report):
+    """只要合起来的数，不逐段报。记录多时分几个进程读。"""
+    documented = summary_of.documented_commands(target) if target.directory else {}
+    groups = {False: [], True: []}
+    tasks, sizes = [], []
+    for path in paths:
+        try:
+            sizes.append(os.path.getsize(path) * (3 if path.endswith(files.ZST) else 1))
+            tasks.append((path, target, documented))
+        except OSError as exc:
+            report.add_unverified("运行记录", "记录读不了：%s" % exc.strerror, file=path, blocks_pass=True)
+    for task, (found, problem) in zip(tasks, files.map_files(_facts_one, tasks, sizes)):
+        if problem:
+            report.add_unverified("运行记录", "记录读不了：%s" % problem, file=task[0], blocks_pass=True)
+        for other, facts in found:
+            groups[other].append(facts)
+    together = summary_of.summarize(target, groups[False], documented)
+    summary_of.add_findings(report, together)
+    report.add_completed("运行记录", "%d 份，用的是这一版的 %d 次，别的版本 %d 次" % (len(tasks), len(groups[False]), len(groups[True])))
+    if groups[True]:
+        report.add_not_checked("别的版本的使用", "只作旁证，不出问题")
+    return report.as_dict(skill={"name": target.name, "directory": target.directory}, records=[task[0] for task in tasks],
+                          together=together, together_other_version=summary_of.summarize(target, groups[True], documented))
+
+
+def summarize_found(target, directories):
+    """在本机找出在用它的记录，合起来看。当前会话不算。"""
+    found = find.find_records(target, directories)
+    paths = [entry["record"] for entry in found["records"]
+             if entry["category"] in (find.USING, find.TRYING) and not entry["current_session"]]
+    report = common.Report("runs.py")
+    report.unverified += [item for item in found["scope"]["unverified"]]
+    report.not_checked += [item for item in found["scope"]["not_checked"] if item["item"] != "记录的内容"]
+    maybe = sum(entry["category"] == find.MAYBE for entry in found["records"])
+    if maybe:
+        report.add_not_checked("可能在用的 %d 份记录" % maybe, "只读了 SKILL.md，看不出是照着做还是只看看，没算进来。--find 会列出它们")
+    return summarize_uses(target, paths, report)
+
+
+def together_text(result):
+    lines = summary_of.text(result["together"], "几次使用合起来看，用的是这一版")
+    lines += summary_of.text(result["together_other_version"], "用别的版本的几次，只能作旁证")
+    return lines
 
 
 def add_span_doubts(report, path, use, run):
@@ -517,9 +593,9 @@ def failed_text(step):
 def places_text(run):
     lines = []
     for place in run["skill"]["source_read_places"]:
-        files = "、".join("%s（%s %s）" % (item["path"], item["tool"], item["extent"]) for item in place["files"])
+        read = "、".join("%s（%s %s）" % (item["path"], item["tool"], item["extent"]) for item in place["files"])
         when = "" if place["at_seconds"] is None else "，第 %d 秒" % place["at_seconds"]
-        lines.append("    - 记录第 %d 行%s，读了 %s" % (place["record_line"], when, files))
+        lines.append("    - 记录第 %d 行%s，读了 %s" % (place["record_line"], when, read))
         if place["before"]:
             together = "（和这一步同时发出，读的时候还没看到它的结果）" if place["before_result_unseen"] else ""
             lines.append("      前一步%s：[%s] %s" % (together, place["before"]["who"], place["before"]["what"]))
@@ -568,6 +644,28 @@ def run_text(number, run):
     return lines + outputs_text(run) + rounds_text(run) + steps_text(run)
 
 
+def save_drafts(result, target, words, path):
+    """把候选写进文件，结果里只记数和文件的位置。"""
+    drafts, dropped = drafts_of.collect(result["hits"], target.names)
+    try:
+        drafts_of.write(path, drafts_of.to_markdown(target.name, words, drafts, dropped))
+    except OSError as exc:
+        print("runs.py: 候选写不了：%s" % exc, file=sys.stderr)
+        sys.exit(common.EXIT_INCOMPLETE)
+    used = sum(bool(draft["used"]) for draft in drafts)
+    result["drafts"] = {"file": path, "matched": len(result["hits"]), "used": used, "not_used": len(drafts) - used,
+                        "repeated": sum(draft["times"] - 1 for draft in drafts), "looks_private": sum(bool(draft["private"]) for draft in drafts), "dropped": dropped}
+
+
+def drafts_text(drafts):
+    lines = ["触发题的候选：%s" % drafts["file"], "里面是用户原话，没有脱敏。脱敏、给用户看过、同意了，才能写进题库。", "",
+             "- 含这些词的 %d 句，整理出 %d 句：当时用上了它的 %d 句，没用上的 %d 句" % (
+                 drafts["matched"], drafts["used"] + drafts["not_used"], drafts["used"], drafts["not_used"]),
+             "- 像是有路径、网址、邮箱这类内容的 %d 句。人名和项目名脚本认不出" % drafts["looks_private"]]
+    lines += ["- 重复的合成一句，少了 %d 句" % drafts["repeated"]] if drafts["repeated"] else []
+    return lines + ["- 没要的：%s %d 句" % (label, drafts["dropped"][key]) for key, label in drafts_of.DROPPED if drafts["dropped"][key]]
+
+
 DIRECTORY_OPTIONS = {"claude-code": "--projects-dir", "codex": "--codex-dir", "antigravity": "--antigravity-dir"}
 
 
@@ -598,30 +696,43 @@ def main():
     parser.add_argument("--find", action="store_true", help="在本机的记录里找提到这个 Skill 的记录，分类列出来")
     parser.add_argument("--missed", nargs="+", metavar="词",
                         help="在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。不分大小写，含一个就算")
+    parser.add_argument("--drafts", metavar="目录",
+                        help="配合 --missed，把找到的用户原话整理成触发题的候选，写进这个目录。里面是没脱敏的原话")
+    parser.add_argument("--summary", action="store_true",
+                        help="只报几次使用合起来的数，不逐段报。没给记录时，在本机找出在用它的记录来算")
     parser.add_argument("--all", action="store_true", help="分析记录时，不是被查这一版的段也展开。缺省只给一行和读源码的位置")
     parser.add_argument("--agent", action="append", choices=[reader.KEY for reader in agents.READERS],
-                        help="配合 --find 或 --missed，只找这一家的记录，可以写几次。缺省都找")
+                        help="配合 --find、--missed 或 --summary，只找这一家的记录，可以写几次。缺省都找")
     for reader in agents.READERS:
         parser.add_argument(DIRECTORY_OPTIONS[reader.KEY], default=None, dest="directory_" + reader.KEY, metavar="目录",
-                            help="%s 的记录在哪，配合 --find 或 --missed，缺省 %s" % (reader.NAME, reader.DEFAULT_DIR))
+                            help="%s 的记录在哪，配合 --find、--missed 或 --summary，缺省 %s" % (reader.NAME, reader.DEFAULT_DIR))
     parser.add_argument("--format", choices=("json", "text"), default="json", help="输出格式，缺省 json")
     args = parser.parse_args()
-    searching = args.find or bool(args.missed)
+    searching = args.find or bool(args.missed) or args.summary and not args.records
     if args.find and args.missed:
         parser.error("--find 和 --missed 一次只能用一个")
+    if args.summary and (args.find or args.missed):
+        parser.error("--summary 不能和 --find、--missed 一起用")
+    if args.drafts and not args.missed:
+        parser.error("--drafts 只能配合 --missed")
     if searching and args.records:
         parser.error("--find 和 --missed 不能和记录一起给")
-    if args.all and searching:
-        parser.error("--all 只能在分析记录时用")
+    if args.all and (searching or args.summary):
+        parser.error("--all 只能在逐段分析记录时用")
     given = {reader.KEY: getattr(args, "directory_" + reader.KEY) for reader in agents.READERS}
     if not searching and (args.agent or any(given.values())):
-        parser.error("--agent 和指定记录位置的参数只能配合 --find 或 --missed")
+        parser.error("--agent 和指定记录位置的参数只能在本机找记录时用")
     if not searching and not args.records:
         parser.error("要给记录，或用 --find 找记录")
     try:
         target = records.SkillTarget(args.skill)
     except ValueError as exc:
         parser.error(str(exc))
+    if args.drafts:
+        try:
+            drafts_path = drafts_of.place_for(target.name, args.drafts)
+        except ValueError as exc:
+            parser.error(str(exc))
     if searching:
         directories = directories_to_search(parser, given, args.agent)
     if args.find:
@@ -629,10 +740,19 @@ def main():
         lines = find.find_text(result)
     elif args.missed:
         result = find.find_missed(target, directories, args.missed)
-        lines = find.missed_text(result)
+        if args.drafts:
+            save_drafts(result, target, args.missed, drafts_path)
+        for hit in result["hits"]:
+            del hit["full"]
+        lines = drafts_text(result["drafts"]) if args.drafts else find.missed_text(result)
+    elif args.summary:
+        result = summarize_uses(target, args.records, common.Report("runs.py")) if args.records else summarize_found(target, directories)
+        lines = ["%s：%s" % (target.name, result["status"])]
+        lines += together_text(result) or ["", "用到它的次数不到 2 次，没有可以合起来看的"]
+        lines += common.findings_text(result) + common.scope_text(result)
     else:
         result = analyze(target, args.records, args.all)
-        lines = ["%s：%s" % (target.name, result["status"])] + tables_text(result["runs"]) + records_text(result)
+        lines = ["%s：%s" % (target.name, result["status"])] + tables_text(result["runs"]) + together_text(result) + records_text(result)
         for number, run in enumerate(result["runs"], 1):
             lines += run_text(number, run)
         lines += other_findings_text(result) + common.findings_text(result) + common.scope_text(result)

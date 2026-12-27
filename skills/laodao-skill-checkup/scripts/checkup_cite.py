@@ -7,6 +7,7 @@ import re
 
 import checkup_markdown as markdown
 import checkup_page as page_tools
+import checkup_secrets as secrets
 
 PLACE_RE = re.compile(r"(.+):([0-9]{1,9})(?:-([0-9]{1,9}))?")
 HEADING_RE = re.compile(r"^ {0,3}#{1,6}[ \t]+(.*?)(?:[ \t]+#+)?[ \t]*$")
@@ -81,7 +82,7 @@ def inside(root, path):
 
 
 def read_lines(root, path):
-    """返回文件的各行，不带换行符。行号和编辑器里看到的一致。"""
+    """返回文件的各行，不带换行符，里面的密钥已经遮住。行号和编辑器里看到的一致。"""
     full = os.path.join(root, *path.split("/"))
     if not inside(root, full):
         raise CiteError("%s 指到了 Skill 目录外面" % path)
@@ -89,7 +90,7 @@ def read_lines(root, path):
         raise CiteError("没有 %s 这个文件" % path)
     try:
         with open(full, encoding="utf-8-sig") as handle:
-            text = handle.read()
+            text = secrets.hide(handle.read())[0]
     except UnicodeDecodeError:
         raise CiteError("%s 不是 UTF-8 文本" % path)
     except OSError as error:

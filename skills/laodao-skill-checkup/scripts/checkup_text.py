@@ -1,10 +1,14 @@
-"""查说明文字的篇幅和重复：正文行数、长参考文件的目录、重复的句子、几个 Skill 的描述是否相近。"""
+"""查说明文字的篇幅和重复：正文长短、长参考文件的目录、重复的句子、几个 Skill 的描述是否相近。"""
 import re
 
 import checkup_common as common
 import checkup_markdown as markdown
 
 MAX_BODY_LINES = 500
+MAX_BODY_TOKENS = 5000
+# token 数是估的，超出这么多才报。
+REPORT_BODY_TOKENS = 6000
+WIDE_RE = re.compile(r"[\u3000-\u9fff\uac00-\ud7af\uff00-\uffef]")
 LONG_REFERENCE_LINES = 100
 # 目录要在开头这么多行里。
 TOC_LINES = 30
@@ -22,11 +26,25 @@ CJK_RE = re.compile(r"[\u3400-\u9fff]+")
 LATIN_RE = re.compile(r"[a-z][a-z0-9]+")
 
 
+def estimate_tokens(text):
+    """估 token 数：一个汉字算一个，其余四个字符算一个。没有用分词器。"""
+    wide = len(WIDE_RE.findall(text))
+    return wide + (len(text) - wide) / 4
+
+
 def check_body_length(report, body, first_line):
-    count = len(body.rstrip().split("\n"))
-    if count >= MAX_BODY_LINES:
-        report.add_finding("body-too-long", "正文", "正文有 %d 行，官方建议不到 %d 行" % (count, MAX_BODY_LINES),
-                           file="SKILL.md", line=first_line)
+    lines = body.rstrip().split("\n")
+    said = ["有 %d 行，官方建议不到 %d 行" % (len(lines), MAX_BODY_LINES)] if len(lines) >= MAX_BODY_LINES else []
+    total, cut = 0, None
+    for number, line in enumerate(lines, first_line):
+        total += estimate_tokens(line + "\n")
+        if cut is None and total > MAX_BODY_TOKENS:
+            cut = number
+    if total >= REPORT_BODY_TOKENS:
+        said.append("约 %d 个 token（估的），官方建议不到 %d 个，从第 %d 行起是超出的部分" % (round(total, -2), MAX_BODY_TOKENS, cut))
+    if said:
+        report.add_finding("body-too-long", "正文", "正文" + "；".join(said), file="SKILL.md", line=first_line,
+                           lines=len(lines), estimated_tokens=round(total))
 
 
 def has_contents(lines):
@@ -49,7 +67,7 @@ def check_references(report, documents):
         report.add_finding("reference-no-toc", "目录", "%d 份参考文件超过 %d 行，前 %d 行里没找到目录：%s" % (
             len(missing), LONG_REFERENCE_LINES, TOC_LINES, "、".join("%s（%d 行）" % item for item in missing)),
             file=missing[0][0], line=1, files=[path for path, _ in missing])
-    report.add_completed("篇幅", "SKILL.md 正文的行数；%d 份超过 %d 行的参考文件有没有目录" % (long_ones, LONG_REFERENCE_LINES))
+    report.add_completed("篇幅", "SKILL.md 正文的行数和估算的 token 数；%d 份超过 %d 行的参考文件有没有目录" % (long_ones, LONG_REFERENCE_LINES))
 
 
 def sentences(text):

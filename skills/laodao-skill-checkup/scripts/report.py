@@ -27,6 +27,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import checkup_catalog as catalogs  # noqa: E402
 import checkup_cite as cite  # noqa: E402
 import checkup_common as common  # noqa: E402
+import checkup_secrets as secrets  # noqa: E402
 import checkup_source as source  # noqa: E402
 import checkup_to_markdown as to_markdown  # noqa: E402
 import checkup_to_page as to_page  # noqa: E402
@@ -92,7 +93,7 @@ def main():
         text = read_text(args.source)
         if text is None:
             parser.error("没有这个文件：%s" % args.source)
-        report = source.read(text, catalogs.Catalog(), cite.Files(skill))
+        report = source.read(secrets.hide(text)[0], catalogs.Catalog(), cite.Files(skill))
         if args.check:
             common.print_text(["源文件没有问题"] + summary(report))
             return common.EXIT_OK

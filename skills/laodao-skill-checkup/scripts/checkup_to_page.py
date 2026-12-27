@@ -200,7 +200,7 @@ class Builder:
     def usage(self):
         report = self.report
         names = [name for name in source.RUN_FIELDS if name != "是这一版"]
-        lines = ['<div class="lsc-text-block">%s</div>' % self.rich("%s\n\n看了哪些记录：%s" % (report.usage_intro, report.head["运行记录"]))]
+        lines = ['<div class="lsc-text-block">%s</div>' % self.rich("%s\n\n%s" % (report.usage_intro, to_markdown.looked_at(report)))]
         for words, runs in to_markdown.usage_groups(report):
             lines += ["<p>%s</p>" % words] if words else []
             lines.append('<div class="scroll"><table class="lsc-runs"><thead><tr>%s</tr></thead><tbody>' % "".join(

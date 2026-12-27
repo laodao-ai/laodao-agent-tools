@@ -20,12 +20,15 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 import checkup_common as common  # noqa: E402
+import checkup_evals as evals_check  # noqa: E402
 import checkup_frontmatter as frontmatter  # noqa: E402
 import checkup_gitignore as gitignore  # noqa: E402
 import checkup_hosts as hosts  # noqa: E402
 import checkup_markdown as markdown  # noqa: E402
 import checkup_provenance as provenance  # noqa: E402
 import checkup_python as python_script  # noqa: E402
+import checkup_scripts as scripts_check  # noqa: E402
+import checkup_secrets as secrets  # noqa: E402
 import checkup_security as security  # noqa: E402
 import checkup_text as text_check  # noqa: E402
 
@@ -54,6 +57,7 @@ class SkillFiles:
         self.outside_links = []
         self.secrets = []
         self.unreadable = []
+        self.written_secrets = {}   # {路径: [(行号, 是哪一种密钥)]}，读过内容的文件才有
         self._texts = {}
         for folder, folders, names in os.walk(root, onerror=lambda exc: self.unreadable.append(self.relative(exc.filename))):
             for name in list(folders):
@@ -89,11 +93,11 @@ class SkillFiles:
         return path == root or path.startswith(root + os.sep)
 
     def text(self, path):
-        """返回文件内容。读不了或不是 UTF-8 时返回 None。"""
+        """返回文件内容，里面的密钥已经遮住。读不了或不是 UTF-8 时返回 None。"""
         if path not in self._texts:
             try:
                 with open(self.absolute(path), encoding="utf-8") as handle:
-                    self._texts[path] = handle.read()
+                    self._texts[path], self.written_secrets[path] = secrets.hide(handle.read())
             except (OSError, UnicodeDecodeError):
                 self._texts[path] = None
         return self._texts[path]
@@ -309,6 +313,31 @@ def check_bare_paths(report, files, path, text):
                               file=path, line=line)
 
 
+# 路径后面跟着「:行号」的是示例输出里的调用栈。
+HOME_PATH_RE = re.compile(r"(?<![\w.$}~-])(?:/(?:Users|home)/([^/\\\s`\"'<>${}()*:,;|\[\]…]+)/|[A-Za-z]:\\{1,2}Users\\{1,2}([^\\\s`\"'<>${}%*:,;|]+)\\)"
+                          r"(?![^\s`\"']*:\d)")
+# 举例用的名字，和各种系统、镜像、托管环境里固定的名字。
+NOT_A_PERSON_RE = re.compile(r"shared|public|users?|user-?name|your-?(?:user)?-?name|you|me|name|demo|example|test|foo|bar|x+|john|jane|alice|bob"
+                             r"|www|root|app|git|node(?:js)?|ubuntu|debian|runner|vscode|codespace|coder|sandbox|ec2-user|jovyan|linuxbrew"
+                             r"|.*(?:某|你的|用户|名字).*|\.+", re.I)
+
+
+def check_home_paths(report, documents):
+    """写死了某个人主目录的路径，合成一条。"""
+    places = {}
+    for path, text in documents.items():
+        for number, line in enumerate(text.split("\n"), 1):
+            for match in HOME_PATH_RE.finditer(line):
+                if not NOT_A_PERSON_RE.fullmatch(match.group(1) or match.group(2)):
+                    places.setdefault(match.group(0), []).append((path, number))
+    if places:
+        path, line = next(iter(places.values()))[0]
+        report.add_finding("personal-path", "主目录", "写死了个人主目录：%s。只给自己用的可以留" % "；".join(
+            "%s 在 %s" % (home, common.compact(found)) for home, found in places.items()),
+            file=path, line=line, places={home: [common.place(*item) for item in found] for home, found in places.items()})
+    report.add_completed("个人主目录", "%d 个文件" % len(documents))
+
+
 # ── 运行产物和写文件 ───────────────────────────────────────
 
 def check_artifacts(report, files):
@@ -325,6 +354,13 @@ def check_artifacts(report, files):
 
 def runs_in_place(path):
     return top_folder(path) not in (EVAL_FOLDER, "assets") and not is_test(path)
+
+
+def runnable_scripts(files):
+    """干活时会直接跑的脚本：[(路径, 后缀, 内容)]。"""
+    found = [(path, suffix_of(path), files.text(path)) for path in files.files
+             if suffix_of(path) in security.SCRIPT_SUFFIXES and runs_in_place(path)]
+    return [item for item in found if item[2] is not None]
 
 
 def read_python_scripts(report, files):
@@ -472,12 +508,17 @@ def check_provenance(report, files, going_out):
 
 # ── 题库 ─────────────────────────────────────────────
 
-def check_evals(report, files):
-    inside = [path for path in files.files if top_folder(path) == EVAL_FOLDER]
+def check_evals(report, files, fields):
+    """有没有题，题出得好不好。返回放进输出的内容。"""
+    inside = [path for path in files.files if top_folder(path) == EVAL_FOLDER and not path.startswith(EVAL_FOLDER + "/results/")]
     if not any(CASE_RE.search(path) for path in inside):
         report.add_finding("no-evals", "题库", "%s。放在别处的题库这里看不到" % (
             "evals/ 里没有题" if inside else "Skill 目录里没有 evals/"), file=inside[0] if inside else None)
-    report.add_completed("题库", "只看 evals/ 里有没有题，没看题出得好不好")
+    report.add_completed("有没有题库", "只看 Skill 目录里的 evals/")
+    name = fields["name"].value if fields and fields.get("name") and isinstance(fields["name"].value, str) else os.path.basename(files.root)
+    manual_only = bool(fields and fields.get("disable-model-invocation")
+                       and str(fields["disable-model-invocation"].value).lower() == "true")
+    return evals_check.check(report, files, name, manual_only)
 
 
 # ── 放了多个 Skill 的目录 ───────────────────────────────────
@@ -535,21 +576,25 @@ def check(directory):
     check_provenance(report, files, going_out)
     documents = runtime_documents(files)
     instructions = {path: documents[path] for path in instruction_files(files) if path in documents}
+    check_home_paths(report, documents)
+    scripts_check.check_waits(report, runnable_scripts(files), facts)
+    scripts_check.check_options(report, instructions, facts)
     text_check.check_references(report, instructions)
     text_check.check_repeats(report, instructions)
     text_check.check_extra_docs(report, [path for path in files.files if top_folder(path) not in NON_RUNTIME_FOLDERS + ("assets",)],
                                 instructions)
-    check_evals(report, files)
-    security.check(report, documents, files.files, fields)
+    evals = check_evals(report, files, fields)
+    security.check(report, documents, instructions, files, fields)
     hosts.check(report, documents, instructions, fields, documents.get(hosts.CODEX_CONFIG))
     if any(top_folder(path) in NON_RUNTIME_FOLDERS for path in files.files):
         report.add_not_checked("评测和测试目录里的安全特征", "干活时不读，也常放着反例，没查")
     report.add_not_checked("要读懂才能判断的", "目标还是做法、是不是空话、该不该交给脚本，由模型判断")
-    report.add_not_checked("触发是否准确", "要实际运行才知道")
+    report.add_not_checked("触发是否准确", "要实际运行才知道。跑过 claude plugin eval 的，用 evals.py 读结果")
     report.add_not_checked("在各家 Agent 里实际用起来怎么样", "要看运行记录")
     return report.as_dict(
         skill={"name": os.path.basename(directory), "directory": directory, "files": len(files.files)},
         scripts=script_details,
+        evals=evals,
         files_going_into_output=[{"file": path, "reason": reason, "evidence": common.INFERRED}
                                  for path, reason in sorted(going_out.items())],
         outside_paths=[{"path": path, "places": places} for path, places in sorted(outside.items())])
@@ -580,7 +625,7 @@ def main():
     if outside:
         lines.append("  可能是用户机器上的文件、运行时才生成的产物，也可能只是例子。")
     lines += ["- %s　%s" % (item["path"], "、".join(item["places"])) for item in outside] or ["- 查过，没有"]
-    lines += common.findings_text(result) + common.scope_text(result)
+    lines += evals_check.text(result["evals"]) + common.findings_text(result) + common.scope_text(result)
     common.print_result(result, args.format, lines)
     return result["exit_code"]
 

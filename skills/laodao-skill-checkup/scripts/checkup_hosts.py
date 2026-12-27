@@ -1,10 +1,11 @@
-"""查换一家 Agent 会不会出问题：私有字段、描述截断、手动调用的限制、只有某一家认的写法。
+"""查换一家 Agent 会不会出问题：私有字段、描述截断、手动调用的限制、只有某一家认的写法、会被某一家换掉的字。
 
 各家认哪些字段，照 2026-11-07 的官方文档和源码整理，Grok Build（原 Cursor）的照 2026-12-27 的文档。
 """
 import re
 
 import checkup_common as common
+import checkup_frontmatter as frontmatter
 
 SPEC_FIELDS = ("name", "description", "license", "compatibility", "metadata", "allowed-tools")
 PRIVATE_FIELDS = {
@@ -24,6 +25,8 @@ FEATURES = (
     ("Claude Code", "载入时先执行的命令 !`…`", re.compile(r"(?:^|\s)!`[^`\n]+`|^\s*```!"), True),
     ("VS Code", "#file: 引用", re.compile(r"(?<![\w/])#file:"), True),
 )
+# Claude Code 里 $ 加一位数字是参数。前面有反斜杠的、紧跟在大写字母后面的不替换，$20 这样两位以上的也不替换。
+ARGUMENT_MARK_RE = re.compile(r"(?<![\\A-Z])\$\d(?!\d)")
 
 
 def check_fields(report, fields):
@@ -79,12 +82,26 @@ def check_features(report, documents, instructions):
                 file=path, line=int(line), places=places)
 
 
+def check_argument_marks(report, fields, skill_md):
+    """正文里会被当成参数换掉的 $ 加数字。frontmatter 声明了参数的，是有意这样写。"""
+    if "argument-hint" in fields or "arguments" in fields:
+        return
+    _, body, first_line = frontmatter.split_document(skill_md)
+    found = [(number, mark) for number, line in enumerate(body.split("\n"), first_line) for mark in ARGUMENT_MARK_RE.findall(line)]
+    if found:
+        report.add_finding(
+            "argument-mark-in-text", "$ 加数字", "正文里有 %s。带参数调用时，Claude Code 会把它们换成用户输入的词" % "、".join(
+                "%s（第 %d 行）" % (mark, number) for number, mark in found[:5]) + ("，共 %d 处" % len(found) if len(found) > 5 else ""),
+            file="SKILL.md", line=found[0][0], lines=sorted({number for number, _ in found}))
+
+
 def check(report, documents, instructions, fields, codex_config):
     """fields 读不出来时是 None，这时只查正文和脚本。"""
     if fields is not None:
         check_fields(report, fields)
         check_description_cut(report, fields)
         check_invocation(report, fields, codex_config)
+        check_argument_marks(report, fields, documents["SKILL.md"])
     check_features(report, documents, instructions)
     report.add_completed("换一家 Agent", "%s %d 个文件里只有某一家认的写法" % (
-        "私有字段、描述截断、手动调用的限制，以及" if fields is not None else "", len(documents)))
+        "私有字段、描述截断、手动调用的限制、正文里会被换掉的 $ 加数字，以及" if fields is not None else "", len(documents)))

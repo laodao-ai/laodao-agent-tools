@@ -298,7 +298,8 @@ def reasons(entry):
 # ── 找该用没用的 ─────────────────────────────────────────
 
 def find_missed(target, directories, words):
-    """在用户原话里找这些词。子代理和程序启动的记录没有用户说话，不看。"""
+    """在用户原话里找这些词。子代理和程序启动的记录没有用户说话，不看。
+    每一处的 full 是没截短、没遮密钥的原话，只用来整理候选，不进输出。"""
     search = Search("找用户原话", directories)
     search.collect(lambda reader, path: not reader.has_no_speech(path))
     hits, seen = [], set()
@@ -366,7 +367,7 @@ def describe_hits(reader, path, matched, utterances, record, target):
         hits.append({
             "key": mark, "agent": reader.NAME, "record": path, "record_line": item.line, "at": local_time(item.at),
             "words": found, "said": records.excerpt(item.text, first_word(item.text, found)),
-            "said_length": len(item.text),
+            "said_length": len(item.text), "full": item.text,
             "accepted_suggestion": item.accepted, "while_working": not item.starts_turn,
             "used_this_turn": {"record_line": now[0], "how": now[1], "inferred": now[1] in uses_of.INFERRED} if now else None,
             "loaded_before": {"record_line": before[-1].line, "at": local_time(before[-1].at), "times": len(before)}

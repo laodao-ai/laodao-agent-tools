@@ -50,11 +50,15 @@ def command_excerpt(command, names=()):
     return excerpt(rest.strip() or command)
 
 
-def excerpt(text, focus=None, length=EXCERPT_LENGTH):
-    """截一段文字，换行并成空格。给了 focus 就让它落在截出来的部分里。"""
-    text = str(text)
+def hide_secrets(text):
     for pattern in SECRET_RES:
         text = pattern.sub(r"\1***", text)
+    return text
+
+
+def excerpt(text, focus=None, length=EXCERPT_LENGTH):
+    """截一段文字，换行并成空格。给了 focus 就让它落在截出来的部分里。"""
+    text = hide_secrets(str(text))
     text = re.sub(r"\s+", " ", text).strip()
     if len(text) <= length:
         return text

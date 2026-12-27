@@ -141,8 +141,13 @@ def usage_groups(report):
     return [group for group in (("", current), ("下面这几次用的不是这一版，只能参考。", others)) if group[1]]
 
 
+def looked_at(report):
+    text = "看了哪些记录：%s" % report.head[source.RECORDS]
+    return text if report.head[source.RESULTS] == source.NONE else "%s\n\n看了哪些评测结果：%s" % (text, report.head[source.RESULTS])
+
+
 def usage_lines(report):
-    lines = ["## %s" % source.USAGE, "", report.usage_intro, "", "看了哪些记录：%s" % report.head["运行记录"], ""]
+    lines = ["## %s" % source.USAGE, "", report.usage_intro, "", looked_at(report), ""]
     for words, runs in usage_groups(report):
         lines += ([words, ""] if words else []) + runs_table(runs)
     return lines + ([report.usage_notes, ""] if report.usage_notes else [])

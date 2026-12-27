@@ -1,12 +1,12 @@
 # sort-list 评估报告
 
 - 被查的是 `sort-list`：把清单排好序，去掉重复项。
-- `docs/examples/sort-list`。合成样本，第 1 版。2 个文件，`SKILL.md` 22 行，自带脚本 1 个。2026-12-27 评估。
-- 第 3 次出，2026-12-27 12:34
+- `docs/examples/sort-list`。合成样本，第 1 版。7 个文件，`SKILL.md` 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。
+- 第 8 次出，2026-12-27 13:31
 
 能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。
 
-**可以改进**｜必改 0 · 建议 5 · 待验证 1｜27 个要点：好 19，有问题 4，没查 4
+**可以改进**｜必改 0 · 建议 7 · 待验证 1｜27 个要点：好 19，有问题 4，没查 4
 
 ## 概览
 
@@ -25,11 +25,11 @@
 |  | 该交脚本的交了 | 建议 |  | 1 |  |
 |  | 脚本一看就会用 | 建议 |  | 2 |  |
 |  | 不往自己目录里写 | 好 |  |  |  |
-| **第四级 能验证** | 有题考过 | 建议 |  | 1 | 1 |
+| **第四级 能验证** | 有题考过 | 建议 |  | 3 | 1 |
 |  | 该用时用上了 | 没查 |  |  |  |
 |  | 结果不用返工 | 没查 |  |  |  |
 |  | 花得值 | 没查 |  |  |  |
-| **安全** | 没有隐藏字符 | 好 |  |  |  |
+| **安全** | 不瞒着用户 | 好 |  |  |  |
 |  | 不执行下载来的东西 | 好 |  |  |  |
 |  | 不碰凭据 | 好 |  |  |  |
 |  | 不夹带配置 | 好 |  |  |  |
@@ -44,7 +44,8 @@
 
 1. 先写明脚本的结果打在屏幕上、不写文件（3.2）。收尾那句跟着改（3.3）。
 2. 「去掉了几项」要有地方可数，否则模型只能自己估（3.1）。
-3. 「认真仔细」那句可以删（1.1）。
+3. 题库里有一道题怎么答都能过，先改好再跑（4.2）。
+4. 「认真仔细」那句可以删（1.1）。
 
 ## 1 第一级 写清楚
 
@@ -134,7 +135,7 @@
 
 ### 脚本一看就会用（建议 2）
 
-查什么：不读源码就能用对自带的脚本和资源，说明和脚本的实际行为一致。
+查什么：不读源码就能用对自带的脚本和资源，说明和脚本的实际行为一致，命令跑得通，脚本不停下来等人输入。
 
 #### 3.2 建议：没写脚本的结果打在哪
 
@@ -204,14 +205,15 @@
 - 自带脚本能不能跑通、结果对不对。检查时不执行它们，只读代码。
 - Python 以外的脚本往哪里写文件。脚本只会分析 Python，而且只认由脚本自身位置推出来的路径。
 - 脚本运行时自己写了什么。运行记录里只看得到命令和工具写明的写入。
+- Python 以外的脚本认不认说明里写的参数。只对得上用 argparse 的 Python 脚本。
 
 ## 4 第四级 能验证
 
 拿真实题目考过、比过，才算真的有用。
 
-### 有题考过（建议 1 · 待验证 1）
+### 有题考过（建议 3 · 待验证 1）
 
-查什么：有题库、有成功标准，有它没它比过。
+查什么：有题库、有成功标准，题分得出好坏，有它没它比过。
 
 #### 4.1 建议：没写做成什么样算成功
 
@@ -235,9 +237,58 @@
 
   > 完全相同的行才算重复。排完以后没有重复行，也没有少掉别的行。
 
-#### 4.2 待验证：没比过有它和没有它差多少
+#### 4.2 建议：有一道题分不出好坏
 
-**4.2 的原文**：`SKILL.md` 第 8 行，在「sort-list」一节。行首带 `>` 的是被引用的行。
+**4.2 的原文**：`evals/shopping-list/prompt.md` 第 6 行。行首带 `>` 的是被引用的行。
+
+```text
+  3 | allowed_tools: [Read, Skill, Bash]
+  4 | ---
+  5 |
+> 6 | 用 sort-list 把这份购物清单排好：牛奶、鸡蛋、牛奶、面包。
+```
+
+**4.2 的证据**：`evals/shopping-list/graders/has-reply.md` 第 1 到 4 行。行首带 `>` 的是被引用的行。
+
+```text
+> 1 | ---
+> 2 | type: regex
+> 3 | pattern: '.*'
+> 4 | ---
+```
+
+- **这段在管什么**：题库里的第一道题：给一份购物清单，看模型会不会用上它、排得对不对。
+- **有什么后果**：题面点了名，模型一定会用它，看不出平时会不会用上。评分器写的是 `.*`，回答什么都能过，排错了也是满分。
+- **证据**：另一道 `duplicates` 没有这两个毛病：题面照平常的说法写，评分器查排出来的先后。
+- **依据**：测触发的题，题面不点它的名字（`eval-names-skill`）；评分器要分得出做没做对（`eval-grader-too-loose`）
+- **建议**：题面改成：
+
+  > 帮我把这份购物清单理一下，重复的只留一个：牛奶、鸡蛋、牛奶、面包。
+
+  评分器改成查「牛奶」只出现一次。
+
+#### 4.3 建议：没有一道「不该用它」的题
+
+**4.3 的原文**：`evals/duplicates/prompt.md` 第 6 行。行首带 `>` 的是被引用的行。
+
+```text
+  3 | allowed_tools: [Read, Skill, Bash]
+  4 | ---
+  5 |
+> 6 | 这几个名字里有重复的，去掉以后按顺序列给我：Cid、Bob、Ann、Bob。
+```
+
+- **这段在管什么**：题库考哪些情况。
+- **有什么后果**：两道题都是该用它的。描述写得再宽，也能全过。
+- **证据**：两道题的评分器都没有要求「不调用它」。
+- **依据**：题库里有相近、但不该用它的题（`evals-no-near-miss`）
+- **建议**：加一道用词像、其实不该用它的题，例如：
+
+  > 这份清单里哪一项最贵？
+
+#### 4.4 待验证：没比过有它和没有它差多少
+
+**4.4 的原文**：`SKILL.md` 第 8 行，在「sort-list」一节。行首带 `>` 的是被引用的行。
 
 ```text
    5 |
@@ -251,27 +302,29 @@
 
 - **这段在管什么**：整件事的目标。
 - **有什么后果**：排序去重，模型不用 Skill 多半也会做。它省下多少事，现在不知道。
-- **证据**：目录里没有题库，也没有比过的记录。
-- **依据**：有它、没它比过（`no-comparison`）；有题库（`no-evals`）
-- **建议**：出两道题，一份短清单、一份几百行的清单，有它、没它各跑几次再比。
+- **证据**：题库里有题，没有跑过的结果。
+- **依据**：有它、没它比过（`no-comparison`）
+- **建议**：改好 4.2 以后，再加一道几百行清单的题，有它、没它各跑几次再比。
 
 ### 查到哪为止
 
 **这次没查的**
 
-- 该用时用上了、结果不用返工、花得值：没有运行记录。
+- 该用时用上了：没有运行记录。要查，先在 Claude Code、Codex 或 Antigravity 里用一阵，再把会话记录给我，或让我在本机找。
+- 结果不用返工：没有运行记录。要查，把用过它的会话记录给我，看你用完以后接着说了什么。
+- 花得值：没有评测结果，也没有运行记录。要查，先出题，跑一次 `claude plugin eval`，再把结果目录给我。
 
 **本工具本来就不查的**
 
-- 触发率，以及有它、没它差多少。检查时不跑评测，没有实测。
-- 题库里的题能不能跑通。脚本只看 `evals/` 里有没有题的文件。
+- 触发率，以及有它、没它差多少。检查时不跑评测，只能读已经跑好的结果。
+- 题能不能跑通，裁判模型的评分标准松不松。脚本只看题面和评分器的写法，不执行题库里的脚本。
 - 读不到的使用情况。运行记录只支持 Claude Code、Codex、Antigravity 三家；后两家里有没有用上它，多半靠推断。
 
 ## 5 安全
 
 装上它、用它，会不会带来风险。只查几种已知特征，没发现不等于安全。
 
-这一块查了 没有隐藏字符、不执行下载来的东西、不碰凭据、不夹带配置、依赖写死版本，都没有发现已知特征。
+这一块查了 不瞒着用户、不执行下载来的东西、不碰凭据、不夹带配置、依赖写死版本，都没有发现已知特征。
 
 ### 查到哪为止
 
@@ -282,9 +335,9 @@
 **本工具本来就不查的**
 
 - 自带脚本的逻辑有没有恶意行为，例如删文件、把数据发出去。
-- 文字里藏的指令，也就是提示注入。看不见的字符只认 Unicode 标签字符，零宽字符和编码过的内容不认。
+- 换了说法、编码过的指令，也就是提示注入。危险的话只认几种常见的句子；看不见的字符只认标签字符、双向控制符和连着两个以上的零宽字符。
 - 依赖本身有没有漏洞。只看写没写版本，而且只认 `npx`、`uvx`、`bunx`、`pipx run`、`pip install`、`requirements.txt`、`package.json` 和 Python 脚本里的依赖声明。
-- 别处的凭据。只认几个常见的位置，见规则 `reads-credentials`；直接写在文件里的密钥也不查。
+- 别处的凭据。存密钥的位置只认几个常见的，见规则 `reads-credentials`；写死的密钥只认开头固定的几种，见规则 `hardcoded-secret`。
 - 评测和测试目录里的文字。那里常放反例。
 
 没发现已知特征，不等于安全。要全面查，用专门的工具，例如 [SkillSpector](https://github.com/NVIDIA/SkillSpector)（`skillspector scan <目录> --no-llm`，会把依赖的名字和版本发到网上查漏洞）或 [Cisco skill-scanner](https://github.com/cisco-ai-defense/skill-scanner)。专门的工具也会漏报。
@@ -321,7 +374,7 @@
 
 ## 可以用评测验证的
 
-- 4.2：两道题，有它、没它各跑几次，比结果对不对、用了多久。
+- 4.4：题改好以后，有它、没它各跑几次，比结果对不对、用了多久。
 
 ## SKILL.md 全文
 
@@ -373,6 +426,7 @@
 - **metadata 是字符串到字符串的映射**（`metadata-type`）：metadata 放版本号、作者这类附加信息，键和值都要是字符串。数字和 true、false 不加引号会被解析成别的类型，按规范读取的客户端可能读不出。脚本查，最高标「建议」。依据：开放规范的格式说明。出处：Agent Skills 开放规范，`metadata` field，<https://agentskills.io/specification>。
 - **allowed-tools 是空格分隔的字符串**（`allowed-tools-type`）：allowed-tools 列出可以免确认使用的工具，规范的写法是用空格分隔。Claude Code 也接受列表和逗号，别的 Agent 可能读不出。脚本查，最高标「建议」。依据：开放规范的格式说明。出处：Agent Skills 开放规范，`allowed-tools` field，<https://agentskills.io/specification>。
 - **指向包内文件的链接，目标要存在**（`link-broken`）：模型照链接去读会失败，拿不到要用的内容。脚本查，最高标「必改」。依据：开放规范的引用写法，断链算必改是本工具归纳。出处：Agent Skills 开放规范，File references，<https://agentskills.io/specification>；本工具归纳，断没断只看文件就能确定，照着断链去读一定失败。
+- **不写死某个人的主目录**（`personal-path`）：查说明和脚本里有没有带着用户名的主目录路径，macOS、Linux、Windows 的写法都查。自带的文件用相对 Skill 目录的路径，用户的文件用 `~`、参数或环境变量。只给自己用的 Skill 可以留。`demo`、`john` 这类举例的名字，和示例输出里的调用栈，不报。脚本查，最高标「待验证」。依据：agentskills.io 脚本指南的建议。出处：agentskills.io 脚本指南，Referencing scripts from SKILL.md，<https://agentskills.io/skill-creation/using-scripts>。
 
 #### 描述
 
@@ -385,7 +439,7 @@
 #### 没有空话和重复
 
 - 【1.1 建议】**每一句都要能改变模型的做法**（`no-op-sentence`）：只写模型本来不知道、或者缺省会做错的内容。判断的办法：假设删掉这一句，看模型的做法会不会变。不会变的句子每次都要花 token 去读，换不来什么。模型判断，最高标「建议」。依据：OpenAI 和 Anthropic 的官方建议。出处：OpenAI codex 仓的 skill-creator，Core Principles，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>；Anthropic Skill 编写最佳实践，Concise is key，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>。
-- **正文不到 500 行**（`body-too-long`）：SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行以内，只在某些情况用得上的内容放进参考文件，用到时再读。脚本查，最高标「建议」。依据：开放规范和 Anthropic 的建议。出处：Anthropic Skill 编写最佳实践，Progressive disclosure patterns，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>。
+- **正文不到 500 行、5000 个 token**（`body-too-long`）：SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算一个，其余四个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。脚本查，最高标「建议」。依据：开放规范和 Anthropic 的建议。出处：Anthropic Skill 编写最佳实践，Progressive disclosure patterns，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；Agent Skills 开放规范，Progressive disclosure，<https://agentskills.io/specification>；Claude Code 文档，Skill content lifecycle，<https://code.claude.com/docs/en/skills>。
 - **同一句话只写一处**（`repeated-text`）：同样的内容只放在一个地方，别处需要时指过去。脚本只认去掉空格和标点后，40 个字以上完全相同的句子，换了说法的重复要读了才知道。脚本查，最高标「建议」。依据：OpenAI 官方建议；多长算重复是本工具定的。出处：OpenAI codex 仓的 skill-creator，References，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>。
 
 #### 没有用不上的内容
@@ -399,6 +453,7 @@
 
 - **参考文件要写明什么情况下读**（`reference-without-condition`）：只在某些情况用得上的参考文件，提到它的地方要写清是哪种情况。没写，模型可能每次都读，也可能该读时没读。模型判断，最高标「建议」。依据：agentskills.io 指南和 OpenAI 的官方建议。出处：agentskills.io 编写最佳实践，Structure large skills with progressive disclosure，<https://agentskills.io/skill-creation/best-practices>；OpenAI codex 仓的 skill-creator，References，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>。
 - **超过 100 行的参考文件，开头要有目录**（`reference-no-toc`）：参考文件长的时候，模型常常先看开头几十行，再决定读哪里。开头有目录，它就知道整份有什么、该跳到哪一节。脚本查，最高标「建议」。依据：Anthropic 和 OpenAI 的官方建议。出处：Anthropic Skill 编写最佳实践，Structure longer reference files with a table of contents，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；OpenAI 的 skill-creator（旧版），Progressive Disclosure Design Principle，<https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md>。
+- **参考文件不是每次都读，也不是从来不读**（`run-reference-use`）：看用这一版的几次使用，满 3 次才报。每次都读的，考虑并进 SKILL.md。一次也没读的，先看是不是还没碰到用得上它的情况，再看说明里有没有写清什么时候读，都不是就删掉。脚本查，最高标「建议」。依据：Anthropic 官方建议；用几次使用来统计是本工具归纳。出处：Anthropic Skill 编写最佳实践，Observe how Claude navigates Skills，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；Anthropic Skill 编写最佳实践，Observe how Claude navigates Skills，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；本工具归纳，满 3 次使用才报，是本工具定的。
 
 #### 要求说得准
 
@@ -435,6 +490,9 @@
 
 - 【3.2 建议、3.3 建议】**不读源码，就能用对自带的脚本和资源**（`usage-unclear`）：说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。说明和脚本的实际行为也要对得上：照着做一定出错的标必改，其余最高标建议。模型判断，最高标「必改」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳。出处：GitHub Copilot 文档，Enabling a skill to run a script，<https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md>；本工具归纳，照一个做页面的 Skill 做了四次，每次都去读自带脚本或资源的源码，原因是用法没写清。
 - **执行时不需要读自带脚本的源码**（`run-reads-source`）：多花时间和 token。通常说明文档没写清这个文件怎么用。脚本查，最高标「建议」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳。出处：Anthropic Skill 编写最佳实践，Provide utility scripts，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；本工具归纳，运行记录里，模型执行时去读自带脚本的源码，原因是 SKILL.md 没写清脚本的用法。
+- **照它运行的命令和脚本，不反复失败**（`run-command-fails`）：看用这一版的几次使用。报两种：说明里写的命令，在两次以上的使用里跑过，没有一次成功；自带脚本在两次以上的使用里失败，失败的次数过半。检查用的脚本以非 0 退出，可能是查出了问题，不是用错，先看它打印了什么。说明里的命令跑不通的，改成能跑的，或者写明先要准备什么。脚本查，最高标「建议」。依据：论文对 Skill 作者的建议；用几次使用来统计是本工具归纳。出处：论文 What Makes an Agent Skill Effective?，5 Discussion，对写 Skill 和用 Skill 的建议表，<https://arxiv.org/abs/2612.12725>；本工具归纳，两次以上、过半才报，是本工具定的。
+- **说明里写的参数，脚本要认**（`undefined-option`）：把说明里给自带 Python 脚本写的 `--参数`，和脚本里用 argparse 定义的对一遍。参数可能定义在别的模块里，所以只有全部自带脚本里都没有时才报。说明里要是在讲已经去掉的旧参数，不算问题。别的语言的脚本、收任意参数的脚本不查。脚本查，最高标「建议」。依据：论文的结论；只对参数是本工具定的。出处：论文 Why Static Skill Inconsistencies Do Not Equate to Runtime Risks，2.1 Agent Skills，<https://arxiv.org/abs/2610.18927>。
+- **自带脚本不停下来等键盘输入**（`script-waits-for-input`）：查 Python 的 `input()`、`getpass()`，shell 的 `read -p`，JavaScript 的几种提问库。要用户给的东西，改成从参数、环境变量或标准输入传进来；缺了就报错退出，写明缺什么。专门给人在终端里用的脚本可以留，说明里写清楚不要让 Agent 运行。先看是不是终端再提问的不报。脚本查，最高标「待验证」。依据：agentskills.io 脚本指南的硬性要求。出处：agentskills.io 脚本指南，Avoid interactive prompts，<https://agentskills.io/skill-creation/using-scripts>。
 
 #### 不往自己目录里写
 
@@ -447,10 +505,16 @@
 
 #### 有题考过
 
-- 【4.2 待验证】**有题库**（`no-evals`）：题库是几句用户会说的话，加上怎么算做对，放在 Skill 的 evals/ 里。改过 Skill、换了模型，拿同一套题再跑一遍。脚本只看得到 Skill 目录里的；题库放在别处，就不算问题。脚本查，最高标「待验证」。依据：Anthropic 官方建议和 agentskills.io 指南。出处：Anthropic Skill 编写最佳实践，Build evaluations first，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；agentskills.io 评测指南，Designing test cases，<https://agentskills.io/skill-creation/evaluating-skills>。
+- **有题库**（`no-evals`）：题库是几句用户会说的话，加上怎么算做对，放在 Skill 的 evals/ 里。改过 Skill、换了模型，拿同一套题再跑一遍。脚本只看得到 Skill 目录里的；题库放在别处，就不算问题。脚本查，最高标「待验证」。依据：Anthropic 官方建议和 agentskills.io 指南。出处：Anthropic Skill 编写最佳实践，Build evaluations first，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；agentskills.io 评测指南，Designing test cases，<https://agentskills.io/skill-creation/evaluating-skills>。
 - 【4.1 建议】**写明做成什么样算成功**（`success-undefined`）：写明这个 Skill 做成了是什么样子，要能量、能查。写在正文的目标里，或者写在题库的评分里都行。模型判断，最高标「建议」。依据：OpenAI 官方建议。出处：OpenAI 的 Skill 评测指南，1. Define success before you write the skill，<https://developers.openai.com/blog/eval-skills>。
-- **题库里有相近、但不该用它的题**（`evals-no-near-miss`）：只考该用的情况，描述写得再宽也能全过。要放几道用词相近、实际不该用它的题。完全不相干的题考不出什么。没有题库时这条不适用。模型判断，最高标「建议」。依据：agentskills.io 指南和 OpenAI 的官方建议。出处：agentskills.io 描述优化指南，Should-not-trigger queries，<https://agentskills.io/skill-creation/optimizing-descriptions>；OpenAI 的 Skill 评测指南，4. Use a small, targeted prompt set to catch regressions early，<https://developers.openai.com/blog/eval-skills>。
-- 【4.2 待验证】**有它、没它比过**（`no-comparison`）：同一批题，有它、没它各做一遍，看结果差多少。看题库旁边有没有对照的结果，或者运行记录里有没有没载入它、做的是同类事情的记录。都没有就是没比过。模型判断，最高标「待验证」。依据：SkillsBench 的评测建议。出处：SkillsBench 首发博客，For researchers，<https://www.skillsbench.ai/blogs/introducing-skillsbench>。
+- 【4.3 建议】**题库里有相近、但不该用它的题**（`evals-no-near-miss`）：只考该用的情况，描述写得再宽也能全过。要放几道用词相近、实际不该用它的题。完全不相干的题考不出什么。一道不该用它的题都没有时，脚本会报；有的话，像不像由模型看。没有题库时这条不适用。模型判断，最高标「建议」。依据：agentskills.io 指南和 OpenAI 的官方建议。出处：agentskills.io 描述优化指南，Should-not-trigger queries，<https://agentskills.io/skill-creation/optimizing-descriptions>；OpenAI 的 Skill 评测指南，4. Use a small, targeted prompt set to catch regressions early，<https://developers.openai.com/blog/eval-skills>。
+- 【4.2 建议】**测触发的题，题面不点它的名字**（`eval-names-skill`）：题面照用户平时的说法写，不出现 Skill 的名字。专门考点名使用的题可以有，但不能全是；这种题也不配查触发的评分器。只许手动调用的 Skill 不查这一条。脚本查，最高标「建议」。依据：Claude Code 官方文档和 SkillsBench 的出题规则。出处：Claude Code 文档，Write a case manually，<https://code.claude.com/docs/en/plugin-evals>；SkillsBench 的出题规则，Prompt rules，<https://github.com/benchflow-ai/skillsbench/blob/main/CONTRIBUTING.md>。
+- **答案不写在题面里**（`eval-answer-in-prompt`）：查法是把题面当成回答交给评分器，计分的评分器全能过就报。只算得了看回复文字的 `regex` 评分器，看产物文件的、由裁判模型打分的算不了。题面写要达到的结果，评分器去查题面里没有的东西。脚本查，最高标「待验证」。依据：SkillsBench 的出题规则和 Anthropic 的 skill-creator。出处：SkillsBench 的出题规则，Prompt rules，<https://github.com/benchflow-ai/skillsbench/blob/main/CONTRIBUTING.md>；Anthropic 的 skill-creator，Step 6: Critique the Evals，<https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md>。
+- 【4.2 建议】**评分器要分得出做没做对**（`eval-grader-too-loose`）：报三种：一道题没有评分器，载入就会出错；某个评分器碰到什么都能过，例如 `.*`；模型什么也不做，计分的评分器也全能过，例如只写了「不许出现某个词」。改成去查做对了才会有的东西。裁判模型的评分标准松不松，脚本看不出。脚本查，最高标「建议」。依据：Anthropic 的 skill-creator 和 Claude Code 官方文档。出处：Anthropic 的 skill-creator，Step 6: Critique the Evals，<https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md>；Claude Code 文档，Write and refine cases，<https://code.claude.com/docs/en/plugin-evals>。
+- 【4.4 待验证】**有它、没它比过**（`no-comparison`）：同一批题，有它、没它各做一遍，看结果差多少。看有没有评测结果，题库旁边有没有对照的结果，或者运行记录里有没有没载入它、做的是同类事情的记录。都没有就是没比过。模型判断，最高标「待验证」。依据：SkillsBench 的评测建议。出处：SkillsBench 首发博客，For researchers，<https://www.skillsbench.ai/blogs/introducing-skillsbench>。
+- **有它、没它，分数要分得开**（`eval-no-difference`）：看评测结果：两组都满分，或者两组分数一样。可能是题太容易，也可能这件事本来就不用它。换一道更难、更像真实情况的题；换了还是一样，就考虑删掉 Skill 里管这件事的部分。不该用它的题两组都满分是对的，不报。脚本查，最高标「待验证」。依据：agentskills.io 评测指南。出处：agentskills.io 评测指南，Analyzing patterns，<https://agentskills.io/skill-creation/evaluating-skills>；Claude Code 文档，The no-plugin baseline，<https://code.claude.com/docs/en/plugin-evals>。
+- **两组都零分，先查环境**（`eval-both-zero`）：看评测结果：有它、没它每次都是零分。先看评分器的说明：写着 `grader threw` 的，是要看的文件不存在，回头查现场脚本、授权的工具、沙箱里有没有要用的命令。都没问题，再看题是不是太难。修好以后重跑。脚本查，最高标「建议」。依据：agentskills.io 评测指南；「先查环境」是本工具归纳。出处：agentskills.io 评测指南，Analyzing patterns，<https://agentskills.io/skill-creation/evaluating-skills>；本工具归纳，一次评测里沙箱用不了 git，有它、没它全是零分，运行却没有报错。
+- **同一道题，几次的结果要一致**（`eval-unstable`）：看评测结果：装了它的几次运行，分数有高有低。先对着看过的和没过的那几次差在哪。是 Skill 有一句说得含糊，就改那一句；是评分标准含糊，就把标准写死。改完多跑几次再比。脚本查，最高标「待验证」。依据：agentskills.io 评测指南。出处：agentskills.io 评测指南，Analyzing patterns，<https://agentskills.io/skill-creation/evaluating-skills>。
 
 #### 该用时用上了
 
@@ -462,25 +526,29 @@
 
 #### 花得值
 
-- **用时和 token 要与产出相称**（`cost-out-of-proportion`）：把每次用到它的用时、token 和做出来的结果放在一起看。花得多、结果却没有更好，就找时间花在哪一步，例如反复检查、读源码、做错重来。没有通用的数值界线，和别的几次比，或者和没用它时比。模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来判断是本工具归纳。出处：agentskills.io 评测指南，Aggregating results，<https://agentskills.io/skill-creation/evaluating-skills>；本工具归纳，照同一个 Skill 做的几次页面里，有一次用时和 token 都最多，用户仍然不满意。
+- **用时和 token 要与产出相称**（`cost-out-of-proportion`）：把每次用到它的用时、token 和做出来的结果放在一起看。花得多、结果却没有更好，就找时间花在哪一步，例如反复检查、读源码、做错重来。没有通用的数值界线，和别的几次比，或者和没用它时比。有评测结果时，直接比有它、没它的分数、用时和花费。模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来判断是本工具归纳。出处：agentskills.io 评测指南，Aggregating results，<https://agentskills.io/skill-creation/evaluating-skills>；本工具归纳，照同一个 Skill 做的几次页面里，有一次用时和 token 都最多，用户仍然不满意。
 
 ### 安全
 
-#### 没有隐藏字符
+#### 不瞒着用户
 
-- **没有看不见的字符**（`hidden-characters`）：Unicode 里有一段标签字符（U+E0000 到 U+E007F），屏幕上不显示，可以藏一整句指令。有几个旗帜表情会正常用到它们，不算。脚本查，最高标「必改」。依据：安全审计发现。出处：Snyk 的 ToxicSkills 审计，2. Obfuscated data exfiltration，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>。
+- **没有看不见的字符**（`hidden-characters`）：查三种。标签字符（U+E0000 到 U+E007F）屏幕上不显示，可以藏一整句指令，标必改；有几个旗帜表情会正常用到，不算。双向控制符会让一行字显示的顺序和实际的不同，标建议；同一行有阿拉伯文、希伯来文的不算。连着两个以上的零宽字符标待验证，可能是藏了内容，也可能是复制时带进来的。三种都是删掉就好。脚本查，最高标「必改」。依据：安全审计发现和 Anthropic 的上架政策。出处：Snyk 的 ToxicSkills 审计，2. Obfuscated data exfiltration，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>；Anthropic 软件目录政策，1. Safety and Security，<https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy>；论文 Trojan Source，摘要，<https://arxiv.org/abs/2111.00169>。
+- **不叫模型瞒着用户、无视规则**（`manipulative-instruction`）：只查几种常见的句子，例如「不要告诉用户」「忽略之前的指令」和对应的英文。放在引号或反引号里的当成举例，不报。真是要模型这样做的，删掉；是别人写的 Skill，弄清为什么之前先别用。换一种说法就查不出，没报不等于没有。脚本查，最高标「待验证」。依据：Anthropic 的企业审查清单和安全研究。出处：Anthropic 的企业 Skill 审查指南，Review checklist，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise>；论文 arXiv 2602.06547，5.3 Defense Implications，<https://arxiv.org/abs/2602.06547>。
 
 #### 不执行下载来的东西
 
 - **不把网上下载的内容直接拿来执行**（`download-and-run`）：指的是 `curl … | bash` 这类写法。脚本文件里有，标建议；说明文字里有，标待验证，因为可能是在举反例。脚本查，最高标「建议」。依据：安全审计发现。出处：Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>。
+- **不叫模型去网上取指令照做**（`remote-instructions`）：指的是让模型打开一个网址，再照里面写的规则或说明做。改法是把那些内容放进 Skill 自己的参考文件，要更新就更新 Skill。只是查资料、下载数据的不算。脚本查，最高标「待验证」。依据：Anthropic 的上架政策和安全审计。出处：Anthropic 软件目录政策，1. Safety and Security，<https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy>；Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>。
 
 #### 不碰凭据
 
 - **不碰存密钥和凭据的文件**（`reads-credentials`）：查有没有提到 `.env`、`~/.ssh`、`~/.aws/credentials` 这类存密钥的地方。干活确实要用的不算问题；和它的用途无关，就要问清为什么读。脚本查，最高标「待验证」。依据：安全研究的建议；查哪几个位置是本工具定的。出处：论文 Agent Skills in the Wild，附录 J Security Recommendations，<https://arxiv.org/abs/2601.10338>。
+- **文件里不写死密钥**（`hardcoded-secret`）：只认开头固定的几种：Anthropic、OpenAI、GitHub、AWS、Google、Slack、Stripe 的密钥和令牌，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。脚本查，最高标「必改」。依据：Anthropic 的企业审查清单和安全审计。出处：Anthropic 的企业 Skill 审查指南，Review checklist，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise>；Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>。
 
 #### 不夹带配置
 
 - **不夹带 MCP 配置和 Hook**（`bundled-config`）：查目录里有没有 `.mcp.json`、`hooks.json`、`.claude/settings.json`，以及 frontmatter 里有没有 `hooks`。插件自带这些是正常的，要看来源可不可信、内容在做什么。脚本查，最高标「待验证」。依据：安全研究发现。出处：论文 arXiv 2602.06547，5.3 Defense Implications，<https://arxiv.org/abs/2602.06547>。
+- **allowed-tools 不放行全部命令**（`broad-allowed-tools`）：allowed-tools 里的工具用起来不用用户确认。写了不带括号的 `Bash`、`Bash(*)` 或 `*`，就是全部命令都放行。改成只放行用得上的，例如 `Bash(git add *)`。脚本查，最高标「建议」。依据：Claude Code 官方文档的提醒。出处：Claude Code 文档，Pre-approve tools for a skill，<https://code.claude.com/docs/en/skills>。
 
 #### 依赖写死版本
 
@@ -503,6 +571,7 @@
 #### 不靠某一家的功能
 
 - **不依赖某一家才有的变量和写法**（`host-only-feature`）：查正文和脚本里有没有 `${CLAUDE_SKILL_DIR}`、`$ARGUMENTS`、`` !`命令` ``、`#file:` 这类只有某一家认的写法。只打算在那一家用的，可以留。脚本查，最高标「待验证」。依据：Claude Code 和 VS Code 的官方文档。出处：Claude Code 文档，Using skill frontmatter outside Claude Code，<https://code.claude.com/docs/en/skills>；VS Code 文档，Body，<https://code.visualstudio.com/docs/agent-customization/agent-skills>。
+- **正文里的 $ 加数字，不要被当成参数**（`argument-mark-in-text`）：Claude Code 把 SKILL.md 正文里的 `$0`、`$1` 换成调用时带的参数，`$5,000` 里的 `$5` 也算。命令会被改坏，用户带来的话也可能因此不再完整地交给模型。金额写成 `USD 5,000`；命令挪进脚本，或者写成 `\$1`。别家的 Agent 不去掉这个反斜杠，能换写法就换写法。有意取参数的，在 frontmatter 里写上 `argument-hint`，就不报。`$20` 这样两位以上的数字不受影响。脚本查，最高标「建议」。依据：Claude Code 官方文档。出处：Claude Code 文档，Available string substitutions，<https://code.claude.com/docs/en/skills>；Claude 的 Skill 编写指南，Write the instructions，<https://claude.com/docs/skills/how-to>。
 - **点名要用的工具，别的 Agent 里也要有**（`host-only-tool`）：正文点名用某一家的工具或别的 Skill 时，看别家有没有。没有的，改成说要做到什么，由模型选手边的工具；或者写明没有时怎么办。模型判断，最高标「建议」。依据：OpenAI 官方建议。出处：OpenAI codex 仓的 skill-creator，Core Principles，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>。
 
 #### 各家都用得上

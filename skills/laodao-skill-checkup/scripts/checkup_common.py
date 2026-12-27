@@ -132,6 +132,15 @@ def place(file, line):
     return "%s:%d" % (file, line) if line else file
 
 
+def compact(places):
+    """[(文件, 行)] 按文件合起来写。"""
+    by_file = {}
+    for path, number in places:
+        by_file.setdefault(path, []).append(number)
+    return "、".join("%s:%s" % (path, ",".join(map(str, numbers[:5])) + ("…" if len(numbers) > 5 else ""))
+                    for path, numbers in by_file.items())
+
+
 def findings_text(result):
     lines = []
     for name in DISPOSITIONS:
