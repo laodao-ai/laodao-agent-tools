@@ -8,7 +8,7 @@
 第二种只查这些 Skill 的描述有没有重叠。每个 Skill 自己的问题要分别查。
 只读，不写文件，不联网，不执行被查 Skill 里的脚本。名字像密钥、凭据的文件不读内容。
 
-退出码：0 查完，没有必改 | 1 查完，有必改 | 2 没查完，或参数错误（原因写在 stderr）
+退出码：0 查完，没有严重问题 | 1 查完，有严重问题 | 2 没查完，或参数错误（原因写在 stderr）
 """
 import argparse
 import os
@@ -508,10 +508,20 @@ def check_provenance(report, files, going_out):
 
 # ── 题库 ─────────────────────────────────────────────
 
+def eval_files(files):
+    """评测区里的文件，上次的评测结果不算。"""
+    return [path for path in files.files if top_folder(path) == EVAL_FOLDER and not path.startswith(EVAL_FOLDER + "/results/")]
+
+
+def has_cases(files):
+    """有没有题库。report.py 也用它，两边的说法才一致。"""
+    return any(CASE_RE.search(path) for path in eval_files(files))
+
+
 def check_evals(report, files, fields):
     """有没有题，题出得好不好。返回放进输出的内容。"""
-    inside = [path for path in files.files if top_folder(path) == EVAL_FOLDER and not path.startswith(EVAL_FOLDER + "/results/")]
-    if not any(CASE_RE.search(path) for path in inside):
+    inside = eval_files(files)
+    if not has_cases(files):
         report.add_finding("no-evals", "题库", "%s。放在别处的题库这里看不到" % (
             "evals/ 里没有题" if inside else "Skill 目录里没有 evals/"), file=inside[0] if inside else None)
     report.add_completed("有没有题库", "只看 Skill 目录里的 evals/")
@@ -602,7 +612,7 @@ def check(directory):
 
 def main():
     parser = argparse.ArgumentParser(description="静态检查一个 Skill 目录，只查读文件就能确定的事。",
-                                     epilog="退出码：0 查完，没有必改；1 查完，有必改；2 没查完或参数错误。")
+                                     epilog="退出码：0 查完，没有严重问题；1 查完，有严重问题；2 没查完或参数错误。")
     parser.add_argument("directory", help="Skill 目录。给放了多个 Skill 的目录时，只查它们的描述有没有重叠")
     parser.add_argument("--format", choices=("json", "text"), default="json", help="输出格式，缺省 json")
     args = parser.parse_args()

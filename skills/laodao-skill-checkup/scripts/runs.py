@@ -24,11 +24,12 @@ Codex 没调用的按版本分开列：0.176.0 起缺省只给模型看名字，
 记录里的 Skill 路径按 Skill 名认，和传进来的目录不必是同一处。
 给的是目录时，会比较载入的 SKILL.md 是不是这一版。不是这一版的段，问题单独列、不计入条数，
 缺省只给一行和读源码的位置，加 --all 展开。
+名字一样、看位置和内容是另一个 Skill 的，单独列出来，不算它的使用。拿不准的照常算，写明原因。
 引用的命令和对话都截短，像密钥的部分会盖住。
 只读记录和 Skill 目录，除了 --drafts 不写文件，不联网，不执行 Skill 的脚本。
 .zst 压缩的记录用 Python 3.14 的标准库或本机的 zstd 命令解压，两样都没有时列进未核验。
 
-退出码：0 查完，没有必改 | 1 查完，有必改 | 2 没查完（记录读不了、有坏行，或记录里没用到这个 Skill）
+退出码：0 查完，没有严重问题 | 1 查完，有严重问题 | 2 没查完（记录读不了、有坏行，或记录里没用到这个 Skill）
         --find 和 --missed 时：0 找完了，一份没找到也是 0 | 2 没找完（记录目录不存在，或有记录读不了）
         参数错误也是 2，原因写在 stderr
 """
@@ -45,6 +46,7 @@ import checkup_common as common  # noqa: E402
 import checkup_drafts as drafts_of  # noqa: E402
 import checkup_files as files  # noqa: E402
 import checkup_find as find  # noqa: E402
+import checkup_identity as identity  # noqa: E402
 import checkup_records as records  # noqa: E402
 import checkup_shell as shell  # noqa: E402
 import checkup_summary as summary_of  # noqa: E402
@@ -181,8 +183,18 @@ def spoken(utterance):
             "text": records.excerpt(utterance.text, length=records.WORDS_LENGTH)}
 
 
-def describe_span(record, span, whole_use, target, show_all):
-    """一次使用。返回 (SkillUse, 结果)。"""
+def describe_other_skill(record, part):
+    """同名的另一个 Skill 的每次使用。只说在哪、凭什么认定，不分析。"""
+    verdicts = list(part.verdicts.items())
+    return [{"agent": record.agent, "record": record.path, "record_line": span.line, "how": span.how,
+             "started": find.local_time((record if span.whole else records.Slice(record, span.first, span.last)).start()),
+             "found_at": span.base or verdicts[0][0],
+             "reason": part.verdicts.get(span.base, verdicts[0][1]).reason} for span in part.spans]
+
+
+def describe_span(record, span, whole_use, target, show_all, verdicts):
+    """一次使用。verdicts 说明各个 Skill 目录是不是被查的这个。返回 (SkillUse, 结果)。"""
+    verdict = verdicts.get(span.base)
     part = record if span.whole else records.Slice(record, span.first, span.last)
     use = whole_use if span.whole else records.SkillUse(part, target, whole_use.roots)
     total, activities, timing = time_breakdown(part)
@@ -191,9 +203,10 @@ def describe_span(record, span, whole_use, target, show_all):
     reads = sorted(use.reads.values(), key=lambda entry: entry["path"])
     steps = step_list(part, timing)
     slowest = sorted((s for s in steps if "tool" in s), key=lambda s: -(s["generate_seconds"] + s["run_seconds"]))[:3]
-    version = uses_of.compare_version(span.load, target)
+    version = uses_of.compare_version(span.load, target, span.base)
     missing = use.not_in_target()
-    other_version = version["result"] == uses_of.DIFFERENT or bool(missing)
+    group = uses_of.group_of(version, missing)
+    other_version = group == uses_of.OTHER_VERSION
     folded = other_version and not show_all
     head, omitted, tail = ([], len(steps), []) if folded else shorten(steps, STEPS_IN_JSON)
     lines = [step.line for step in part.steps]
@@ -209,6 +222,8 @@ def describe_span(record, span, whole_use, target, show_all):
         "how_line": span.line,
         "said": spoken(span.said) if span.said else None,
         "next_said": spoken(span.answer) if span.answer else None,
+        "version_group": group,
+        "maybe_another_skill": verdict.reason if verdict and verdict.result == identity.NOT_SURE else None,
         "other_version": other_version,
         "folded": folded,
         "maybe_not_use": [] if span.whole else uses_of.doubts(part, use, span.how),
@@ -305,8 +320,9 @@ def analyze(target, paths, show_all=False):
     report = common.Report("runs.py")
     others = common.Report("runs.py")
     runs, uses, other_uses, summaries = [], [], [], []
+    groups = {name: [] for name in uses_of.GROUPS}
+    other_skill, maybe_other = [], []
     documented = summary_of.documented_commands(target) if target.directory else {}
-    facts, other_facts = [], []
     for path in paths:
         try:
             reader = agents.reader_of(path)
@@ -321,27 +337,33 @@ def analyze(target, paths, show_all=False):
         if record.bad_lines:
             report.add_unverified("运行记录", "有 %d 行解析不了，数字可能偏小" % len(record.bad_lines),
                                   file=path, line=record.bad_lines[0], blocks_pass=True)
-        whole_use = records.SkillUse(record, target)
-        loads = uses_of.find_loads(record, target, whole_use)
-        spans = uses_of.find_spans(record, target, whole_use, loads)
+        part, other = uses_of.split(record, target)
+        whole_use, loads, spans = part.use, part.loads, part.spans
         summary = describe_record(record, whole_use, spans)
         summaries.append(summary)
-        if not whole_use.used() and not loads:
+        if other:
+            other_skill += describe_other_skill(record, other)
+        if other and not whole_use.touched() and not loads:
+            report.add_unverified("Skill 的使用", "这里用的是同名的另一个 Skill，在 %s。没找到被查的这个" % "、".join(sorted(other.verdicts)),
+                                  file=path, blocks_pass=True)
+        elif not whole_use.used() and not loads:
             report.add_unverified("Skill 的使用", "记录里没找到 %s" % target.name, file=path, blocks_pass=True)
         elif not spans:
             report.add_unverified("Skill 的使用", "碰过它的文件，但没有载入 SKILL.md，也没有执行自带脚本，分不出哪一段在用它",
                                   file=path, blocks_pass=True)
         for span in spans:
-            use, run = describe_span(record, span, whole_use, target, show_all)
+            use, run = describe_span(record, span, whole_use, target, show_all, part.verdicts)
             runs.append(run)
             (other_uses if run["other_version"] else uses).append((record, use))
-            (other_facts if run["other_version"] else facts).append(summary_of.facts_of(run, use, documented))
+            groups[run["version_group"]].append(summary_of.facts_of(run, use, documented))
             add_span_doubts(report, path, use, run)
+            if run["maybe_another_skill"]:
+                maybe_other.append(run)
         report.add_completed("运行记录", "%s 的 %s，用到 %d 次" % (record.agent, short_name(record.path), len(spans)))
     add_findings(report, uses)
     add_findings(others, other_uses)
-    together = summary_of.summarize(target, facts, documented)
-    summary_of.add_findings(report, together)
+    together = summarize_groups(target, groups, documented, report)
+    add_same_name(report, len(other_skill), len(maybe_other))
     folded = sum(run["folded"] for run in runs)
     if folded:
         report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，只能作旁证，没有展开。加 --all 看全部" % folded)
@@ -353,32 +375,55 @@ def analyze(target, paths, show_all=False):
                           span_rule=[uses_of.SPAN_RULE, uses_of.WHOLE_RULE],
                           use_rules=[reader.RULE for reader in agents.READERS
                                      if reader.NAME in {item["agent"] for item in summaries}], records=summaries, runs=runs,
-                          together=together, together_other_version=summary_of.summarize(target, other_facts, documented),
-                          other_version_findings=others.sorted_findings())
+                          other_version_findings=others.sorted_findings(), other_skill_uses=other_skill, **together)
+
+
+def summarize_groups(target, groups, documented, report):
+    """groups 是 {这一版、别的版本、看不出: [一次使用的事实]}，三类各合起来数。
+
+    问题只从用这一版的几次里出。只给了名字时没有版本可比，都在「看不出」里，就从那里出。
+    """
+    found = {name: summary_of.summarize(target, facts, documented) for name, facts in groups.items()}
+    summary_of.add_findings(report, found[uses_of.THIS_VERSION if target.directory else uses_of.UNKNOWN_VERSION])
+    if groups[uses_of.OTHER_VERSION]:
+        report.add_not_checked("别的版本的使用", "合起来数时只作旁证，不出问题")
+    if groups[uses_of.UNKNOWN_VERSION] and target.directory:
+        report.add_not_checked("看不出版本的使用", "合起来数时只列数，不出问题。不能当成这一版的写进报告")
+    return {"together": found[uses_of.THIS_VERSION], "together_other_version": found[uses_of.OTHER_VERSION],
+            "together_unknown_version": found[uses_of.UNKNOWN_VERSION]}
+
+
+def add_same_name(report, another, maybe):
+    """another 和 maybe 是同名的另一个、拿不准的，各用了几次。"""
+    if another:
+        report.add_not_checked("同名的另一个 Skill 的使用", "%d 次，不是被查的这个，没算进来，也没分析" % another)
+    if maybe:
+        report.add_unverified("是不是同一个 Skill", "%d 次使用拿不准：名字一样，内容或位置对不上。逐段分析会写明原因，要自己看" % maybe)
 
 
 def _facts_one(task):
-    """一份记录里每次使用的事实。返回 ((是不是别的版本, 事实) 的列表, 读不了的原因)。"""
+    """一份记录里每次使用的事实。返回 ([(归到哪一类, 事实)], 同名的另一个用了几次, 拿不准的几次)，和读不了的原因。"""
     path, target, documented = task
     try:
         reader = agents.reader_of(path)
         record = reader.read(path) if reader else None
     except OSError as exc:
-        return [], exc.strerror or str(exc)
+        return ([], 0, 0), exc.strerror or str(exc)
     if record is None or not record.events:
-        return [], "认不出是哪家 Agent 的记录，或里面没有会话内容"
-    whole_use = records.SkillUse(record, target)
-    found = []
-    for span in uses_of.find_spans(record, target, whole_use, uses_of.find_loads(record, target, whole_use)):
-        use, run = describe_span(record, span, whole_use, target, False)
-        found.append((run["other_version"], summary_of.facts_of(run, use, documented)))
-    return found, None
+        return ([], 0, 0), "认不出是哪家 Agent 的记录，或里面没有会话内容"
+    part, other = uses_of.split(record, target)
+    found, maybe = [], 0
+    for span in part.spans:
+        use, run = describe_span(record, span, part.use, target, False, part.verdicts)
+        found.append((run["version_group"], summary_of.facts_of(run, use, documented)))
+        maybe += run["maybe_another_skill"] is not None
+    return (found, len(other.spans) if other else 0, maybe), None
 
 
 def summarize_uses(target, paths, report):
     """只要合起来的数，不逐段报。记录多时分几个进程读。"""
     documented = summary_of.documented_commands(target) if target.directory else {}
-    groups = {False: [], True: []}
+    groups = {name: [] for name in uses_of.GROUPS}
     tasks, sizes = [], []
     for path in paths:
         try:
@@ -386,25 +431,25 @@ def summarize_uses(target, paths, report):
             tasks.append((path, target, documented))
         except OSError as exc:
             report.add_unverified("运行记录", "记录读不了：%s" % exc.strerror, file=path, blocks_pass=True)
-    for task, (found, problem) in zip(tasks, files.map_files(_facts_one, tasks, sizes)):
+    another = maybe = 0
+    for task, ((found, others, unsure), problem) in zip(tasks, files.map_files(_facts_one, tasks, sizes)):
         if problem:
             report.add_unverified("运行记录", "记录读不了：%s" % problem, file=task[0], blocks_pass=True)
-        for other, facts in found:
-            groups[other].append(facts)
-    together = summary_of.summarize(target, groups[False], documented)
-    summary_of.add_findings(report, together)
-    report.add_completed("运行记录", "%d 份，用的是这一版的 %d 次，别的版本 %d 次" % (len(tasks), len(groups[False]), len(groups[True])))
-    if groups[True]:
-        report.add_not_checked("别的版本的使用", "只作旁证，不出问题")
+        another, maybe = another + others, maybe + unsure
+        for group, facts in found:
+            groups[group].append(facts)
+    together = summarize_groups(target, groups, documented, report)
+    report.add_completed("运行记录", "%d 份，%s，同名的另一个 Skill %d 次" % (len(tasks), group_counts_text(together), another))
+    add_same_name(report, another, maybe)
     return report.as_dict(skill={"name": target.name, "directory": target.directory}, records=[task[0] for task in tasks],
-                          together=together, together_other_version=summary_of.summarize(target, groups[True], documented))
+                          **together)
 
 
 def summarize_found(target, directories):
     """在本机找出在用它的记录，合起来看。当前会话不算。"""
     found = find.find_records(target, directories)
     paths = [entry["record"] for entry in found["records"]
-             if entry["category"] in (find.USING, find.TRYING) and not entry["current_session"]]
+             if entry["used_as"] in (find.USING, find.TRYING) and not entry["current_session"]]
     report = common.Report("runs.py")
     report.unverified += [item for item in found["scope"]["unverified"]]
     report.not_checked += [item for item in found["scope"]["not_checked"] if item["item"] != "记录的内容"]
@@ -414,10 +459,17 @@ def summarize_found(target, directories):
     return summarize_uses(target, paths, report)
 
 
+def group_counts_text(result):
+    return "，".join("%s %d 次" % (name, result[key]["uses"]) for name, key in zip(
+        uses_of.GROUPS, ("together", "together_other_version", "together_unknown_version")))
+
+
 def together_text(result):
-    lines = summary_of.text(result["together"], "几次使用合起来看，用的是这一版")
-    lines += summary_of.text(result["together_other_version"], "用别的版本的几次，只能作旁证")
-    return lines
+    lines = ["", "几次使用合起来看：%s" % group_counts_text(result)]
+    details = summary_of.text(result["together"], "用的是这一版")
+    details += summary_of.text(result["together_other_version"], "用别的版本的几次，只能作旁证")
+    details += summary_of.text(result["together_unknown_version"], "看不出是哪一版的几次，不能当成这一版")
+    return lines + (details or ["  没有哪一类满 2 次，不合起来数"])
 
 
 def add_span_doubts(report, path, use, run):
@@ -468,11 +520,9 @@ def tables_text(runs):
 
 
 def version_text(run):
-    if run["loaded_version"]["result"] == uses_of.DIFFERENT:
-        return "不是"
-    if run["other_version"]:
-        return "可能不是"
-    return "是" if run["loaded_version"]["result"] == uses_of.SAME else "看不出"
+    if run["version_group"] == uses_of.OTHER_VERSION:
+        return "不是" if run["loaded_version"]["result"] == uses_of.DIFFERENT else "可能不是"
+    return "是" if run["version_group"] == uses_of.THIS_VERSION else "看不出"
 
 
 def duration(seconds):
@@ -511,12 +561,27 @@ def outputs_text(run):
 def folded_text(run):
     """不是这一版的段，只给版本和读源码的位置。"""
     lines = ["  %s" % SHORT_NOTE, "  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"])]
+    lines += maybe_another_text(run)
     if run["skill"]["not_in_target"]:
         lines.append("  被查目录里没有：" + "、".join(run["skill"]["not_in_target"]))
     places = ["第 %d 行 %s" % (place["record_line"], "、".join(item["path"] for item in place["files"]))
               for place in run["skill"]["source_read_places"]]
     lines.append("  读了源码的位置：" + ("；".join(places) or "没有"))
     return lines
+
+
+def maybe_another_text(run):
+    if not run["maybe_another_skill"]:
+        return []
+    return ["  可能是同名的另一个 Skill，拿不准：%s。在 %s" % (run["maybe_another_skill"], "、".join(run["skill"]["found_at"]))]
+
+
+def other_skill_text(result):
+    if not result["other_skill_uses"]:
+        return []
+    lines = ["", "同名的另一个 Skill（%d 次），不是被查的这个，不算它的使用" % len(result["other_skill_uses"])]
+    return lines + ["- %s，%s，%s，%s。在 %s。%s" % (item["agent"], short_name(item["record"]), item["started"] or "时间不明", item["how"],
+                                               item["found_at"], item["reason"]) for item in result["other_skill_uses"]]
 
 
 def other_findings_text(result):
@@ -619,6 +684,7 @@ def run_text(number, run):
         lines.append("  这一段之后%s的下一句话（第 %d 行）：%s" % (
             run["next_said"]["who"], run["next_said"]["record_line"], run["next_said"]["text"]))
     lines.append("  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"]))
+    lines += maybe_another_text(run)
     lines += ["  留意：" + reason for reason in run["maybe_not_use"]]
     if run["other_skills"]:
         lines.append("  这一段里还载入了别的 Skill：" + "、".join(run["other_skills"]))
@@ -689,7 +755,7 @@ def main():
     parser = argparse.ArgumentParser(
         description="从 Claude Code、Codex、Antigravity 的会话记录里看一个 Skill 每次被用到时花了多少、做了什么；"
                     "或用 --find 找记录，用 --missed 找该用没用的地方。",
-        epilog="退出码：0 查完，没有必改；1 查完，有必改；2 没查完或参数错误。--find 和 --missed 一条没找到也是 0。"
+        epilog="退出码：0 查完，没有严重问题；1 查完，有严重问题；2 没查完或参数错误。--find 和 --missed 一条没找到也是 0。"
                "例：runs.py my-skill --find --format text；runs.py my-skill --missed 提交 commit --format text")
     parser.add_argument("skill", help="Skill 目录，或 Skill 名。给目录时会比较载入的是不是这一版")
     parser.add_argument("records", nargs="*", help="要分析的会话记录，.jsonl 或 .jsonl.zst 文件，可以给几份，哪家的都行")
@@ -748,14 +814,14 @@ def main():
     elif args.summary:
         result = summarize_uses(target, args.records, common.Report("runs.py")) if args.records else summarize_found(target, directories)
         lines = ["%s：%s" % (target.name, result["status"])]
-        lines += together_text(result) or ["", "用到它的次数不到 2 次，没有可以合起来看的"]
+        lines += together_text(result)
         lines += common.findings_text(result) + common.scope_text(result)
     else:
         result = analyze(target, args.records, args.all)
         lines = ["%s：%s" % (target.name, result["status"])] + tables_text(result["runs"]) + together_text(result) + records_text(result)
         for number, run in enumerate(result["runs"], 1):
             lines += run_text(number, run)
-        lines += other_findings_text(result) + common.findings_text(result) + common.scope_text(result)
+        lines += other_skill_text(result) + other_findings_text(result) + common.findings_text(result) + common.scope_text(result)
     common.print_result(result, args.format, lines)
     return result["exit_code"]
 

@@ -8,6 +8,7 @@ import re
 from datetime import datetime, timezone
 
 import checkup_frontmatter as frontmatter
+import checkup_identity as identity
 import checkup_markdown as markdown
 import checkup_shell as shell
 
@@ -95,8 +96,10 @@ class SkillTarget:
         self.files = []
         self.documented = set()
         self.skill_text = None
+        self.place = identity.NOWHERE   # 是哪个插件的、哪一版
         if os.path.isdir(argument):
             self.directory = os.path.abspath(argument)
+            self.place = identity.place_of_directory(self.directory)
             self.names = {os.path.basename(self.directory)}
             self.read_directory()
         elif os.sep in argument:
@@ -441,6 +444,7 @@ class SkillUse:
         self.skill_md_calls = []
         self.scripts = {}
         self.script_calls = {}
+        self.script_roots = {}          # {记录第几行: 执行的脚本在哪个 Skill 目录里}
         self.writes = []
         self.unclear = []
         self.roots = self.find_roots() if roots is None else roots
@@ -484,12 +488,23 @@ class SkillUse:
 
     def inside(self, path):
         """返回相对 Skill 目录的路径。不在 Skill 目录里时返回 None，就是 Skill 目录时返回空串。"""
-        for root in sorted(self.roots, key=len, reverse=True):
-            if path == root:
-                return ""
-            if path.startswith(root + "/"):
-                return path[len(root) + 1:]
-        return None
+        root = self.root_of(path)
+        return None if root is None else path[len(root) + 1:]
+
+    def root_of(self, path):
+        """这个路径在哪个 Skill 目录里。都不在时返回 None。"""
+        return next((root for root in sorted(self.roots, key=len, reverse=True)
+                     if path == root or path.startswith(root + "/")), None)
+
+    def root_of_skill_md(self, call):
+        """这次调用读的 SKILL.md 在哪个 Skill 目录里。"""
+        paths = [self.normal(path) for path in call.paths if path]
+        paths += [action.path for action in call.analysis.actions] if call.analysis else []
+        return next((self.root_of(path) for path in paths if self.inside(path) == "SKILL.md"), None)
+
+    def only_root(self):
+        """记录里只认出一个 Skill 目录时返回它。"""
+        return next(iter(self.roots)) if len(self.roots) == 1 else None
 
     # 逐个看工具调用
 
@@ -575,6 +590,7 @@ class SkillUse:
         entry["exit_zero" if status == 0 else "exit_unknown" if status is None else "exit_nonzero"] += 1
         entry["runs"].append({"record_line": call.line, "exit_code": status})
         self.script_calls.setdefault(id(call), (call, []))[1].append(path)
+        self.script_roots.setdefault(call.line, self.root_of(action.path))
 
     def kind(self, path):
         """source 是 scripts/、assets/ 下的源码；asset 是这两处的其他文件；doc 是其余文件。"""
@@ -587,6 +603,10 @@ class SkillUse:
     def documented(self, path):
         """Skill 的文档用链接指到了这个文件，读它是照文档做。"""
         return any(fnmatch.fnmatch(known, path) for known in self.target.documented)
+
+    def touched(self):
+        """读过、改过它的文件，或者执行过它的脚本。"""
+        return bool(self.reads or self.scripts or self.writes)
 
     def used(self):
         return bool(self.reads or self.scripts or self.roots)

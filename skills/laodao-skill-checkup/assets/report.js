@@ -301,3 +301,57 @@
     if (target && reveal(target)) scrollTo(target);
   });
 })();
+
+// 参考分后面的问号：鼠标移上去看，移开就收；点开的会留着，再点一下、点别处、按 Esc 才收。
+(function () {
+  'use strict';
+  const help = document.querySelector('.lsc-help');
+  const tip = document.getElementById('score-tip');
+  if (!help || !tip) return;
+  let pinned = false;
+  let closing = 0;
+
+  // 放在问号下面，左右不出窗口；下面放不下就放空处大的那一边，还放不下就在说明里滚动，不盖住问号。
+  function show() {
+    clearTimeout(closing);
+    help.setAttribute('aria-expanded', 'true');
+    tip.hidden = false;
+    tip.style.maxHeight = '';
+    const at = help.getBoundingClientRect();
+    const under = window.innerHeight - at.bottom - 16, over = at.top - 16;
+    const below = tip.offsetHeight <= under || under >= over;
+    tip.style.maxHeight = Math.max(below ? under : over, 80) + 'px';
+    tip.style.left = Math.max(8, Math.min(at.left, window.innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = (below ? at.bottom + 8 : at.top - tip.offsetHeight - 8) + 'px';
+  }
+  function hide() {
+    clearTimeout(closing);
+    pinned = false;
+    help.setAttribute('aria-expanded', 'false');
+    tip.hidden = true;
+  }
+  // 等一小会儿再收，鼠标来得及移到说明上去。
+  function hideSoon() {
+    clearTimeout(closing);
+    if (!pinned) closing = setTimeout(hide, 160);
+  }
+
+  // 触屏点一下也会带出移入移出，只认真鼠标。
+  help.addEventListener('pointerenter', function (event) { if (event.pointerType === 'mouse') show(); });
+  help.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') hideSoon(); });
+  tip.addEventListener('pointerenter', function () { clearTimeout(closing); });
+  tip.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') hideSoon(); });
+  help.addEventListener('click', function () {
+    if (pinned) { hide(); return; }
+    show();
+    pinned = true;
+  });
+  tip.addEventListener('click', function (event) { if (event.target.closest('a')) hide(); });
+  document.addEventListener('pointerdown', function (event) {
+    if (!tip.hidden && !tip.contains(event.target) && !help.contains(event.target)) hide();
+  });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !tip.hidden) hide(); });
+  // 问号跟着页面滚走了，说明不留在原地。
+  window.addEventListener('scroll', function () { if (!tip.hidden) hide(); }, { passive: true });
+  window.addEventListener('resize', hide);
+})();

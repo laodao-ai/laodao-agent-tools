@@ -42,7 +42,7 @@ def kinds_css():
                 ".lsc-line.%s.lsc-on { background: rgba(%s,.36); }" % (kind.css, kind.row),
                 ".lsc-rule.%s { border-left-color: rgb(%s); }" % (kind.css, kind.row),
                 ".lsc-bar .%s { background: %s; }" % (kind.css, kind.tag_back),
-                ".lsc-card.%s, .lsc-stat.%s, .lsc-part-head.%s { border-color: %s; background: %s; color: %s; }" % (
+                ".lsc-card.%s, .lsc-stat-grade.%s, .lsc-part-head.%s { border-color: %s; background: %s; color: %s; }" % (
                     kind.css, kind.css, kind.css, kind.tag_back, kind.tag_back, kind.tag_text)]
     return "\n".join(css)
 

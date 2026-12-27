@@ -5,11 +5,12 @@ import checkup_agents as agents
 import checkup_codex as codex
 import checkup_common as common
 import checkup_files as files
+import checkup_identity as identity
 import checkup_records as records
 import checkup_uses as uses_of
 
-USING, TRYING, MAYBE, DEVELOPING, CHECKING, READING = (
-    "在用", "开发时试跑", "可能在用", "在开发", "在检查它", "只读没用")
+USING, TRYING, MAYBE, DEVELOPING, CHECKING, READING, ANOTHER = (
+    "在用", "开发时试跑", "可能在用", "在开发", "在检查它", "只读没用", "同名的另一个 Skill")
 CATEGORIES = (
     (USING, "明确调用了它，或者执行了它的脚本。没有 Skill 工具的 Agent，读了 SKILL.md 全文也算，标「推断」"),
     (TRYING, "子代理用了它，派它的主会话在改它的文件"),
@@ -17,6 +18,7 @@ CATEGORIES = (
     (DEVELOPING, "改了它的文件，没有调用过它"),
     (CHECKING, "在用 laodao-skill-checkup 检查它"),
     (READING, "只读了它的文件，没有调用，也没有执行脚本"),
+    (ANOTHER, "名字一样，看位置和内容不是被查的这个。不算它的使用"),
 )
 CHECKUP_NAME = "laodao-skill-checkup"
 MISSED_IN_TEXT = 60
@@ -129,9 +131,11 @@ def find_records(target, directories):
             mentioned_only.append({"agent": reader.NAME, "record": path})
         elif entry:
             entries.append(entry)
-    editing = {entry["session"] for entry in entries if entry["files_written"]}
+    editing = {entry["session"] for entry in entries if entry["files_written"] and not entry["another_skill"]}
     for entry in entries:
-        entry["category"], entry["inferred"] = category(entry, target, entry["parent"] in editing)
+        # used_as 是照怎么用它分的类。同名的另一个也分，汇总时要数它用了几次。
+        entry["used_as"], entry["inferred"] = category(entry, target, entry["parent"] in editing)
+        entry["category"] = ANOTHER if entry["another_skill"] else entry["used_as"]
     order = {name: index for index, (name, _) in enumerate(CATEGORIES)}
     entries.sort(key=lambda entry: entry["started"] or "", reverse=True)
     entries.sort(key=lambda entry: order[entry["category"]])
@@ -179,9 +183,15 @@ def skill_md_modified(target):
 
 
 def describe(reader, path, record, target):
-    """这份记录怎么碰了这个 Skill。没碰过返回 None。"""
-    use = records.SkillUse(record, target)
-    loads = uses_of.find_loads(record, target, use)
+    """这份记录怎么碰了这个 Skill。没碰过返回 None。只碰过同名的另一个时，说的是那一个，another_skill 写明凭什么。"""
+    part, other = uses_of.split(record, target)
+    another = other is not None and not part.use.touched() and not part.loads
+    if another:
+        part = other
+    use, loads = part.use, part.loads
+    doubts = {identity.ANOTHER_SKILL: [], identity.NOT_SURE: [], identity.THIS_SKILL: []}
+    for root, verdict in sorted(part.verdicts.items()):
+        doubts[verdict.result].append("%s：%s" % (root, verdict.reason))
     runs = sum(entry["times"] for entry in use.scripts.values())
     others = sorted(name for name in use.reads if name != "SKILL.md")
     written = sorted({entry["path"] for entry in use.writes})
@@ -201,6 +211,8 @@ def describe(reader, path, record, target):
         "files_read": others,
         "read_skill_md": "SKILL.md" in use.reads,
         "files_written": written,
+        "another_skill": doubts[identity.ANOTHER_SKILL],
+        "maybe_another_skill": doubts[identity.NOT_SURE],
         "checking": any(action.op == "exec" and "/%s/scripts/" % CHECKUP_NAME in action.path
                         for call in record.calls.values() if call.analysis for action in call.analysis.actions)
         and CHECKUP_NAME not in target.names,
@@ -268,6 +280,8 @@ def tags_of(entry):
         tags.append("由程序启动")
     if entry["inferred"]:
         tags.append("推断")
+    if entry["another_skill"]:
+        tags.append(entry["used_as"])
     return tags
 
 
@@ -292,6 +306,8 @@ def reasons(entry):
         parts.append("改过它的文件：" + some(entry["files_written"]))
     if entry["checking"]:
         parts.append("跑过 %s 的脚本" % CHECKUP_NAME)
+    parts += ["凭什么说是另一个：" + words for words in entry["another_skill"]]
+    parts += ["可能是同名的另一个，拿不准：" + words for words in entry["maybe_another_skill"]]
     return parts
 
 
@@ -352,17 +368,16 @@ def _missed_one(task):
 
 
 def describe_hits(reader, path, matched, utterances, record, target):
-    loads, touches = [], []
+    loads, touches, others = [], [], []
     if record is not None:
-        use = records.SkillUse(record, target)
-        loads = uses_of.find_loads(record, target, use)
-        touches = [(load.line, load.how) for load in loads]
-        touches += [(run["record_line"], uses_of.BY_SCRIPT) for entry in use.scripts.values() for run in entry["runs"]]
-        touches.sort()
+        part, other = uses_of.split(record, target)
+        loads, touches = part.loads, _touches(part)
+        others = _touches(other) if other else []
     hits = []
     for mark, item, found in matched:
         turn_end = next((other.line for other in utterances if other.starts_turn and other.line > item.line), uses_of.END)
         now = next((touch for touch in touches if item.line <= touch[0] < turn_end), None)
+        another = next((touch for touch in others if item.line <= touch[0] < turn_end), None)
         before = [load for load in loads if load.line < item.line]
         hits.append({
             "key": mark, "agent": reader.NAME, "record": path, "record_line": item.line, "at": local_time(item.at),
@@ -370,11 +385,19 @@ def describe_hits(reader, path, matched, utterances, record, target):
             "said_length": len(item.text), "full": item.text,
             "accepted_suggestion": item.accepted, "while_working": not item.starts_turn,
             "used_this_turn": {"record_line": now[0], "how": now[1], "inferred": now[1] in uses_of.INFERRED} if now else None,
+            "another_skill_this_turn": another[0] if another else None,
             "loaded_before": {"record_line": before[-1].line, "at": local_time(before[-1].at), "times": len(before)}
             if before else None,
             "current_session": _current_session(reader, record) if record is not None else None,
         })
     return hits
+
+
+def _touches(part):
+    """载入它、执行它的脚本的每一步：[(记录第几行, 怎么用的)]。"""
+    found = [(load.line, load.how) for load in part.loads]
+    found += [(run["record_line"], uses_of.BY_SCRIPT) for entry in part.use.scripts.values() for run in entry["runs"]]
+    return sorted(found)
 
 
 def first_word(text, words):
@@ -413,6 +436,8 @@ def hit_lines(hit):
     if hit["used_this_turn"]:
         notes.append("%s%s，第 %d 行" % (hit["used_this_turn"]["how"], "（推断）" if hit["used_this_turn"]["inferred"] else "",
                                       hit["used_this_turn"]["record_line"]))
+    if hit["another_skill_this_turn"]:
+        notes.append("那一轮用的是同名的另一个 Skill，第 %d 行" % hit["another_skill_this_turn"])
     if hit["loaded_before"]:
         notes.append("此前这场会话里载入过 %d 次，最近一次在第 %d 行（%s）" % (
             hit["loaded_before"]["times"], hit["loaded_before"]["record_line"], hit["loaded_before"]["at"]))

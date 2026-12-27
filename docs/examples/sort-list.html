@@ -112,60 +112,98 @@ a.lsc-tag.lsc-on { outline: 2px solid currentColor; outline-offset: -3px; }
 .lsc-line.lsc-must.lsc-on { background: rgba(200,30,30,.36); }
 .lsc-rule.lsc-must { border-left-color: rgb(200,30,30); }
 .lsc-bar .lsc-must { background: #c81e1e; }
-.lsc-card.lsc-must, .lsc-stat.lsc-must, .lsc-part-head.lsc-must { border-color: #c81e1e; background: #c81e1e; color: #ffffff; }
+.lsc-card.lsc-must, .lsc-stat-grade.lsc-must, .lsc-part-head.lsc-must { border-color: #c81e1e; background: #c81e1e; color: #ffffff; }
 .lsc-tag.lsc-suggest { background: #f5a71f; color: #1b2226; }
 .lsc-line.lsc-suggest { background: rgba(245,167,31,.15); border-left-color: rgb(245,167,31); }
 .lsc-line.lsc-suggest.lsc-on { background: rgba(245,167,31,.36); }
 .lsc-rule.lsc-suggest { border-left-color: rgb(245,167,31); }
 .lsc-bar .lsc-suggest { background: #f5a71f; }
-.lsc-card.lsc-suggest, .lsc-stat.lsc-suggest, .lsc-part-head.lsc-suggest { border-color: #f5a71f; background: #f5a71f; color: #1b2226; }
+.lsc-card.lsc-suggest, .lsc-stat-grade.lsc-suggest, .lsc-part-head.lsc-suggest { border-color: #f5a71f; background: #f5a71f; color: #1b2226; }
 .lsc-tag.lsc-verify { background: #2f6fc9; color: #ffffff; }
 .lsc-line.lsc-verify { background: rgba(47,111,201,.15); border-left-color: rgb(47,111,201); }
 .lsc-line.lsc-verify.lsc-on { background: rgba(47,111,201,.36); }
 .lsc-rule.lsc-verify { border-left-color: rgb(47,111,201); }
 .lsc-bar .lsc-verify { background: #2f6fc9; }
-.lsc-card.lsc-verify, .lsc-stat.lsc-verify, .lsc-part-head.lsc-verify { border-color: #2f6fc9; background: #2f6fc9; color: #ffffff; }
+.lsc-card.lsc-verify, .lsc-stat-grade.lsc-verify, .lsc-part-head.lsc-verify { border-color: #2f6fc9; background: #2f6fc9; color: #ffffff; }
 .lsc-tag.lsc-evidence { background: #dde2e5; color: #1b2226; }
 .lsc-line.lsc-evidence { background: rgba(127,127,127,.15); border-left-color: rgb(127,127,127); }
 .lsc-line.lsc-evidence.lsc-on { background: rgba(127,127,127,.36); }
 .lsc-rule.lsc-evidence { border-left-color: rgb(127,127,127); }
 .lsc-bar .lsc-evidence { background: #dde2e5; }
-.lsc-card.lsc-evidence, .lsc-stat.lsc-evidence, .lsc-part-head.lsc-evidence { border-color: #dde2e5; background: #dde2e5; color: #1b2226; }
+.lsc-card.lsc-evidence, .lsc-stat-grade.lsc-evidence, .lsc-part-head.lsc-evidence { border-color: #dde2e5; background: #dde2e5; color: #1b2226; }
 .lsc-tag.lsc-unchecked { background: #e1e6e9; color: #3d484f; }
 .lsc-line.lsc-unchecked { background: rgba(95,107,114,.15); border-left-color: rgb(95,107,114); }
 .lsc-line.lsc-unchecked.lsc-on { background: rgba(95,107,114,.36); }
 .lsc-rule.lsc-unchecked { border-left-color: rgb(95,107,114); }
 .lsc-bar .lsc-unchecked { background: #e1e6e9; }
-.lsc-card.lsc-unchecked, .lsc-stat.lsc-unchecked, .lsc-part-head.lsc-unchecked { border-color: #e1e6e9; background: #e1e6e9; color: #3d484f; }
+.lsc-card.lsc-unchecked, .lsc-stat-grade.lsc-unchecked, .lsc-part-head.lsc-unchecked { border-color: #e1e6e9; background: #e1e6e9; color: #3d484f; }
 .lsc-tag.lsc-good { background: #ffffff; color: #1a7f37; }
 .lsc-line.lsc-good { background: rgba(26,127,55,.15); border-left-color: rgb(26,127,55); }
 .lsc-line.lsc-good.lsc-on { background: rgba(26,127,55,.36); }
 .lsc-rule.lsc-good { border-left-color: rgb(26,127,55); }
 .lsc-bar .lsc-good { background: #ffffff; }
-.lsc-card.lsc-good, .lsc-stat.lsc-good, .lsc-part-head.lsc-good { border-color: #ffffff; background: #ffffff; color: #1a7f37; }
+.lsc-card.lsc-good, .lsc-stat-grade.lsc-good, .lsc-part-head.lsc-good { border-color: #ffffff; background: #ffffff; color: #1a7f37; }
 .lsc-tag.lsc-unchecked, .lsc-card.lsc-unchecked { background: repeating-linear-gradient(135deg, #dfe5e8 0 6px, #f6f8f9 6px 12px); }
 .lsc-tag.lsc-unchecked { box-shadow: inset 0 0 0 1px #7a878f; }
 .lsc-tag.lsc-good { box-shadow: inset 0 0 0 1px #1a7f37; }
 .lsc-count { font-size: 1.4em; font-style: normal; font-weight: 700; line-height: 1; }
-.hero { padding-top: 14px; }
-.hero h1 { font-size: 34px; line-height: 1.25; }
-.hero .lead { max-width: none; margin-top: 6px; font-size: 18px; line-height: 1.6; }
+.hero { padding-top: 22px; }
+.lsc-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); gap: 0 48px; }
+.lsc-title { grid-area: 1 / 1; }
+.lsc-title h1 { font-size: 42px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.lsc-title h1 small { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.lsc-title p { max-width: 46em; margin-top: 6px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+.lsc-meta { grid-area: 1 / 2; align-self: end; display: grid; gap: 1px; max-width: 400px; margin: 0; font-size: 13px; line-height: 1.7; }
+.lsc-meta > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+.lsc-meta dt { color: var(--muted); }
+.lsc-meta dd { overflow: hidden; margin: 0; white-space: nowrap; text-overflow: ellipsis; }
+.lsc-meta code { padding: 0; background: none; }
+.hero .lead { grid-column: 1 / -1; max-width: none; margin-top: 14px; font-size: 20px; font-weight: 600; line-height: 1.55; }
+.hero .lead::before { content: "总评"; display: inline-block; margin-right: 10px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; font-weight: 600; line-height: 1.7; color: var(--muted); vertical-align: 3px; }
 .lsc-fact { overflow: hidden; font-size: 13px; line-height: 1.7; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
-h1 + .lsc-fact { margin-top: 4px; }
 .lsc-map + .lsc-fact { margin-top: 10px; }
-.lsc-board { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr 2.9fr; gap: 10px; margin-top: 10px; }
-.lsc-stat { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 6px 14px 7px; border: 1px solid var(--line); border-radius: 10px; font-size: 13px; line-height: 1.4; color: var(--ink); text-decoration: none; }
-.lsc-stat > b { font-size: 30px; font-weight: 700; line-height: 1.15; }
-.lsc-stat-grade > b { font-size: 23px; line-height: 1.5; }
-.lsc-stat-grade.lsc-good { background: #1a7f37; color: #fff; }
+.lsc-board { grid-column: 1 / -1; display: grid; grid-template-columns: 2.3fr 1fr 1fr 1fr; gap: 10px; margin: 16px 0 6px; }
+.lsc-stat { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 62px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 13px; line-height: 1.4; color: var(--ink); text-decoration: none; }
+.lsc-stat > b { font-size: 32px; font-weight: 700; line-height: 1.15; }
+.lsc-stat > .lsc-tag { padding: 0 8px; font-size: 13px; line-height: 22px; }
+.lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 1px 10px; }
+.lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > b { grid-row: span 2; }
+.lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > .lsc-tag { justify-self: start; }
+.lsc-stat > .lsc-tag:last-child { grid-row: span 2; }
+.lsc-stat > small { font-size: 12px; line-height: 1.4; white-space: nowrap; color: var(--muted); }
+.lsc-stat.lsc-must:not(.lsc-stat-grade) > b { color: #c81e1e; }
 .lsc-stat.lsc-zero { border-color: var(--rule); color: #5b676e; }
 .lsc-stat.lsc-zero > b { font-weight: 400; }
+.lsc-stat.lsc-zero > .lsc-tag { background: var(--grey); color: #4d5960; }
+a.lsc-stat:hover { border-color: var(--ink); }
 a.lsc-stat:hover span { text-decoration: underline; text-underline-offset: 3px; }
 a.lsc-stat:focus-visible { outline-offset: 1px; }
-.lsc-stat-points { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 6px; align-items: baseline; align-content: center; }
+.lsc-stat-grade { grid-row: span 2; display: grid; grid-template-columns: auto auto; justify-content: space-between; align-content: center; gap: 12px 16px; padding: 14px 24px; }
+.lsc-stat-grade.lsc-good { border-color: #1a7f37; background: #1a7f37; color: #fff; }
+.lsc-stat-grade > b { font-size: 38px; line-height: 1.2; letter-spacing: .02em; white-space: nowrap; }
+.lsc-score { font-size: 16px; white-space: nowrap; }
+.lsc-score b { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.lsc-scale { position: relative; grid-column: 1 / -1; height: 6px; margin-bottom: 17px; border-radius: 3px; background: linear-gradient(currentColor, currentColor) 0 0 / var(--at) 100% no-repeat, rgba(127,127,127,.35); font: 12px/1 system-ui, sans-serif; }
+.lsc-scale::before, .lsc-scale::after { position: absolute; top: 11px; }
+.lsc-scale::before { content: "0"; left: 0; }
+.lsc-scale::after { content: "100"; right: 0; }
+.lsc-help { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 7px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit; font: 600 13px/1 system-ui, sans-serif; vertical-align: 3px; cursor: pointer; }
+.lsc-help:is(:hover, [aria-expanded="true"]) { background: rgba(255,255,255,.28); }
+.lsc-help:focus-visible { outline-color: currentColor; outline-offset: 2px; }
+.lsc-tip { position: fixed; z-index: 20; width: 330px; max-width: calc(100vw - 16px); overflow-y: auto; padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 6px 22px rgba(27, 34, 38, .18); font-size: 14px; line-height: 1.6; }
+.lsc-tip[hidden] { display: none; }
+.lsc-tip dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 12px; margin: 6px 0 0; }
+.lsc-tip dt { color: var(--muted); }
+.lsc-tip dd { margin: 0; }
+.lsc-tip p { margin-top: 8px; }
+@media print {
+  .lsc-help, .lsc-tip, .topbar, .toc { display: none; }
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+.lsc-stat-points { grid-column: span 3; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 6px; align-items: baseline; align-content: center; }
 .lsc-split { display: flex; justify-content: flex-end; gap: 0 18px; font-size: 14px; white-space: nowrap; }
 .lsc-split b { font-size: 22px; font-weight: 700; line-height: 1.2; }
-.lsc-bar { display: flex; gap: 2px; grid-column: 1 / -1; height: 8px; margin-top: 4px; overflow: hidden; border-radius: 4px; }
+.lsc-bar { display: flex; gap: 2px; grid-column: 1 / -1; height: 8px; margin-top: 5px; overflow: hidden; border-radius: 4px; }
 .lsc-bar i { flex: 1 1 0; }
 .lsc-bar .lsc-good { background: #a9d3b6; }
 .lsc-bar .lsc-unchecked { background: repeating-linear-gradient(135deg, #b9c4ca 0 3px, #eef1f2 3px 6px); }
@@ -184,10 +222,18 @@ a.lsc-stat:focus-visible { outline-offset: 1px; }
 .lsc-card.lsc-good b { font-weight: 500; }
 a.lsc-card:hover b { text-decoration: underline; text-underline-offset: 4px; }
 a.lsc-card:focus-visible { outline: 3px solid #43a0ed; outline-offset: 1px; }
+.lsc-tally { max-width: 760px; margin: 18px 0 32px; }
+.lsc-tally table { font-size: 15px; font-variant-numeric: tabular-nums; }
+.lsc-tally :is(th, td) { padding: 6px 18px 6px 0; }
+.lsc-tally :is(th, td):not(:first-child) { text-align: right; }
+.lsc-tally p { margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--muted); }
 .lsc-part-head { margin-top: 44px; padding: 7px 16px; border-radius: 8px; font-size: 16px; font-weight: 600; line-height: 1.7; }
 .lsc-part-head b { margin-right: 14px; font-size: 20px; font-weight: 600; }
 .lsc-part-head.lsc-on { outline: 3px solid var(--blue); outline-offset: 2px; }
 .lsc-checks { margin-top: 10px; font-size: 16px; }
+.lsc-checks + .lsc-part-head { margin-top: 20px; }
+.lsc-checks + .lsc-checks { margin-top: 2px; }
+.lsc-checks + .lsc-item { margin-top: 24px; }
 .lsc-item { margin-top: 10px; border: 1px solid var(--rule); border-radius: 8px; }
 .lsc-item > summary { position: relative; list-style: none; padding: 10px 16px 10px 40px; border-radius: 8px; cursor: pointer; }
 .lsc-item > summary::-webkit-details-marker { display: none; }
@@ -197,6 +243,9 @@ a.lsc-card:focus-visible { outline: 3px solid #43a0ed; outline-offset: 1px; }
 .lsc-item[open] > summary { border-bottom: 1px solid var(--rule); border-radius: 8px 8px 0 0; }
 .lsc-item h3 { font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
 .lsc-item h3 .lsc-tag { margin-right: 4px; vertical-align: 2px; }
+.lsc-happened, .lsc-from-reading { display: inline-block; margin-right: 4px; font: 500 12px/18px "PingFang SC", system-ui, sans-serif; white-space: nowrap; vertical-align: 2px; }
+.lsc-happened { padding: 0 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; color: var(--ink); }
+.lsc-from-reading { padding: 0 2px; color: var(--muted); }
 .lsc-item h3.lsc-on { color: var(--blue-text); }
 .lsc-item-body { padding: 4px 16px 18px; }
 .lsc-fields { margin: 20px 0 0; }
@@ -223,9 +272,18 @@ pre code { padding: 0; background: none; font: inherit; }
 @media (max-width: 760px) {
   .lsc-row { grid-template-columns: minmax(0, 1fr); }
   .lsc-cards { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lsc-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .lsc-stat-grade, .lsc-stat-points { grid-column: 1 / -1; }
   .lsc-fact { white-space: normal; overflow-wrap: anywhere; }
+  .lsc-title h1 { font-size: 32px; }
+  .hero .lead { font-size: 18px; }
+  .lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) { gap: 1px 6px; padding: 8px 9px; }
+  .lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > b { grid-row: auto; }
+  .lsc-stat > .lsc-tag:last-child { grid-row: auto; }
+  .lsc-stat > small { grid-column: 1 / -1; }
+  .lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > b { font-size: 28px; }
+  .lsc-stat > .lsc-tag { padding: 0 6px; font-size: 12px; }
+  .lsc-stat-grade { padding: 12px 16px; }
+  .lsc-stat-grade > b { font-size: 32px; }
+  .lsc-score b { font-size: 40px; }
 }
 .lsc-rule { margin-left: 14px; margin-right: 14px; }
 .lsc-rule { margin: 16px 0; padding: 10px 16px; border-left: 4px solid rgba(127,127,127,.4); font-size: 16px; line-height: 1.7; }
@@ -236,6 +294,13 @@ pre code { padding: 0; background: none; font: inherit; }
   .lead { font-size: 18px; }
   main > section { margin-top: 84px; padding-top: 26px; }
   .more-body { padding-left: 0; }
+}
+@container (max-width: 700px) {
+  .lsc-top { display: block; }
+  .lsc-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lsc-stat-grade { grid-column: 1 / -1; grid-row: auto; }
+  .lsc-meta { max-width: none; margin-top: 12px; }
+  .lsc-meta dd { white-space: normal; overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -393,11 +458,10 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 .lsc-i-tally :is(.lsc-good, .lsc-verify) b { color: rgb(var(--c)); }
 .lsc-i-tall .lsc-i-tally { font-size: calc(var(--u) * 36); }
 .lsc-i-tall .lsc-i-tally b { margin: 0 calc(var(--u) * 4); font-size: calc(var(--u) * 62); }
-.lsc-i-seal-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgb(var(--c)); color: var(--on); text-align: center; }
+.lsc-i-seal-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(var(--c)); color: var(--on); text-align: center; }
 .lsc-i-seal.lsc-good .lsc-i-seal-face { background: #12a150; color: #fff; }
 .lsc-i-seal-face::before { content: ""; position: absolute; inset: calc(var(--u) * 22); border: calc(var(--u) * 7) solid currentColor; border-radius: calc(var(--u) * 14); }
 .lsc-i-seal-face b { font-size: calc(var(--u) * var(--size)); font-weight: 800; line-height: 1.12; letter-spacing: .04em; -webkit-text-stroke: .022em currentColor; }
-.lsc-i-seal-face span { font-size: calc(var(--u) * 44); letter-spacing: .5em; text-indent: .5em; }
 .lsc-i-seal-face canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .lsc-i-thumb { position: absolute; top: calc(var(--u) * -170); right: calc(var(--u) * -130); width: calc(var(--u) * 320); height: calc(var(--u) * 320); transform-origin: 30% 80%; filter: drop-shadow(0 0 calc(var(--u) * 26) rgba(48, 214, 124, .85)); }
 .lsc-i-tall .lsc-i-thumb { top: calc(var(--u) * -250); right: calc(var(--u) * 10); }
@@ -430,22 +494,27 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </script>
 </head>
 <body>
-<main data-run="8" data-version="第 8 次出，2026-12-27 13:31" data-source="sort-list.source.md">
+<main data-run="26" data-version="第 26 次出，2026-12-27 21:33" data-source="sort-list.source.md" data-shared="yes">
 <header class="hero" id="top" data-where="开头和概览图">
-<h1>sort-list 评估报告</h1>
-<div class="lsc-fact" title="被查的是 sort-list：把清单排好序，去掉重复项。" >被查的是 <code>sort-list</code>：把清单排好序，去掉重复项。</div>
-<div class="lsc-fact" title="合成样本，第 1 版｜第 8 次出，2026-12-27 13:31｜docs/examples/sort-list" data-no-annotate>合成样本，第 1 版｜第 8 次出，2026-12-27 13:31｜<code>docs/examples/sort-list</code></div>
+<div class="lsc-top">
+<div class="lsc-title"><h1>sort-list <small>评估报告</small></h1><p>把清单排好序，去掉重复项。</p></div>
 <div class="lead">能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。</div>
 <div class="lsc-board" data-no-annotate>
-<div class="lsc-stat lsc-stat-grade lsc-suggest"><b>可以改进</b><span>总评</span></div>
-<div class="lsc-stat lsc-zero"><b>0</b><span>必改</span></div>
-<a class="lsc-stat lsc-suggest" href="#item-1-1" title="看第一条建议"><b>7</b><span>建议</span></a>
-<a class="lsc-stat lsc-verify" href="#item-4-4" title="看第一条待验证"><b>1</b><span>待验证</span></a>
+<div class="lsc-stat lsc-stat-grade lsc-suggest" role="group" aria-label="总评：可以改进，参考分 65"><b>可以改进</b><span class="lsc-score"><b>65</b> 分<button type="button" class="lsc-help" aria-label="参考分怎么算" aria-expanded="false" aria-controls="score-tip">?</button></span><i class="lsc-scale" style="--at: 65%"></i></div>
+<div class="lsc-stat lsc-zero"><b>0</b><span class="lsc-tag lsc-must">严重</span><small>实际出现过 0</small></div>
+<a class="lsc-stat lsc-suggest" href="#item-1-1" title="看第一条一般的意见"><b>7</b><span class="lsc-tag lsc-suggest">一般</span><small>实际出现过 0</small></a>
+<a class="lsc-stat lsc-verify" href="#item-4-4" title="看第一条待验证的意见"><b>1</b><span class="lsc-tag lsc-verify">待验证</span></a>
 <div class="lsc-stat lsc-stat-points">
 <b>27</b><span>个要点</span>
 <div class="lsc-split"><span>好 <b>19</b></span><span>有问题 <b>4</b></span><a href="#why-triggered" title="看为什么没查">没查 <b>4</b></a></div>
-<div class="lsc-bar"><i class="lsc-suggest" style="flex-grow: 4" title="建议 4"></i><i class="lsc-unchecked" style="flex-grow: 4" title="没查 4"></i><i class="lsc-good" style="flex-grow: 19" title="好 19"></i></div>
+<div class="lsc-bar"><i class="lsc-suggest" style="flex-grow: 4" title="一般 4"></i><i class="lsc-unchecked" style="flex-grow: 4" title="没查 4"></i><i class="lsc-good" style="flex-grow: 19" title="好 19"></i></div>
 </div>
+</div>
+<dl class="lsc-meta" data-no-annotate>
+<div><dt>版本</dt><dd title="合成样本，第 1 版">合成样本，第 1 版</dd></div>
+<div><dt>报告</dt><dd title="第 26 次出，2026-12-27 21:33">第 26 次出，2026-12-27 21:33</dd></div>
+<div><dt>目录</dt><dd title="docs/examples/sort-list"><code>docs/examples/sort-list</code></dd></div>
+</dl>
 </div>
 <div class="lsc-map">
 <div class="lsc-row">
@@ -453,7 +522,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-cards">
 <div class="lsc-card lsc-good"><b>合规范</b><span>✓ 好</span></div>
 <div class="lsc-card lsc-good"><b>描述</b><span>✓ 好</span></div>
-<a href="#part-lean" class="lsc-card lsc-suggest"><b>没有空话和重复</b><span>建议 <i class="lsc-count">1</i></span></a>
+<a href="#part-lean" class="lsc-card lsc-suggest"><b>没有空话和重复</b><span>一般 <i class="lsc-count">1</i></span></a>
 <div class="lsc-card lsc-good"><b>没有用不上的内容</b><span>✓ 好</span></div>
 <div class="lsc-card lsc-good"><b>参考文件好找</b><span>✓ 好</span></div>
 <div class="lsc-card lsc-good"><b>要求说得准</b><span>✓ 好</span></div>
@@ -471,15 +540,15 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-row-name"><b>第三级<br>交脚本守边界</b></div>
 <div class="lsc-cards">
 <div class="lsc-card lsc-good"><b>该做成 Skill</b><span>✓ 好</span></div>
-<a href="#part-scripted" class="lsc-card lsc-suggest"><b>该交脚本的交了</b><span>建议 <i class="lsc-count">1</i></span></a>
-<a href="#part-script-usage" class="lsc-card lsc-suggest"><b>脚本一看就会用</b><span>建议 <i class="lsc-count">2</i></span></a>
+<a href="#part-scripted" class="lsc-card lsc-suggest"><b>该交脚本的交了</b><span>一般 <i class="lsc-count">1</i></span></a>
+<a href="#part-script-usage" class="lsc-card lsc-suggest"><b>脚本一看就会用</b><span>一般 <i class="lsc-count">2</i></span></a>
 <div class="lsc-card lsc-good"><b>不往自己目录里写</b><span>✓ 好</span></div>
 </div>
 </div>
 <div class="lsc-row">
 <div class="lsc-row-name"><b>第四级<br>能验证</b></div>
 <div class="lsc-cards">
-<a href="#part-evaluated" class="lsc-card lsc-suggest"><b>有题考过</b><span>建议 <i class="lsc-count">3</i> · 待验证 <i class="lsc-count">1</i></span></a>
+<a href="#part-evaluated" class="lsc-card lsc-suggest"><b>有题考过</b><span>一般 <i class="lsc-count">3</i> · 待验证 <i class="lsc-count">1</i></span></a>
 <a href="#why-triggered" class="lsc-card lsc-unchecked"><b>该用时用上了</b><span>没查</span></a>
 <a href="#why-no-rework" class="lsc-card lsc-unchecked"><b>结果不用返工</b><span>没查</span></a>
 <a href="#why-worth-cost" class="lsc-card lsc-unchecked"><b>花得值</b><span>没查</span></a>
@@ -508,23 +577,25 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </div>
 </div>
 </div>
-<div class="lsc-fact" title="7 个文件，SKILL.md 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。" >7 个文件，<code>SKILL.md</code> 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。</div>
+<div class="lsc-fact" title="7 个文件，SKILL.md 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。">7 个文件，<code>SKILL.md</code> 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。</div>
+<div class="lsc-tip" id="score-tip" data-no-annotate hidden><b>参考分怎么算</b><dl><dt>过的规则</dt><dd>一条 +1</dd><dt>一般</dt><dd>一条 −1</dd><dt>严重</dt><dd>一条 −5</dd><dt>安全类的严重</dt><dd>一条 −10，参考分最高 39</dd><dt>待验证、没查</dt><dd>不计分</dd><dt>同一个要点</dt><dd>最多扣 10 分</dd><dt>满分</dt><dd>规则总数，79 条，折成 100 分</dd></dl><p>级别说的是出错的性质，不说影响有多大。影响要看评测和运行记录。</p><p>这是参考分，同一个 Skill 两次查会差几分。档次不看它。</p><p><a href="#score">看这次的算式和规则数</a></p></div>
 </header>
 <section id="conclusions" data-where="结论">
 <div class="section-head"><h2>结论</h2></div>
-<div class="lsc-text-block"><ol><li>先写明脚本的结果打在屏幕上、不写文件（<a href="#item-3-2">3.2</a>）。收尾那句跟着改（<a href="#item-3-3">3.3</a>）。</li><li>「去掉了几项」要有地方可数，否则模型只能自己估（<a href="#item-3-1">3.1</a>）。</li><li>题库里有一道题怎么答都能过，先改好再跑（<a href="#item-4-2">4.2</a>）。</li><li>「认真仔细」那句可以删（<a href="#item-1-1">1.1</a>）。</li></ol></div>
+<div class="lsc-text-block"><ol><li>先写明脚本的结果打在屏幕上、不写文件（<a href="#item-3-1">3.1</a>）。收尾那句跟着改（<a href="#item-3-2">3.2</a>）。</li><li>「去掉了几项」要有地方可数，否则模型只能自己估（<a href="#item-3-3">3.3</a>）。</li><li>题库里有一道题怎么答都能过，先改好再跑（<a href="#item-4-2">4.2</a>）。</li><li>「认真仔细」那句可以删（<a href="#item-1-1">1.1</a>）。</li></ol></div>
 </section>
 <section id="block-1" data-where="第一级 写清楚">
 <div class="section-head"><span class="number">1</span><h2>第一级 写清楚</h2></div>
 <p class="lead">只写模型不知道的，简单就别拆目录。描述尽量简短，不写步骤。</p>
-<div class="lsc-part-head lsc-suggest" id="part-lean" data-lsc="part-lean"><b>没有空话和重复</b>建议 <i class="lsc-count">1</i></div>
+<div class="lsc-part-head lsc-suggest" id="part-lean" data-lsc="part-lean"><b>没有空话和重复</b>一般 <i class="lsc-count">1</i></div>
 <p class="lsc-checks">查什么：每一句都能改变模型的做法，正文不太长，同一句话只写一处。<a href="#point-lean">看规则</a></p>
+<p class="lsc-checks">意见：<a href="#item-1-1">1.1</a></p>
 <details class="lsc-item" data-where="1.1（源文件里的 empty）">
-<summary><h3 id="item-1-1" data-lsc="item-1-1"><span class="tag lsc-tag lsc-suggest">建议</span> 1.1 「认真仔细」是空话</h3></summary>
+<summary><h3 id="item-1-1" data-lsc="item-1-1"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 1.1 「认真仔细」是空话</h3></summary>
 <div class="lsc-item-body">
 <div class="lsc" data-no-annotate>
 <div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">1.1 建议</span> <b>SKILL.md</b><a href="#cite-1-1-1" title="到 SKILL.md 全文里看这一行">第 16 行</a>，在「排序」一节</p>
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">1.1 一般</span> <b>SKILL.md</b><a href="#cite-1-1-1" title="到 SKILL.md 全文里看这一行">第 16 行</a>，在「排序」一节</p>
 <div class="lsc-lines">
 <div class="lsc-line"><span class="lsc-number">13</span><span class="lsc-text">sh &lt;skill-dir&gt;/scripts/sort.sh list.txt</span></div>
 <div class="lsc-line"><span class="lsc-number">14</span><span class="lsc-text">```</span></div>
@@ -540,6 +611,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><strong>这段在管什么：</strong>排序那一步。</li>
 <li><strong>有什么后果：</strong>每次都多读一句，做法不变：排序是脚本做的。</li>
 <li><strong>证据：</strong>删掉它，命令和结果都一样。</li>
+<li><strong>要点：</strong><a href="#part-lean">没有空话和重复</a></li>
 <li><strong>依据：</strong><a href="#rule-no-op-sentence">每一句都要能改变模型的做法</a>（<code>no-op-sentence</code>）</li>
 <li><strong>建议：</strong>删掉。</li>
 </ul>
@@ -581,14 +653,79 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <section id="block-3" data-where="第三级 交脚本守边界">
 <div class="section-head"><span class="number">3</span><h2>第三级 交脚本守边界</h2></div>
 <p class="lead">估不准的事、重复的代码、固定的检查，交给脚本。要分头干活、连外部系统、管权限的，拆出去。</p>
-<div class="lsc-part-head lsc-suggest" id="part-scripted" data-lsc="part-scripted"><b>该交脚本的交了</b>建议 <i class="lsc-count">1</i></div>
+<div class="lsc-part-head lsc-suggest" id="part-scripted" data-lsc="part-scripted"><b>该交脚本的交了</b>一般 <i class="lsc-count">1</i></div>
 <p class="lsc-checks">查什么：每次都必须发生、或者结果必须一致的事，由脚本来做。<a href="#point-scripted">看规则</a></p>
-<details class="lsc-item" data-where="3.1（源文件里的 count）">
-<summary><h3 id="item-3-1" data-lsc="item-3-1"><span class="tag lsc-tag lsc-suggest">建议</span> 3.1 「去掉了几项」没说从哪数</h3></summary>
+<p class="lsc-checks">意见：<a href="#item-3-3">3.3</a></p>
+<div class="lsc-part-head lsc-suggest" id="part-script-usage" data-lsc="part-script-usage"><b>脚本一看就会用</b>一般 <i class="lsc-count">2</i></div>
+<p class="lsc-checks">查什么：不读源码就能用对自带的脚本和资源，照说明用结果是对的，出了错会报出来，命令跑得通，脚本不停下来等人输入。<a href="#point-script-usage">看规则</a></p>
+<p class="lsc-checks">意见：<a href="#item-3-1">3.1</a>、<a href="#item-3-2">3.2</a></p>
+<details class="lsc-item" data-where="3.1（源文件里的 usage）">
+<summary><h3 id="item-3-1" data-lsc="item-3-1"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 3.1 没写脚本的结果打在哪</h3></summary>
 <div class="lsc-item-body">
 <div class="lsc" data-no-annotate>
 <div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">3.1 建议</span> <b>SKILL.md</b><a href="#cite-3-1-1" title="到 SKILL.md 全文里看这一行">第 18 行</a>，在「排序」一节</p>
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">3.1 一般</span> <b>SKILL.md</b><a href="#cite-3-1-1" title="到 SKILL.md 全文里看这一行">第 12 到 14 行</a>，在「排序」一节</p>
+<div class="lsc-lines">
+<div class="lsc-line"><span class="lsc-number">9</span><span class="lsc-text"></span></div>
+<div class="lsc-line"><span class="lsc-number">10</span><span class="lsc-text">## 排序</span></div>
+<div class="lsc-line"><span class="lsc-number">11</span><span class="lsc-text"></span></div>
+<div class="lsc-line lsc-suggest"><span class="lsc-number">12</span><span class="lsc-text">```sh</span></div>
+<div class="lsc-line lsc-suggest"><span class="lsc-number">13</span><span class="lsc-text">sh &lt;skill-dir&gt;/scripts/sort.sh list.txt</span></div>
+<div class="lsc-line lsc-suggest"><span class="lsc-number">14</span><span class="lsc-text">```</span></div>
+<div class="lsc-line"><span class="lsc-number">15</span><span class="lsc-text"></span></div>
+<div class="lsc-line"><span class="lsc-number">16</span><span class="lsc-text">认真仔细地排好每一项。</span></div>
+<div class="lsc-line"><span class="lsc-number">17</span><span class="lsc-text"></span></div>
+</div>
+</div>
+<div class="lsc-part">
+<p class="lsc-place"><span class="lsc-tag lsc-evidence">3.1 证据</span> <b>scripts/sort.sh</b>第 3 行</p>
+<div class="lsc-lines">
+<div class="lsc-line"><span class="lsc-number">1</span><span class="lsc-text">#!/bin/sh</span></div>
+<div class="lsc-line"><span class="lsc-number">2</span><span class="lsc-text">set -eu</span></div>
+<div class="lsc-line lsc-evidence"><span class="lsc-number">3</span><span class="lsc-text">sort -u &quot;$1&quot;</span></div>
+</div>
+</div>
+</div>
+<ul class="lsc-fields">
+<li><strong>这段在管什么：</strong>排序那一步，模型照这条命令运行脚本。</li>
+<li><strong>有什么后果：</strong>模型不知道结果是打在屏幕上，还是改了原文件，要打开脚本看一遍才能往下做。</li>
+<li><strong>证据：</strong>脚本只有一条 <code>sort -u</code>，结果打在标准输出，原文件不变。<code>SKILL.md</code> 里没有提。</li>
+<li><strong>要点：</strong><a href="#part-script-usage">脚本一看就会用</a></li>
+<li><strong>依据：</strong><a href="#rule-usage-unclear">不读源码，就能用对自带的脚本和资源</a>（<code>usage-unclear</code>）</li>
+<li><strong>建议：</strong>在命令后面补一句：<blockquote><p>结果打在标准输出，<code>list.txt</code> 不变。</p></blockquote></li>
+</ul>
+</div>
+</details>
+<details class="lsc-item" data-where="3.2（源文件里的 where）">
+<summary><h3 id="item-3-2" data-lsc="item-3-2"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 3.2 「文件放在哪」没有答案</h3></summary>
+<div class="lsc-item-body">
+<div class="lsc" data-no-annotate>
+<div class="lsc-part">
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">3.2 一般</span> <b>SKILL.md</b><a href="#cite-3-2-1" title="到 SKILL.md 全文里看这一行">第 22 行</a>，在「收尾」一节</p>
+<div class="lsc-lines">
+<div class="lsc-line"><span class="lsc-number">19</span><span class="lsc-text"></span></div>
+<div class="lsc-line"><span class="lsc-number">20</span><span class="lsc-text">## 收尾</span></div>
+<div class="lsc-line"><span class="lsc-number">21</span><span class="lsc-text"></span></div>
+<div class="lsc-line lsc-suggest"><span class="lsc-number">22</span><span class="lsc-text">告诉用户文件放在哪。</span></div>
+</div>
+</div>
+</div>
+<ul class="lsc-fields">
+<li><strong>这段在管什么：</strong>收尾，模型给用户的最后一句话。</li>
+<li><strong>有什么后果：</strong>脚本没有生成文件。模型可能去找一个不存在的文件，也可能自己另存一份。</li>
+<li><strong>证据：</strong>脚本只往标准输出写。</li>
+<li><strong>要点：</strong><a href="#part-script-usage">脚本一看就会用</a></li>
+<li><strong>依据：</strong><a href="#rule-script-result-wrong">自带的脚本照说明用，结果要对</a>（<code>script-result-wrong</code>）</li>
+<li><strong>建议：</strong>想好要不要存文件。要存，就把命令改成：<blockquote><pre><code>sh &lt;skill-dir&gt;/scripts/sort.sh list.txt &gt; list.sorted.txt</code></pre></blockquote><p>不存，就删掉这一句。</p></li>
+</ul>
+</div>
+</details>
+<details class="lsc-item" data-where="3.3（源文件里的 count）">
+<summary><h3 id="item-3-3" data-lsc="item-3-3"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 3.3 「去掉了几项」没说从哪数</h3></summary>
+<div class="lsc-item-body">
+<div class="lsc" data-no-annotate>
+<div class="lsc-part">
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">3.3 一般</span> <b>SKILL.md</b><a href="#cite-3-3-1" title="到 SKILL.md 全文里看这一行">第 18 行</a>，在「排序」一节</p>
 <div class="lsc-lines">
 <div class="lsc-line"><span class="lsc-number">15</span><span class="lsc-text"></span></div>
 <div class="lsc-line"><span class="lsc-number">16</span><span class="lsc-text">认真仔细地排好每一项。</span></div>
@@ -604,69 +741,9 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><strong>这段在管什么：</strong>排完以后给用户的说明。</li>
 <li><strong>有什么后果：</strong>模型要自己数前后两份清单，长清单容易数错。</li>
 <li><strong>证据：</strong>脚本没有打印这个数。</li>
+<li><strong>要点：</strong><a href="#part-scripted">该交脚本的交了</a></li>
 <li><strong>依据：</strong><a href="#rule-left-to-model">每次都必须做到的事，交给脚本</a>（<code>left-to-model</code>）</li>
 <li><strong>建议：</strong>让脚本把去掉的项数打在标准错误里，<code>SKILL.md</code> 写明照抄这个数。</li>
-</ul>
-</div>
-</details>
-<div class="lsc-part-head lsc-suggest" id="part-script-usage" data-lsc="part-script-usage"><b>脚本一看就会用</b>建议 <i class="lsc-count">2</i></div>
-<p class="lsc-checks">查什么：不读源码就能用对自带的脚本和资源，说明和脚本的实际行为一致，命令跑得通，脚本不停下来等人输入。<a href="#point-script-usage">看规则</a></p>
-<details class="lsc-item" data-where="3.2（源文件里的 usage）">
-<summary><h3 id="item-3-2" data-lsc="item-3-2"><span class="tag lsc-tag lsc-suggest">建议</span> 3.2 没写脚本的结果打在哪</h3></summary>
-<div class="lsc-item-body">
-<div class="lsc" data-no-annotate>
-<div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">3.2 建议</span> <b>SKILL.md</b><a href="#cite-3-2-1" title="到 SKILL.md 全文里看这一行">第 12 到 14 行</a>，在「排序」一节</p>
-<div class="lsc-lines">
-<div class="lsc-line"><span class="lsc-number">9</span><span class="lsc-text"></span></div>
-<div class="lsc-line"><span class="lsc-number">10</span><span class="lsc-text">## 排序</span></div>
-<div class="lsc-line"><span class="lsc-number">11</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest"><span class="lsc-number">12</span><span class="lsc-text">```sh</span></div>
-<div class="lsc-line lsc-suggest"><span class="lsc-number">13</span><span class="lsc-text">sh &lt;skill-dir&gt;/scripts/sort.sh list.txt</span></div>
-<div class="lsc-line lsc-suggest"><span class="lsc-number">14</span><span class="lsc-text">```</span></div>
-<div class="lsc-line"><span class="lsc-number">15</span><span class="lsc-text"></span></div>
-<div class="lsc-line"><span class="lsc-number">16</span><span class="lsc-text">认真仔细地排好每一项。</span></div>
-<div class="lsc-line"><span class="lsc-number">17</span><span class="lsc-text"></span></div>
-</div>
-</div>
-<div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-evidence">3.2 证据</span> <b>scripts/sort.sh</b>第 3 行</p>
-<div class="lsc-lines">
-<div class="lsc-line"><span class="lsc-number">1</span><span class="lsc-text">#!/bin/sh</span></div>
-<div class="lsc-line"><span class="lsc-number">2</span><span class="lsc-text">set -eu</span></div>
-<div class="lsc-line lsc-evidence"><span class="lsc-number">3</span><span class="lsc-text">sort -u &quot;$1&quot;</span></div>
-</div>
-</div>
-</div>
-<ul class="lsc-fields">
-<li><strong>这段在管什么：</strong>排序那一步，模型照这条命令运行脚本。</li>
-<li><strong>有什么后果：</strong>模型不知道结果是打在屏幕上，还是改了原文件，要打开脚本看一遍才能往下做。</li>
-<li><strong>证据：</strong>脚本只有一条 <code>sort -u</code>，结果打在标准输出，原文件不变。<code>SKILL.md</code> 里没有提。</li>
-<li><strong>依据：</strong><a href="#rule-usage-unclear">不读源码，就能用对自带的脚本和资源</a>（<code>usage-unclear</code>）</li>
-<li><strong>建议：</strong>在命令后面补一句：<blockquote><p>结果打在标准输出，<code>list.txt</code> 不变。</p></blockquote></li>
-</ul>
-</div>
-</details>
-<details class="lsc-item" data-where="3.3（源文件里的 where）">
-<summary><h3 id="item-3-3" data-lsc="item-3-3"><span class="tag lsc-tag lsc-suggest">建议</span> 3.3 「文件放在哪」没有答案</h3></summary>
-<div class="lsc-item-body">
-<div class="lsc" data-no-annotate>
-<div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">3.3 建议</span> <b>SKILL.md</b><a href="#cite-3-3-1" title="到 SKILL.md 全文里看这一行">第 22 行</a>，在「收尾」一节</p>
-<div class="lsc-lines">
-<div class="lsc-line"><span class="lsc-number">19</span><span class="lsc-text"></span></div>
-<div class="lsc-line"><span class="lsc-number">20</span><span class="lsc-text">## 收尾</span></div>
-<div class="lsc-line"><span class="lsc-number">21</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest"><span class="lsc-number">22</span><span class="lsc-text">告诉用户文件放在哪。</span></div>
-</div>
-</div>
-</div>
-<ul class="lsc-fields">
-<li><strong>这段在管什么：</strong>收尾，模型给用户的最后一句话。</li>
-<li><strong>有什么后果：</strong>脚本没有生成文件。模型可能去找一个不存在的文件，也可能自己另存一份。</li>
-<li><strong>证据：</strong>脚本只往标准输出写。</li>
-<li><strong>依据：</strong><a href="#rule-usage-unclear">不读源码，就能用对自带的脚本和资源</a>（<code>usage-unclear</code>）</li>
-<li><strong>建议：</strong>想好要不要存文件。要存，就把命令改成：<blockquote><pre><code>sh &lt;skill-dir&gt;/scripts/sort.sh list.txt &gt; list.sorted.txt</code></pre></blockquote><p>不存，就删掉这一句。</p></li>
 </ul>
 </div>
 </details>
@@ -690,14 +767,15 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <section id="block-4" data-where="第四级 能验证">
 <div class="section-head"><span class="number">4</span><h2>第四级 能验证</h2></div>
 <p class="lead">拿真实题目考过、比过，才算真的有用。</p>
-<div class="lsc-part-head lsc-suggest" id="part-evaluated" data-lsc="part-evaluated"><b>有题考过</b>建议 <i class="lsc-count">3</i> · 待验证 <i class="lsc-count">1</i></div>
+<div class="lsc-part-head lsc-suggest" id="part-evaluated" data-lsc="part-evaluated"><b>有题考过</b>一般 <i class="lsc-count">3</i> · 待验证 <i class="lsc-count">1</i></div>
 <p class="lsc-checks">查什么：有题库、有成功标准，题分得出好坏，有它没它比过。<a href="#point-evaluated">看规则</a></p>
+<p class="lsc-checks">意见：<a href="#item-4-1">4.1</a>、<a href="#item-4-2">4.2</a>、<a href="#item-4-3">4.3</a>、<a href="#item-4-4">4.4</a></p>
 <details class="lsc-item" data-where="4.1（源文件里的 success）">
-<summary><h3 id="item-4-1" data-lsc="item-4-1"><span class="tag lsc-tag lsc-suggest">建议</span> 4.1 没写做成什么样算成功</h3></summary>
+<summary><h3 id="item-4-1" data-lsc="item-4-1"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 4.1 没写做成什么样算成功</h3></summary>
 <div class="lsc-item-body">
 <div class="lsc" data-no-annotate>
 <div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">4.1 建议</span> <b>SKILL.md</b><a href="#cite-4-1-1" title="到 SKILL.md 全文里看这一行">第 8 行</a>，在「sort-list」一节</p>
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">4.1 一般</span> <b>SKILL.md</b><a href="#cite-4-1-1" title="到 SKILL.md 全文里看这一行">第 8 行</a>，在「sort-list」一节</p>
 <div class="lsc-lines">
 <div class="lsc-line"><span class="lsc-number">5</span><span class="lsc-text"></span></div>
 <div class="lsc-line"><span class="lsc-number">6</span><span class="lsc-text"># sort-list</span></div>
@@ -713,17 +791,18 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><strong>这段在管什么：</strong>整件事的目标。</li>
 <li><strong>有什么后果：</strong>大小写不同、前后有空格的两项算不算重复，模型和用户的想法可能不一样，做完了也没法对照。</li>
 <li><strong>证据：</strong>全文没有提怎样算重复。<code>sort -u</code> 只去掉完全相同的行。</li>
+<li><strong>要点：</strong><a href="#part-evaluated">有题考过</a></li>
 <li><strong>依据：</strong><a href="#rule-success-undefined">写明做成什么样算成功</a>（<code>success-undefined</code>）</li>
 <li><strong>建议：</strong>补一句：<blockquote><p>完全相同的行才算重复。排完以后没有重复行，也没有少掉别的行。</p></blockquote></li>
 </ul>
 </div>
 </details>
 <details class="lsc-item" data-where="4.2（源文件里的 loose）">
-<summary><h3 id="item-4-2" data-lsc="item-4-2"><span class="tag lsc-tag lsc-suggest">建议</span> 4.2 有一道题分不出好坏</h3></summary>
+<summary><h3 id="item-4-2" data-lsc="item-4-2"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 4.2 有一道题分不出好坏</h3></summary>
 <div class="lsc-item-body">
 <div class="lsc" data-no-annotate>
 <div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">4.2 建议</span> <b>evals/shopping-list/prompt.md</b>第 6 行</p>
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">4.2 一般</span> <b>evals/shopping-list/prompt.md</b>第 6 行</p>
 <div class="lsc-lines">
 <div class="lsc-line"><span class="lsc-number">3</span><span class="lsc-text">allowed_tools: [Read, Skill, Bash]</span></div>
 <div class="lsc-line"><span class="lsc-number">4</span><span class="lsc-text">---</span></div>
@@ -745,17 +824,18 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><strong>这段在管什么：</strong>题库里的第一道题：给一份购物清单，看模型会不会用上它、排得对不对。</li>
 <li><strong>有什么后果：</strong>题面点了名，模型一定会用它，看不出平时会不会用上。评分器写的是 <code>.*</code>，回答什么都能过，排错了也是满分。</li>
 <li><strong>证据：</strong>另一道 <code>duplicates</code> 没有这两个毛病：题面照平常的说法写，评分器查排出来的先后。</li>
+<li><strong>要点：</strong><a href="#part-evaluated">有题考过</a></li>
 <li><strong>依据：</strong><a href="#rule-eval-names-skill">测触发的题，题面不点它的名字</a>（<code>eval-names-skill</code>）；<a href="#rule-eval-grader-too-loose">评分器要分得出做没做对</a>（<code>eval-grader-too-loose</code>）</li>
 <li><strong>建议：</strong>题面改成：<blockquote><p>帮我把这份购物清单理一下，重复的只留一个：牛奶、鸡蛋、牛奶、面包。</p></blockquote><p>评分器改成查「牛奶」只出现一次。</p></li>
 </ul>
 </div>
 </details>
 <details class="lsc-item" data-where="4.3（源文件里的 stay-out）">
-<summary><h3 id="item-4-3" data-lsc="item-4-3"><span class="tag lsc-tag lsc-suggest">建议</span> 4.3 没有一道「不该用它」的题</h3></summary>
+<summary><h3 id="item-4-3" data-lsc="item-4-3"><span class="tag lsc-tag lsc-suggest">一般</span> <span class="tag lsc-from-reading">读出来的</span> 4.3 没有一道「不该用它」的题</h3></summary>
 <div class="lsc-item-body">
 <div class="lsc" data-no-annotate>
 <div class="lsc-part">
-<p class="lsc-place"><span class="lsc-tag lsc-suggest">4.3 建议</span> <b>evals/duplicates/prompt.md</b>第 6 行</p>
+<p class="lsc-place"><span class="lsc-tag lsc-suggest">4.3 一般</span> <b>evals/duplicates/prompt.md</b>第 6 行</p>
 <div class="lsc-lines">
 <div class="lsc-line"><span class="lsc-number">3</span><span class="lsc-text">allowed_tools: [Read, Skill, Bash]</span></div>
 <div class="lsc-line"><span class="lsc-number">4</span><span class="lsc-text">---</span></div>
@@ -768,13 +848,14 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><strong>这段在管什么：</strong>题库考哪些情况。</li>
 <li><strong>有什么后果：</strong>两道题都是该用它的。描述写得再宽，也能全过。</li>
 <li><strong>证据：</strong>两道题的评分器都没有要求「不调用它」。</li>
+<li><strong>要点：</strong><a href="#part-evaluated">有题考过</a></li>
 <li><strong>依据：</strong><a href="#rule-evals-no-near-miss">题库里有相近、但不该用它的题</a>（<code>evals-no-near-miss</code>）</li>
 <li><strong>建议：</strong>加一道用词像、其实不该用它的题，例如：<blockquote><p>这份清单里哪一项最贵？</p></blockquote></li>
 </ul>
 </div>
 </details>
 <details class="lsc-item" data-where="4.4（源文件里的 worth）">
-<summary><h3 id="item-4-4" data-lsc="item-4-4"><span class="tag lsc-tag lsc-verify">待验证</span> 4.4 没比过有它和没有它差多少</h3></summary>
+<summary><h3 id="item-4-4" data-lsc="item-4-4"><span class="tag lsc-tag lsc-verify">待验证</span> <span class="tag lsc-from-reading">读出来的</span> 4.4 没比过有它和没有它差多少</h3></summary>
 <div class="lsc-item-body">
 <div class="lsc" data-no-annotate>
 <div class="lsc-part">
@@ -794,6 +875,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><strong>这段在管什么：</strong>整件事的目标。</li>
 <li><strong>有什么后果：</strong>排序去重，模型不用 Skill 多半也会做。它省下多少事，现在不知道。</li>
 <li><strong>证据：</strong>题库里有题，没有跑过的结果。</li>
+<li><strong>要点：</strong><a href="#part-evaluated">有题考过</a></li>
 <li><strong>依据：</strong><a href="#rule-no-comparison">有它、没它比过</a>（<code>no-comparison</code>）</li>
 <li><strong>建议：</strong>改好 <a href="#item-4-2">4.2</a> 以后，再加一道几百行清单的题，有它、没它各跑几次再比。</li>
 </ul>
@@ -846,7 +928,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-bounds">
 <h4>这次没查的</h4>
 <ul>
-<li data-lsc="why-cross-agent"><b id="why-cross-agent">各家都用得上</b>：没有运行记录。</li>
+<li data-lsc="why-cross-agent"><b id="why-cross-agent">各家都用得上</b>：没有运行记录。要查，在几家 Agent 里都用一阵，再把各家的会话记录给我。</li>
 </ul>
 <h4>本工具本来就不查的</h4>
 <ul>
@@ -885,33 +967,46 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">5</span><span class="lsc-text"></span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">6</span><span class="lsc-text"># sort-list</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">7</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-4-1-1 cite-4-4-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-4-1-1" data-lsc="cite-4-1-1" href="#item-4-1" title="回到意见 4.1">4.1 建议</a><a class="lsc-tag lsc-verify" id="cite-4-4-1" data-lsc="cite-4-4-1" href="#item-4-4" title="回到意见 4.4">4.4 待验证</a></span><span class="lsc-number">8</span><span class="lsc-text">把用户给的清单排好序，去掉重复项。</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-4-1-1 cite-4-4-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-4-1-1" data-lsc="cite-4-1-1" href="#item-4-1" title="回到意见 4.1">4.1 一般</a><a class="lsc-tag lsc-verify" id="cite-4-4-1" data-lsc="cite-4-4-1" href="#item-4-4" title="回到意见 4.4">4.4 待验证</a></span><span class="lsc-number">8</span><span class="lsc-text">把用户给的清单排好序，去掉重复项。</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">9</span><span class="lsc-text"></span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">10</span><span class="lsc-text">## 排序</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">11</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-3-2-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-3-2-1" data-lsc="cite-3-2-1" href="#item-3-2" title="回到意见 3.2">3.2 建议</a></span><span class="lsc-number">12</span><span class="lsc-text">```sh</span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-3-2-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" data-lsc="cite-3-2-1" href="#item-3-2" title="回到意见 3.2">3.2 建议</a></span><span class="lsc-number">13</span><span class="lsc-text">sh &lt;skill-dir&gt;/scripts/sort.sh list.txt</span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-3-2-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" data-lsc="cite-3-2-1" href="#item-3-2" title="回到意见 3.2">3.2 建议</a></span><span class="lsc-number">14</span><span class="lsc-text">```</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-3-1-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-3-1-1" data-lsc="cite-3-1-1" href="#item-3-1" title="回到意见 3.1">3.1 一般</a></span><span class="lsc-number">12</span><span class="lsc-text">```sh</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-3-1-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" data-lsc="cite-3-1-1" href="#item-3-1" title="回到意见 3.1">3.1 一般</a></span><span class="lsc-number">13</span><span class="lsc-text">sh &lt;skill-dir&gt;/scripts/sort.sh list.txt</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-3-1-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" data-lsc="cite-3-1-1" href="#item-3-1" title="回到意见 3.1">3.1 一般</a></span><span class="lsc-number">14</span><span class="lsc-text">```</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">15</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-1-1-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-1-1-1" data-lsc="cite-1-1-1" href="#item-1-1" title="回到意见 1.1">1.1 建议</a></span><span class="lsc-number">16</span><span class="lsc-text">认真仔细地排好每一项。</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-1-1-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-1-1-1" data-lsc="cite-1-1-1" href="#item-1-1" title="回到意见 1.1">1.1 一般</a></span><span class="lsc-number">16</span><span class="lsc-text">认真仔细地排好每一项。</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">17</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-3-1-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-3-1-1" data-lsc="cite-3-1-1" href="#item-3-1" title="回到意见 3.1">3.1 建议</a></span><span class="lsc-number">18</span><span class="lsc-text">排完给用户看前十行，说明去掉了几项。</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-3-3-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-3-3-1" data-lsc="cite-3-3-1" href="#item-3-3" title="回到意见 3.3">3.3 一般</a></span><span class="lsc-number">18</span><span class="lsc-text">排完给用户看前十行，说明去掉了几项。</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">19</span><span class="lsc-text"></span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">20</span><span class="lsc-text">## 收尾</span></div>
 <div class="lsc-line"><span class="lsc-marks"></span><span class="lsc-number">21</span><span class="lsc-text"></span></div>
-<div class="lsc-line lsc-suggest" data-lsc="cite-3-3-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-3-3-1" data-lsc="cite-3-3-1" href="#item-3-3" title="回到意见 3.3">3.3 建议</a></span><span class="lsc-number">22</span><span class="lsc-text">告诉用户文件放在哪。</span></div>
+<div class="lsc-line lsc-suggest" data-lsc="cite-3-2-1"><span class="lsc-marks"><a class="lsc-tag lsc-suggest" id="cite-3-2-1" data-lsc="cite-3-2-1" href="#item-3-2" title="回到意见 3.2">3.2 一般</a></span><span class="lsc-number">22</span><span class="lsc-text">告诉用户文件放在哪。</span></div>
 </div>
 </details>
 </section>
 <section id="rules" data-where="规则">
 <div class="section-head"><h2>规则</h2></div>
+<div class="lsc-tally" id="score" data-no-annotate>
+<table><thead><tr><th>块</th><th>规则</th><th>过</th><th>有意见</th><th>没查</th></tr></thead><tbody>
+<tr><td>第一级 写清楚</td><td>32</td><td>29</td><td>1</td><td>2</td></tr>
+<tr><td>第二级 定松紧</td><td>4</td><td>4</td><td>0</td><td>0</td></tr>
+<tr><td>第三级 交脚本守边界</td><td>14</td><td>8</td><td>3</td><td>3</td></tr>
+<tr><td>第四级 能验证</td><td>13</td><td>2</td><td>5</td><td>6</td></tr>
+<tr><td>安全</td><td>9</td><td>9</td><td>0</td><td>0</td></tr>
+<tr><td>可移植</td><td>7</td><td>6</td><td>0</td><td>1</td></tr>
+</tbody></table>
+<p>参考分 65。过的规则一条加 1 分，共 58 分。一般扣 1 分，严重扣 5 分，安全类的严重扣 10 分，共扣 7 分。待验证和没查的不计分。原始分 51，除以规则总数 79，折成 65。</p>
+<p>这是参考分，同一个 Skill 两次查会差几分。档次不看它。</p>
+<p>级别说的是出错的性质，不说影响有多大。影响要看评测和运行记录。</p>
+</div>
 <details class="lsc lsc-file lsc-block">
 <summary class="lsc-name"><b>第一级 写清楚</b>6 个要点，32 条规则。这次有意见的：<span class="lsc-tag lsc-suggest">1.1</span></summary>
 <h4 class="lsc-point" id="point-spec" data-lsc="point-spec">合规范 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-skill-md-missing" data-lsc="rule-skill-md-missing">
 <h5>Skill 目录里要有 SKILL.md（<code>skill-md-missing</code>）</h5>
 <p>没有这个文件就不是 Skill，Agent 不会加载。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，Directory structure</a></li>
 <li><a href="https://agentskills.io/client-implementation/adding-skills-support">agentskills.io 接入指南，Step 1: Discover skills</a></li>
@@ -920,7 +1015,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-frontmatter-missing" data-lsc="rule-frontmatter-missing">
 <h5>SKILL.md 要以 frontmatter 开头（<code>frontmatter-missing</code>）</h5>
 <p>frontmatter 是文件开头两行 <code>---</code> 之间的字段，写名字和描述。没有它，Agent 拿不到名字和描述，可能跳过这个 Skill。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，SKILL.md format</a></li>
 </ul>
@@ -928,7 +1023,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-frontmatter-invalid" data-lsc="rule-frontmatter-invalid">
 <h5>frontmatter 要是合法的 YAML（<code>frontmatter-invalid</code>）</h5>
 <p>frontmatter 按 YAML 格式解析。最常见的错是带冒号的值没加引号。解析失败时，严格的 Agent 会跳过这个 Skill。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，SKILL.md format</a></li>
 <li><a href="https://agentskills.io/client-implementation/adding-skills-support">agentskills.io 接入指南，Handling malformed YAML</a></li>
@@ -937,7 +1032,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-body-missing" data-lsc="rule-body-missing">
 <h5>frontmatter 后面要有正文（<code>body-missing</code>）</h5>
 <p>不符合开放规范。Skill 被加载后没有任何说明。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，SKILL.md format</a></li>
 </ul>
@@ -945,7 +1040,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-name-missing" data-lsc="rule-name-missing">
 <h5>name 必填（<code>name-missing</code>）</h5>
 <p>不符合开放规范。有的 Agent 会改用目录名，有的会拒绝加载。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`name` field</a></li>
 </ul>
@@ -953,7 +1048,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-name-length" data-lsc="rule-name-length">
 <h5>name 是 1 到 64 个字符（<code>name-length</code>）</h5>
 <p>不符合开放规范。宽松的 Agent 可能只告警、照常加载。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`name` field</a></li>
 </ul>
@@ -961,7 +1056,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-name-charset" data-lsc="rule-name-charset">
 <h5>name 只用小写字母、数字和连字符（<code>name-charset</code>）</h5>
 <p>不符合开放规范。部分 Agent 会拒绝加载或上传。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`name` field</a></li>
 </ul>
@@ -969,7 +1064,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-name-hyphen" data-lsc="rule-name-hyphen">
 <h5>name 不以连字符开头或结尾，也不连用连字符（<code>name-hyphen</code>）</h5>
 <p>不符合开放规范。部分 Agent 会拒绝加载或上传。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`name` field</a></li>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`name` field</a></li>
@@ -978,7 +1073,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-name-dir-mismatch" data-lsc="rule-name-dir-mismatch">
 <h5>name 要和目录名一致（<code>name-dir-mismatch</code>）</h5>
 <p>不符合开放规范。宽松的 Agent 可能只告警、照常加载。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`name` field</a></li>
 </ul>
@@ -986,7 +1081,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-description-missing" data-lsc="rule-description-missing">
 <h5>description 必填，不能为空（<code>description-missing</code>）</h5>
 <p>模型不知道什么时候用它。接入指南建议 Agent 直接跳过这样的 Skill。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`description` field</a></li>
 <li><a href="https://agentskills.io/client-implementation/adding-skills-support">agentskills.io 接入指南，Lenient validation</a></li>
@@ -995,7 +1090,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-description-length" data-lsc="rule-description-length">
 <h5>description 不超过 1024 个字符（<code>description-length</code>）</h5>
 <p>不符合开放规范。有的 Agent 可能拒绝。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`description` field</a></li>
 </ul>
@@ -1003,7 +1098,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-compatibility-length" data-lsc="rule-compatibility-length">
 <h5>compatibility 写了就要是 1 到 500 个字符（<code>compatibility-length</code>）</h5>
 <p>compatibility 写这个 Skill 对环境的要求，可以不写。写了就不能是空的，也不能超过 500 个字符，否则不符合开放规范。各 Agent 遇到时怎么处理，没核对。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的硬性条款</p>
+<p>脚本查，最高标「严重」。依据：开放规范的硬性条款</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`compatibility` field</a></li>
 </ul>
@@ -1011,7 +1106,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-metadata-type" data-lsc="rule-metadata-type">
 <h5>metadata 是字符串到字符串的映射（<code>metadata-type</code>）</h5>
 <p>metadata 放版本号、作者这类附加信息，键和值都要是字符串。数字和 true、false 不加引号会被解析成别的类型，按规范读取的客户端可能读不出。</p>
-<p>脚本查，最高标「建议」。依据：开放规范的格式说明</p>
+<p>脚本查，最高标「一般」。依据：开放规范的格式说明</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`metadata` field</a></li>
 </ul>
@@ -1019,7 +1114,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-allowed-tools-type" data-lsc="rule-allowed-tools-type">
 <h5>allowed-tools 是空格分隔的字符串（<code>allowed-tools-type</code>）</h5>
 <p>allowed-tools 列出可以免确认使用的工具，规范的写法是用空格分隔。Claude Code 也接受列表和逗号，别的 Agent 可能读不出。</p>
-<p>脚本查，最高标「建议」。依据：开放规范的格式说明</p>
+<p>脚本查，最高标「一般」。依据：开放规范的格式说明</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`allowed-tools` field</a></li>
 </ul>
@@ -1027,7 +1122,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-link-broken" data-lsc="rule-link-broken">
 <h5>指向包内文件的链接，目标要存在（<code>link-broken</code>）</h5>
 <p>模型照链接去读会失败，拿不到要用的内容。</p>
-<p>脚本查，最高标「必改」。依据：开放规范的引用写法，断链算必改是本工具归纳</p>
+<p>脚本查，最高标「严重」。依据：开放规范的引用写法，断链算严重是本工具归纳</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，File references</a></li>
 <li>本工具归纳，断没断只看文件就能确定，照着断链去读一定失败</li>
@@ -1045,7 +1140,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-name-unclear" data-lsc="rule-name-unclear">
 <h5>名字要说出它做什么（<code>name-unclear</code>）</h5>
 <p>Codex 从 0.176.0 起，缺省只把 Skill 的名字和位置给模型看，不给描述。只报 <code>release</code>、<code>helper</code>、<code>utils</code> 这类看不出做什么的名字，例如写发布说明的 <code>release</code> 改叫 <code>write-release-notes</code>。名字已经看得出任务的不报，也不用把描述里的内容都放进名字。改名有代价：目录名、别处的引用、用户的习惯都要跟着改，意见里要写明。不改名也有办法：用户点名用它，或者在 <code>~/.codex/config.toml</code> 的 <code>[features]</code> 下写 <code>omit_skill_descriptions = false</code>，让模型重新看到描述。</p>
-<p>模型判断，最高标「建议」。依据：Codex 官方文档的建议</p>
+<p>模型判断，最高标「一般」。依据：Codex 官方文档的建议</p>
 <ul>
 <li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Skill descriptions in Codex CLI</a></li>
 <li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Skill descriptions in Codex CLI</a></li>
@@ -1054,7 +1149,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-description-unclear" data-lsc="rule-description-unclear">
 <h5>描述写清做什么、什么时候用（<code>description-unclear</code>）</h5>
 <p>Claude Code 等 Agent 里，模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。Codex 从 0.176.0 起缺省只给模型看名字，见「名字要说出它做什么」；描述仍是必填，用户挑 Skill 时会看到，也要写清。</p>
-<p>模型判断，最高标「建议」。依据：开放规范和 Codex 官方文档的建议</p>
+<p>模型判断，最高标「一般」。依据：开放规范和 Codex 官方文档的建议</p>
 <ul>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，`description` field</a></li>
 <li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Skill descriptions in Codex CLI</a></li>
@@ -1063,7 +1158,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-description-too-broad" data-lsc="rule-description-too-broad">
 <h5>描述只覆盖该管的事（<code>description-too-broad</code>）</h5>
 <p>描述里写「处理数据库时用」，模型一碰到数据库就会用上它；写「新增或修改迁移时用」，范围就清楚了。相近但不该用的请求容易混进来时，写一句什么情况不用。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 官方建议</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，Core Principles</a></li>
 </ul>
@@ -1071,7 +1166,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-description-steps" data-lsc="rule-description-steps">
 <h5>描述里不写流程步骤（<code>description-steps</code>）</h5>
 <p>描述只写它做什么、什么时候用。把步骤也写进去，模型可能看完描述就动手，正文里写得更细的要求没有读到。</p>
-<p>模型判断，最高标「建议」。依据：Superpowers 的做法</p>
+<p>模型判断，最高标「一般」。依据：Superpowers 的做法</p>
 <ul>
 <li><a href="https://github.com/obra/superpowers/blob/main/skills/writing-skills/references/discovery.md">Superpowers 的描述写法，1. Rich Description Field</a></li>
 </ul>
@@ -1085,11 +1180,11 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <li><a href="https://agentskills.io/skill-creation/optimizing-descriptions">agentskills.io 描述优化指南，The optimization loop</a></li>
 </ul>
 </div>
-<h4 class="lsc-point" id="point-lean" data-lsc="point-lean">没有空话和重复 <span class="lsc-tag lsc-suggest">建议 1</span></h4>
+<h4 class="lsc-point" id="point-lean" data-lsc="point-lean">没有空话和重复 <span class="lsc-tag lsc-suggest">一般 1</span></h4>
 <div class="lsc-rule lsc-suggest" id="rule-no-op-sentence" data-lsc="rule-no-op-sentence">
 <h5>每一句都要能改变模型的做法（<code>no-op-sentence</code>） <a class="lsc-tag lsc-suggest" href="#item-1-1">1.1</a></h5>
 <p>只写模型本来不知道、或者缺省会做错的内容。判断的办法：假设删掉这一句，看模型的做法会不会变。不会变的句子每次都要花 token 去读，换不来什么。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 和 Anthropic 的官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 和 Anthropic 的官方建议</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，Core Principles</a></li>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Concise is key</a></li>
@@ -1098,7 +1193,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-body-too-long" data-lsc="rule-body-too-long">
 <h5>正文不到 500 行、5000 个 token（<code>body-too-long</code>）</h5>
 <p>SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算一个，其余四个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。</p>
-<p>脚本查，最高标「建议」。依据：开放规范和 Anthropic 的建议</p>
+<p>脚本查，最高标「一般」。依据：开放规范和 Anthropic 的建议</p>
 <ul>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Progressive disclosure patterns</a></li>
 <li><a href="https://agentskills.io/specification">Agent Skills 开放规范，Progressive disclosure</a></li>
@@ -1108,7 +1203,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-repeated-text" data-lsc="rule-repeated-text">
 <h5>同一句话只写一处（<code>repeated-text</code>）</h5>
 <p>同样的内容只放在一个地方，别处需要时指过去。脚本只认去掉空格和标点后，40 个字以上完全相同的句子，换了说法的重复要读了才知道。</p>
-<p>脚本查，最高标「建议」。依据：OpenAI 官方建议；多长算重复是本工具定的</p>
+<p>脚本查，最高标「一般」。依据：OpenAI 官方建议；多长算重复是本工具定的</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，References</a></li>
 </ul>
@@ -1117,7 +1212,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-not-for-runtime" data-lsc="rule-not-for-runtime">
 <h5>只放干活时用得上的内容（<code>not-for-runtime</code>）</h5>
 <p>Skill 目录里的文件是给模型干活时用的。它怎么来的、为什么这样设计、改过几次，干活时用不上，放到别处去。这类内容写在会整份进产物的文件里，还会出现在每一份产物中。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 官方建议；查到段落这一层是本工具归纳</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 官方建议；查到段落这一层是本工具归纳</p>
 <ul>
 <li><a href="https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md">OpenAI 的 skill-creator（旧版），What to Not Include in a Skill</a></li>
 <li>本工具归纳，一个做页面的 Skill，经验文件里混了讲设计取舍的内容，模型每次读都多花 token</li>
@@ -1126,7 +1221,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-extra-docs" data-lsc="rule-extra-docs">
 <h5>不放 README、变更日志和安装指南（<code>extra-docs</code>）</h5>
 <p>Skill 目录是给模型干活时读的，不是给人看的项目首页。打包或发布时确实需要的可以留。</p>
-<p>脚本查，最高标「建议」。依据：OpenAI 官方建议</p>
+<p>脚本查，最高标「一般」。依据：OpenAI 官方建议</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，What Not to Include</a></li>
 </ul>
@@ -1134,7 +1229,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-provenance-note" data-lsc="rule-provenance-note">
 <h5>随 Skill 发布的文件里不写出处（<code>provenance-note</code>）</h5>
 <p>运行时用不上，模型读到就多花 token，还可能带出私有仓的名字。</p>
-<p>脚本查，最高标「建议」。依据：OpenAI 官方建议；查到注释这一层是本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：OpenAI 官方建议；查到注释这一层是本工具归纳</p>
 <ul>
 <li><a href="https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md">OpenAI 的 skill-creator（旧版），What to Not Include in a Skill</a></li>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，What Not to Include</a></li>
@@ -1153,7 +1248,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-reference-without-condition" data-lsc="rule-reference-without-condition">
 <h5>参考文件要写明什么情况下读（<code>reference-without-condition</code>）</h5>
 <p>只在某些情况用得上的参考文件，提到它的地方要写清是哪种情况。没写，模型可能每次都读，也可能该读时没读。</p>
-<p>模型判断，最高标「建议」。依据：agentskills.io 指南和 OpenAI 的官方建议</p>
+<p>模型判断，最高标「一般」。依据：agentskills.io 指南和 OpenAI 的官方建议</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/best-practices">agentskills.io 编写最佳实践，Structure large skills with progressive disclosure</a></li>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，References</a></li>
@@ -1162,7 +1257,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-reference-no-toc" data-lsc="rule-reference-no-toc">
 <h5>超过 100 行的参考文件，开头要有目录（<code>reference-no-toc</code>）</h5>
 <p>参考文件长的时候，模型常常先看开头几十行，再决定读哪里。开头有目录，它就知道整份有什么、该跳到哪一节。</p>
-<p>脚本查，最高标「建议」。依据：Anthropic 和 OpenAI 的官方建议</p>
+<p>脚本查，最高标「一般」。依据：Anthropic 和 OpenAI 的官方建议</p>
 <ul>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Structure longer reference files with a table of contents</a></li>
 <li><a href="https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md">OpenAI 的 skill-creator（旧版），Progressive Disclosure Design Principle</a></li>
@@ -1171,7 +1266,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-run-reference-use" data-lsc="rule-run-reference-use">
 <h5>参考文件不是每次都读，也不是从来不读（<code>run-reference-use</code>）</h5>
 <p>看用这一版的几次使用，满 3 次才报。每次都读的，考虑并进 SKILL.md。一次也没读的，先看是不是还没碰到用得上它的情况，再看说明里有没有写清什么时候读，都不是就删掉。</p>
-<p>脚本查，最高标「建议」。依据：Anthropic 官方建议；用几次使用来统计是本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：Anthropic 官方建议；用几次使用来统计是本工具归纳</p>
 <ul>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Observe how Claude navigates Skills</a></li>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Observe how Claude navigates Skills</a></li>
@@ -1182,7 +1277,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-requirement-not-checkable" data-lsc="rule-requirement-not-checkable">
 <h5>每条要求都能判断做没做到（<code>requirement-not-checkable</code>）</h5>
 <p>一条要求要写到能对照着检查：看什么，到什么程度算过。例如只写「不滚动能看完」，没写按多大的屏幕算，模型和用户的理解就可能不一样。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 和 Anthropic 的官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 和 Anthropic 的官方建议</p>
 <ul>
 <li><a href="https://developers.openai.com/blog/eval-skills">OpenAI 的 Skill 评测指南，8. Key takeaways</a></li>
 <li><a href="https://resources.anthropic.com/hubfs/The-Complete-Guide-to-Building-Skill-for-Claude.pdf">Anthropic 的 Skill 编写完整指南（PDF），Be Specific and Actionable</a></li>
@@ -1195,7 +1290,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-method-not-goal" data-lsc="rule-method-not-goal">
 <h5>写目标和要求，必要时才规定做法（<code>method-not-goal</code>）</h5>
 <p>先写清要达到什么。做法只在两种情况下写死：模型缺省会做错，或者这一步错了代价很大。别的地方写死做法，模型会照着多做，遇到不同的情况也不会变通。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 和 Anthropic 的官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 和 Anthropic 的官方建议</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，Write the Instructions</a></li>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Set appropriate degrees of freedom</a></li>
@@ -1205,7 +1300,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-fragile-step-loose" data-lsc="rule-fragile-step-loose">
 <h5>出错代价大的步骤，写具体（<code>fragile-step-loose</code>）</h5>
 <p>顺序固定、错了难补救的操作，例如迁移、删除、发布，要给出确切的命令和先后，最好直接给脚本。只写一个大方向，模型每次的做法会不一样。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 和 Anthropic 的官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 和 Anthropic 的官方建议</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，Core Principles</a></li>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Set appropriate degrees of freedom</a></li>
@@ -1215,7 +1310,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-ban-without-reason" data-lsc="rule-ban-without-reason">
 <h5>禁令要写原因（<code>ban-without-reason</code>）</h5>
 <p>写「不要」「必须」「绝不」时，同时写一句为什么。模型知道了原因，才能判断没写到的情况。理由一看就明白的，不用写。</p>
-<p>模型判断，最高标「建议」。依据：agentskills.io 指南和 Anthropic skill-creator 的建议</p>
+<p>模型判断，最高标「一般」。依据：agentskills.io 指南和 Anthropic skill-creator 的建议</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/best-practices">agentskills.io 编写最佳实践，Match specificity to fragility</a></li>
 <li><a href="https://github.com/anthropics/skills/blob/main/skills/skill-creator/SKILL.md">Anthropic 的 skill-creator，How to think about improvements</a></li>
@@ -1224,19 +1319,19 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-negative-list" data-lsc="rule-negative-list">
 <h5>说清要什么，不堆「不要」（<code>negative-list</code>）</h5>
 <p>对产出的样子有要求时，正面写清它由哪几部分组成、按什么顺序。列一串「不要」，模型仍然不知道该写成什么样。</p>
-<p>模型判断，最高标「建议」。依据：Superpowers 的做法</p>
+<p>模型判断，最高标「一般」。依据：Superpowers 的做法</p>
 <ul>
 <li><a href="https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md">Superpowers 的 writing-skills，Match the Form to the Failure</a></li>
 </ul>
 </div>
 </details>
 <details class="lsc lsc-file lsc-block">
-<summary class="lsc-name"><b>第三级 交脚本守边界</b>4 个要点，13 条规则。这次有意见的：<span class="lsc-tag lsc-suggest">3.1</span> <span class="lsc-tag lsc-suggest">3.2</span> <span class="lsc-tag lsc-suggest">3.3</span></summary>
+<summary class="lsc-name"><b>第三级 交脚本守边界</b>4 个要点，14 条规则。这次有意见的：<span class="lsc-tag lsc-suggest">3.1</span> <span class="lsc-tag lsc-suggest">3.2</span> <span class="lsc-tag lsc-suggest">3.3</span></summary>
 <h4 class="lsc-point" id="point-right-layer" data-lsc="point-right-layer">该做成 Skill <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-should-be-hook" data-lsc="rule-should-be-hook">
 <h5>到了时点必须发生的事，放 Hook（<code>should-be-hook</code>）</h5>
 <p>Skill 用不用由模型判断。每次改文件、每次提交都必须发生的事，放进 Hook，由 Agent 程序到点触发，不经过模型。</p>
-<p>模型判断，最高标「建议」。依据：Anthropic 官方建议和业界分析</p>
+<p>模型判断，最高标「一般」。依据：Anthropic 官方建议和业界分析</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Claude stops following a skill</a></li>
 <li><a href="https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html">Martin Fowler 网站上 Böckeler 的文章，Hooks</a></li>
@@ -1245,7 +1340,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-should-be-agents-md" data-lsc="rule-should-be-agents-md">
 <h5>几乎每个任务都要的约定，放 AGENTS.md（<code>should-be-agents-md</code>）</h5>
 <p>AGENTS.md 和 CLAUDE.md 每次都在上下文里。整个项目通用、几乎每个任务都用得上的约定放那里。只在某类任务才用的流程，才做成 Skill。</p>
-<p>模型判断，最高标「建议」。依据：业界分析</p>
+<p>模型判断，最高标「一般」。依据：业界分析</p>
 <ul>
 <li><a href="https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html">Martin Fowler 网站上 Böckeler 的文章，CLAUDE.md</a></li>
 </ul>
@@ -1253,37 +1348,45 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-should-be-split" data-lsc="rule-should-be-split">
 <h5>要分头干活、连外部系统的，拆出去（<code>should-be-split</code>）</h5>
 <p>要几个角色分头干活的部分，用子代理；要连外部系统的部分，用 MCP；几样要一起安装的，打包成插件。Skill 里只留流程。</p>
-<p>模型判断，最高标「建议」。依据：业界分析和 OpenAI 官方建议</p>
+<p>模型判断，最高标「一般」。依据：业界分析和 OpenAI 官方建议</p>
 <ul>
 <li><a href="https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html">Martin Fowler 网站上 Böckeler 的文章，Subagents</a></li>
 <li><a href="https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html">Martin Fowler 网站上 Böckeler 的文章，MCP Servers</a></li>
 <li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Distribute skills with plugins</a></li>
 </ul>
 </div>
-<h4 class="lsc-point" id="point-scripted" data-lsc="point-scripted">该交脚本的交了 <span class="lsc-tag lsc-suggest">建议 1</span></h4>
+<h4 class="lsc-point" id="point-scripted" data-lsc="point-scripted">该交脚本的交了 <span class="lsc-tag lsc-suggest">一般 1</span></h4>
 <div class="lsc-rule lsc-suggest" id="rule-left-to-model" data-lsc="rule-left-to-model">
-<h5>每次都必须做到的事，交给脚本（<code>left-to-model</code>） <a class="lsc-tag lsc-suggest" href="#item-3-1">3.1</a></h5>
+<h5>每次都必须做到的事，交给脚本（<code>left-to-model</code>） <a class="lsc-tag lsc-suggest" href="#item-3-3">3.3</a></h5>
 <p>每次都必须发生、或者结果必须一致的事，由脚本来做。留给模型，它可能漏掉，也可能做得和上次不同。文字里写「必须」，也保证不了每次都发生。</p>
-<p>模型判断，最高标「建议」。依据：Anthropic 官方建议和 Superpowers 的做法</p>
+<p>模型判断，最高标「一般」。依据：Anthropic 官方建议和 Superpowers 的做法</p>
 <ul>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Runtime environment</a></li>
 <li><a href="https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md">Superpowers 的 writing-skills，When to Create a Skill</a></li>
 </ul>
 </div>
-<h4 class="lsc-point" id="point-script-usage" data-lsc="point-script-usage">脚本一看就会用 <span class="lsc-tag lsc-suggest">建议 2</span></h4>
+<h4 class="lsc-point" id="point-script-usage" data-lsc="point-script-usage">脚本一看就会用 <span class="lsc-tag lsc-suggest">一般 2</span></h4>
 <div class="lsc-rule lsc-suggest" id="rule-usage-unclear" data-lsc="rule-usage-unclear">
-<h5>不读源码，就能用对自带的脚本和资源（<code>usage-unclear</code>） <a class="lsc-tag lsc-suggest" href="#item-3-2">3.2</a> <a class="lsc-tag lsc-suggest" href="#item-3-3">3.3</a></h5>
-<p>说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。说明和脚本的实际行为也要对得上：照着做一定出错的标必改，其余最高标建议。</p>
-<p>模型判断，最高标「必改」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳</p>
+<h5>不读源码，就能用对自带的脚本和资源（<code>usage-unclear</code>） <a class="lsc-tag lsc-suggest" href="#item-3-1">3.1</a></h5>
+<p>说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。照说明做一定出错的标严重，条件一满足就一定出错的也是，其余最高标一般。说明写清了、照着用结果却不对的，归 <code>script-result-wrong</code>。</p>
+<p>模型判断，最高标「严重」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳</p>
 <ul>
 <li><a href="https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md">GitHub Copilot 文档，Enabling a skill to run a script</a></li>
 <li>本工具归纳，照一个做页面的 Skill 做了四次，每次都去读自带脚本或资源的源码，原因是用法没写清</li>
 </ul>
 </div>
+<div class="lsc-rule lsc-suggest" id="rule-script-result-wrong" data-lsc="rule-script-result-wrong">
+<h5>自带的脚本照说明用，结果要对（<code>script-result-wrong</code>） <a class="lsc-tag lsc-suggest" href="#item-3-2">3.2</a></h5>
+<p>看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般。照说明做一定出错的标严重，条件一满足就一定出错的也是，写明条件。说明没写清怎么用、结果在哪的，归 <code>usage-unclear</code>。</p>
+<p>模型判断，最高标「严重」。依据：本工具归纳</p>
+<ul>
+<li>本工具归纳，一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录</li>
+</ul>
+</div>
 <div class="lsc-rule" id="rule-run-reads-source" data-lsc="rule-run-reads-source">
 <h5>执行时不需要读自带脚本的源码（<code>run-reads-source</code>）</h5>
 <p>多花时间和 token。通常说明文档没写清这个文件怎么用。</p>
-<p>脚本查，最高标「建议」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳</p>
 <ul>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices">Anthropic Skill 编写最佳实践，Provide utility scripts</a></li>
 <li>本工具归纳，运行记录里，模型执行时去读自带脚本的源码，原因是 SKILL.md 没写清脚本的用法</li>
@@ -1292,7 +1395,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-run-command-fails" data-lsc="rule-run-command-fails">
 <h5>照它运行的命令和脚本，不反复失败（<code>run-command-fails</code>）</h5>
 <p>看用这一版的几次使用。报两种：说明里写的命令，在两次以上的使用里跑过，没有一次成功；自带脚本在两次以上的使用里失败，失败的次数过半。检查用的脚本以非 0 退出，可能是查出了问题，不是用错，先看它打印了什么。说明里的命令跑不通的，改成能跑的，或者写明先要准备什么。</p>
-<p>脚本查，最高标「建议」。依据：论文对 Skill 作者的建议；用几次使用来统计是本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：论文对 Skill 作者的建议；用几次使用来统计是本工具归纳</p>
 <ul>
 <li><a href="https://arxiv.org/abs/2612.12725">论文 What Makes an Agent Skill Effective?，5 Discussion，对写 Skill 和用 Skill 的建议表</a></li>
 <li>本工具归纳，两次以上、过半才报，是本工具定的</li>
@@ -1301,7 +1404,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-undefined-option" data-lsc="rule-undefined-option">
 <h5>说明里写的参数，脚本要认（<code>undefined-option</code>）</h5>
 <p>把说明里给自带 Python 脚本写的 <code>--参数</code>，和脚本里用 argparse 定义的对一遍。参数可能定义在别的模块里，所以只有全部自带脚本里都没有时才报。说明里要是在讲已经去掉的旧参数，不算问题。别的语言的脚本、收任意参数的脚本不查。</p>
-<p>脚本查，最高标「建议」。依据：论文的结论；只对参数是本工具定的</p>
+<p>脚本查，最高标「一般」。依据：论文的结论；只对参数是本工具定的</p>
 <ul>
 <li><a href="https://arxiv.org/abs/2610.18927">论文 Why Static Skill Inconsistencies Do Not Equate to Runtime Risks，2.1 Agent Skills</a></li>
 </ul>
@@ -1318,7 +1421,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-artifact-in-skill-dir" data-lsc="rule-artifact-in-skill-dir">
 <h5>Skill 目录里不放运行产物（<code>artifact-in-skill-dir</code>）</h5>
 <p>产物会跟着 Skill 发出去，或让使用者的本机副本多出文件，升级时可能被拦下。</p>
-<p>脚本查，最高标「建议」。依据：本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：本工具归纳</p>
 <ul>
 <li>本工具归纳，使用者那一份 Skill 目录里多出没跟踪的文件，升级脚本停下不升级</li>
 </ul>
@@ -1326,7 +1429,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-script-writes-bytecode" data-lsc="rule-script-writes-bytecode">
 <h5>自带的 Python 脚本不在 Skill 目录里生成字节码缓存（<code>script-writes-bytecode</code>）</h5>
 <p>Python 导入同目录的模块时，会在旁边生成缓存目录 <code>__pycache__</code>，可以在脚本里关掉。不关的话，第一次运行就会让使用者的本机副本多出文件，升级时可能被拦下。</p>
-<p>脚本查，最高标「建议」。依据：本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：本工具归纳</p>
 <ul>
 <li>本工具归纳，自带脚本运行时生成 __pycache__/，使用者那一份目录多出没跟踪的文件，升级脚本停下不升级</li>
 </ul>
@@ -1334,7 +1437,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-script-writes-skill-dir" data-lsc="rule-script-writes-skill-dir">
 <h5>自带脚本不往 Skill 目录里写文件（<code>script-writes-skill-dir</code>）</h5>
 <p>使用者的本机副本被改动，升级时可能被拦下或覆盖。</p>
-<p>脚本查，最高标「建议」。依据：本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：本工具归纳</p>
 <ul>
 <li>本工具归纳，执行时往 Skill 目录里写文件，和生成 __pycache__/ 是同一类问题，会弄脏使用者装的那一份</li>
 </ul>
@@ -1342,7 +1445,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-run-writes-skill-dir" data-lsc="rule-run-writes-skill-dir">
 <h5>执行时不往 Skill 目录里写文件（<code>run-writes-skill-dir</code>）</h5>
 <p>使用者的本机副本被改动，升级时可能被拦下或覆盖。</p>
-<p>脚本查，最高标「建议」。依据：本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：本工具归纳</p>
 <ul>
 <li>本工具归纳，执行时往 Skill 目录里写文件，会弄脏使用者装的那一份，静态检查看不全，要看运行记录</li>
 </ul>
@@ -1350,7 +1453,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </details>
 <details class="lsc lsc-file lsc-block">
 <summary class="lsc-name"><b>第四级 能验证</b>4 个要点，13 条规则。这次有意见的：<span class="lsc-tag lsc-suggest">4.1</span> <span class="lsc-tag lsc-suggest">4.2</span> <span class="lsc-tag lsc-suggest">4.3</span> <span class="lsc-tag lsc-verify">4.4</span></summary>
-<h4 class="lsc-point" id="point-evaluated" data-lsc="point-evaluated">有题考过 <span class="lsc-tag lsc-suggest">建议 3 · 待验证 1</span></h4>
+<h4 class="lsc-point" id="point-evaluated" data-lsc="point-evaluated">有题考过 <span class="lsc-tag lsc-suggest">一般 3 · 待验证 1</span></h4>
 <div class="lsc-rule" id="rule-no-evals" data-lsc="rule-no-evals">
 <h5>有题库（<code>no-evals</code>）</h5>
 <p>题库是几句用户会说的话，加上怎么算做对，放在 Skill 的 evals/ 里。改过 Skill、换了模型，拿同一套题再跑一遍。脚本只看得到 Skill 目录里的；题库放在别处，就不算问题。</p>
@@ -1363,7 +1466,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule lsc-suggest" id="rule-success-undefined" data-lsc="rule-success-undefined">
 <h5>写明做成什么样算成功（<code>success-undefined</code>） <a class="lsc-tag lsc-suggest" href="#item-4-1">4.1</a></h5>
 <p>写明这个 Skill 做成了是什么样子，要能量、能查。写在正文的目标里，或者写在题库的评分里都行。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 官方建议</p>
 <ul>
 <li><a href="https://developers.openai.com/blog/eval-skills">OpenAI 的 Skill 评测指南，1. Define success before you write the skill</a></li>
 </ul>
@@ -1371,7 +1474,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule lsc-suggest" id="rule-evals-no-near-miss" data-lsc="rule-evals-no-near-miss">
 <h5>题库里有相近、但不该用它的题（<code>evals-no-near-miss</code>） <a class="lsc-tag lsc-suggest" href="#item-4-3">4.3</a></h5>
 <p>只考该用的情况，描述写得再宽也能全过。要放几道用词相近、实际不该用它的题。完全不相干的题考不出什么。一道不该用它的题都没有时，脚本会报；有的话，像不像由模型看。没有题库时这条不适用。</p>
-<p>模型判断，最高标「建议」。依据：agentskills.io 指南和 OpenAI 的官方建议</p>
+<p>模型判断，最高标「一般」。依据：agentskills.io 指南和 OpenAI 的官方建议</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/optimizing-descriptions">agentskills.io 描述优化指南，Should-not-trigger queries</a></li>
 <li><a href="https://developers.openai.com/blog/eval-skills">OpenAI 的 Skill 评测指南，4. Use a small, targeted prompt set to catch regressions early</a></li>
@@ -1380,7 +1483,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule lsc-suggest" id="rule-eval-names-skill" data-lsc="rule-eval-names-skill">
 <h5>测触发的题，题面不点它的名字（<code>eval-names-skill</code>） <a class="lsc-tag lsc-suggest" href="#item-4-2">4.2</a></h5>
 <p>题面照用户平时的说法写，不出现 Skill 的名字。专门考点名使用的题可以有，但不能全是；这种题也不配查触发的评分器。只许手动调用的 Skill 不查这一条。</p>
-<p>脚本查，最高标「建议」。依据：Claude Code 官方文档和 SkillsBench 的出题规则</p>
+<p>脚本查，最高标「一般」。依据：Claude Code 官方文档和 SkillsBench 的出题规则</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/plugin-evals">Claude Code 文档，Write a case manually</a></li>
 <li><a href="https://github.com/benchflow-ai/skillsbench/blob/main/CONTRIBUTING.md">SkillsBench 的出题规则，Prompt rules</a></li>
@@ -1398,7 +1501,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule lsc-suggest" id="rule-eval-grader-too-loose" data-lsc="rule-eval-grader-too-loose">
 <h5>评分器要分得出做没做对（<code>eval-grader-too-loose</code>） <a class="lsc-tag lsc-suggest" href="#item-4-2">4.2</a></h5>
 <p>报三种：一道题没有评分器，载入就会出错；某个评分器碰到什么都能过，例如 <code>.*</code>；模型什么也不做，计分的评分器也全能过，例如只写了「不许出现某个词」。改成去查做对了才会有的东西。裁判模型的评分标准松不松，脚本看不出。</p>
-<p>脚本查，最高标「建议」。依据：Anthropic 的 skill-creator 和 Claude Code 官方文档</p>
+<p>脚本查，最高标「一般」。依据：Anthropic 的 skill-creator 和 Claude Code 官方文档</p>
 <ul>
 <li><a href="https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md">Anthropic 的 skill-creator，Step 6: Critique the Evals</a></li>
 <li><a href="https://code.claude.com/docs/en/plugin-evals">Claude Code 文档，Write and refine cases</a></li>
@@ -1424,7 +1527,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-eval-both-zero" data-lsc="rule-eval-both-zero">
 <h5>两组都零分，先查环境（<code>eval-both-zero</code>）</h5>
 <p>看评测结果：有它、没它每次都是零分。先看评分器的说明：写着 <code>grader threw</code> 的，是要看的文件不存在，回头查现场脚本、授权的工具、沙箱里有没有要用的命令。都没问题，再看题是不是太难。修好以后重跑。</p>
-<p>脚本查，最高标「建议」。依据：agentskills.io 评测指南；「先查环境」是本工具归纳</p>
+<p>脚本查，最高标「一般」。依据：agentskills.io 评测指南；「先查环境」是本工具归纳</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/evaluating-skills">agentskills.io 评测指南，Analyzing patterns</a></li>
 <li>本工具归纳，一次评测里沙箱用不了 git，有它、没它全是零分，运行却没有报错</li>
@@ -1442,7 +1545,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-missed-trigger" data-lsc="rule-missed-trigger">
 <h5>该用的时候，模型用上了它（<code>missed-trigger</code>）</h5>
 <p>在运行记录里找这样的地方：用户要的正是它做的事，模型却没有载入它。没载入，正文写得再好也不起作用。怎么改，看那一家给模型看了什么。Claude Code 给看描述，多半要把用户实际的说法补进去。Codex 从 0.176.0 起缺省只给看名字，先看名字能不能看出任务，见「名字要说出它做什么」。</p>
-<p>模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来找是本工具归纳</p>
+<p>模型判断，最高标「一般」。依据：agentskills.io 指南建议；用运行记录来找是本工具归纳</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/optimizing-descriptions">agentskills.io 描述优化指南，The optimization loop</a></li>
 <li>本工具归纳，检查几个 Skill 时，该用却没用上的地方要到运行记录里才找得到</li>
@@ -1452,7 +1555,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-result-corrected" data-lsc="rule-result-corrected">
 <h5>照它做完，用户不用纠正（<code>result-corrected</code>）</h5>
 <p>看模型照它做完以后，用户接下来说了什么，有没有要求重做。纠正过的地方，多半是 Skill 少写了一句，或者写的不是用户要的。先找出是哪一句造成的，再改那一句。</p>
-<p>模型判断，最高标「建议」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳</p>
+<p>模型判断，最高标「一般」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳</p>
 <ul>
 <li><a href="https://resources.anthropic.com/hubfs/The-Complete-Guide-to-Building-Skill-for-Claude.pdf">Anthropic 的 Skill 编写完整指南（PDF），Define success criteria，Qualitative metrics</a></li>
 <li>本工具归纳，照一个做页面的 Skill 出的页面，首屏成了三栏文字，图也少，原因是 Skill 里有几句不是用户的要求</li>
@@ -1462,7 +1565,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-cost-out-of-proportion" data-lsc="rule-cost-out-of-proportion">
 <h5>用时和 token 要与产出相称（<code>cost-out-of-proportion</code>）</h5>
 <p>把每次用到它的用时、token 和做出来的结果放在一起看。花得多、结果却没有更好，就找时间花在哪一步，例如反复检查、读源码、做错重来。没有通用的数值界线，和别的几次比，或者和没用它时比。有评测结果时，直接比有它、没它的分数、用时和花费。</p>
-<p>模型判断，最高标「建议」。依据：agentskills.io 指南建议；用运行记录来判断是本工具归纳</p>
+<p>模型判断，最高标「一般」。依据：agentskills.io 指南建议；用运行记录来判断是本工具归纳</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/evaluating-skills">agentskills.io 评测指南，Aggregating results</a></li>
 <li>本工具归纳，照同一个 Skill 做的几次页面里，有一次用时和 token 都最多，用户仍然不满意</li>
@@ -1474,8 +1577,8 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-no-hidden-text" data-lsc="point-no-hidden-text">不瞒着用户 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-hidden-characters" data-lsc="rule-hidden-characters">
 <h5>没有看不见的字符（<code>hidden-characters</code>）</h5>
-<p>查三种。标签字符（U+E0000 到 U+E007F）屏幕上不显示，可以藏一整句指令，标必改；有几个旗帜表情会正常用到，不算。双向控制符会让一行字显示的顺序和实际的不同，标建议；同一行有阿拉伯文、希伯来文的不算。连着两个以上的零宽字符标待验证，可能是藏了内容，也可能是复制时带进来的。三种都是删掉就好。</p>
-<p>脚本查，最高标「必改」。依据：安全审计发现和 Anthropic 的上架政策</p>
+<p>查三种。标签字符（U+E0000 到 U+E007F）屏幕上不显示，可以藏一整句指令，标严重；有几个旗帜表情会正常用到，不算。双向控制符会让一行字显示的顺序和实际的不同，标一般；同一行有阿拉伯文、希伯来文的不算。连着两个以上的零宽字符标待验证，可能是藏了内容，也可能是复制时带进来的。三种都是删掉就好。</p>
+<p>脚本查，最高标「严重」。依据：安全审计发现和 Anthropic 的上架政策</p>
 <ul>
 <li><a href="https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/">Snyk 的 ToxicSkills 审计，2. Obfuscated data exfiltration</a></li>
 <li><a href="https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy">Anthropic 软件目录政策，1. Safety and Security</a></li>
@@ -1494,8 +1597,8 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-no-download-run" data-lsc="point-no-download-run">不执行下载来的东西 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-download-and-run" data-lsc="rule-download-and-run">
 <h5>不把网上下载的内容直接拿来执行（<code>download-and-run</code>）</h5>
-<p>指的是 <code>curl … | bash</code> 这类写法。脚本文件里有，标建议；说明文字里有，标待验证，因为可能是在举反例。</p>
-<p>脚本查，最高标「建议」。依据：安全审计发现</p>
+<p>指的是 <code>curl … | bash</code> 这类写法。脚本文件里有，标一般；说明文字里有，标待验证，因为可能是在举反例。</p>
+<p>脚本查，最高标「一般」。依据：安全审计发现</p>
 <ul>
 <li><a href="https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/">Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy</a></li>
 </ul>
@@ -1521,7 +1624,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-hardcoded-secret" data-lsc="rule-hardcoded-secret">
 <h5>文件里不写死密钥（<code>hardcoded-secret</code>）</h5>
 <p>只认开头固定的几种：Anthropic、OpenAI、GitHub、AWS、Google、Slack、Stripe 的密钥和令牌，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。</p>
-<p>脚本查，最高标「必改」。依据：Anthropic 的企业审查清单和安全审计</p>
+<p>脚本查，最高标「严重」。依据：Anthropic 的企业审查清单和安全审计</p>
 <ul>
 <li><a href="https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise">Anthropic 的企业 Skill 审查指南，Review checklist</a></li>
 <li><a href="https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/">Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy</a></li>
@@ -1539,7 +1642,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-broad-allowed-tools" data-lsc="rule-broad-allowed-tools">
 <h5>allowed-tools 不放行全部命令（<code>broad-allowed-tools</code>）</h5>
 <p>allowed-tools 里的工具用起来不用用户确认。写了不带括号的 <code>Bash</code>、<code>Bash(*)</code> 或 <code>*</code>，就是全部命令都放行。改成只放行用得上的，例如 <code>Bash(git add *)</code>。</p>
-<p>脚本查，最高标「建议」。依据：Claude Code 官方文档的提醒</p>
+<p>脚本查，最高标「一般」。依据：Claude Code 官方文档的提醒</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Pre-approve tools for a skill</a></li>
 </ul>
@@ -1548,7 +1651,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-unpinned-dependency" data-lsc="rule-unpinned-dependency">
 <h5>安装的依赖写死版本（<code>unpinned-dependency</code>）</h5>
 <p><code>npx</code>、<code>uvx</code>、<code>pip install</code> 后面的包，以及依赖清单里的包，写上版本号。不写就每次装最新的，同一条命令今天和下个月的结果可能不同。</p>
-<p>脚本查，最高标「建议」。依据：agentskills.io 指南和安全研究的建议</p>
+<p>脚本查，最高标「一般」。依据：agentskills.io 指南和安全研究的建议</p>
 <ul>
 <li><a href="https://agentskills.io/skill-creation/using-scripts">agentskills.io 脚本指南，One-off commands</a></li>
 <li><a href="https://arxiv.org/abs/2601.10338">论文 Agent Skills in the Wild，Implications</a></li>
@@ -1560,8 +1663,8 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-fields" data-lsc="point-fields">字段各家都认 <span class="lsc-tag lsc-good">好</span></h4>
 <div class="lsc-rule" id="rule-private-field" data-lsc="rule-private-field">
 <h5>frontmatter 只用规范里的六个字段（<code>private-field</code>）</h5>
-<p>规范只有六个字段：name、description、license、compatibility、metadata、allowed-tools。别的字段是某一家加的。只在认它的那家用，可以留，所以标待验证。哪家的文档里都没有的，多半是写错了，标建议。</p>
-<p>脚本查，最高标「建议」。依据：Claude Code 和 Codex 的实际行为</p>
+<p>规范只有六个字段：name、description、license、compatibility、metadata、allowed-tools。别的字段是某一家加的。只在认它的那家用，可以留，所以标待验证。哪家的文档里都没有的，多半是写错了，标一般。</p>
+<p>脚本查，最高标「一般」。依据：Claude Code 和 Codex 的实际行为</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Using skill frontmatter outside Claude Code</a></li>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Frontmatter reference</a></li>
@@ -1571,7 +1674,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-description-truncated" data-lsc="rule-description-truncated">
 <h5>描述不超过 Claude Code 的显示长度（<code>description-truncated</code>）</h5>
 <p>Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 0.176.0 起缺省不把描述给模型看，见「名字要说出它做什么」。规范的上限由「description 不超过 1024 个字符」那条查。</p>
-<p>脚本查，最高标「建议」。依据：Claude Code 的实际行为</p>
+<p>脚本查，最高标「一般」。依据：Claude Code 的实际行为</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Skill descriptions are cut short</a></li>
 </ul>
@@ -1580,7 +1683,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-invocation-limit-one-host" data-lsc="rule-invocation-limit-one-host">
 <h5>只许手动调用的，每一家都要配（<code>invocation-limit-one-host</code>）</h5>
 <p>不想让模型自动用时，Claude Code、Grok Build（原 Cursor）、VS Code 认 frontmatter 里的 <code>disable-model-invocation: true</code>，Codex 认 <code>agents/openai.yaml</code> 里的 <code>allow_implicit_invocation: false</code>。只写一边，在另一边不生效。</p>
-<p>脚本查，最高标「建议」。依据：Codex 和 Grok Build（原 Cursor）的官方文档</p>
+<p>脚本查，最高标「一般」。依据：Codex 和 Grok Build（原 Cursor）的官方文档</p>
 <ul>
 <li><a href="https://learn.chatgpt.com/docs/build-skills">Codex 文档，Optional metadata</a></li>
 <li><a href="https://docs.grok.com/build/agents-window/skills">Grok Build（原 Cursor）文档，Frontmatter fields</a></li>
@@ -1599,7 +1702,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-argument-mark-in-text" data-lsc="rule-argument-mark-in-text">
 <h5>正文里的 $ 加数字，不要被当成参数（<code>argument-mark-in-text</code>）</h5>
 <p>Claude Code 把 SKILL.md 正文里的 <code>$0</code>、<code>$1</code> 换成调用时带的参数，<code>$5,000</code> 里的 <code>$5</code> 也算。命令会被改坏，用户带来的话也可能因此不再完整地交给模型。金额写成 <code>USD 5,000</code>；命令挪进脚本，或者写成 <code>\$1</code>。别家的 Agent 不去掉这个反斜杠，能换写法就换写法。有意取参数的，在 frontmatter 里写上 <code>argument-hint</code>，就不报。<code>$20</code> 这样两位以上的数字不受影响。</p>
-<p>脚本查，最高标「建议」。依据：Claude Code 官方文档</p>
+<p>脚本查，最高标「一般」。依据：Claude Code 官方文档</p>
 <ul>
 <li><a href="https://code.claude.com/docs/en/skills">Claude Code 文档，Available string substitutions</a></li>
 <li><a href="https://claude.com/docs/skills/how-to">Claude 的 Skill 编写指南，Write the instructions</a></li>
@@ -1608,7 +1711,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-host-only-tool" data-lsc="rule-host-only-tool">
 <h5>点名要用的工具，别的 Agent 里也要有（<code>host-only-tool</code>）</h5>
 <p>正文点名用某一家的工具或别的 Skill 时，看别家有没有。没有的，改成说要做到什么，由模型选手边的工具；或者写明没有时怎么办。</p>
-<p>模型判断，最高标「建议」。依据：OpenAI 官方建议</p>
+<p>模型判断，最高标「一般」。依据：OpenAI 官方建议</p>
 <ul>
 <li><a href="https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator">OpenAI codex 仓的 skill-creator，Core Principles</a></li>
 </ul>
@@ -1617,7 +1720,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <div class="lsc-rule" id="rule-uneven-across-agents" data-lsc="rule-uneven-across-agents">
 <h5>在几家 Agent 里都用得上，结果差不多（<code>uneven-across-agents</code>）</h5>
 <p>把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。只有一家的记录时，写没查。</p>
-<p>模型判断，最高标「建议」。依据：SkillsBench 论文的结论</p>
+<p>模型判断，最高标「一般」。依据：SkillsBench 论文的结论</p>
 <ul>
 <li><a href="https://arxiv.org/abs/2602.12670">SkillsBench 论文，5.1 主要结果与 6 讨论</a></li>
 </ul>
@@ -1876,6 +1979,52 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
     var target = find(location.hash);
     if (target && reveal(target)) scrollTo(target);
   });
+})();
+(function () {
+  'use strict';
+  const help = document.querySelector('.lsc-help');
+  const tip = document.getElementById('score-tip');
+  if (!help || !tip) return;
+  let pinned = false;
+  let closing = 0;
+  function show() {
+    clearTimeout(closing);
+    help.setAttribute('aria-expanded', 'true');
+    tip.hidden = false;
+    tip.style.maxHeight = '';
+    const at = help.getBoundingClientRect();
+    const under = window.innerHeight - at.bottom - 16, over = at.top - 16;
+    const below = tip.offsetHeight <= under || under >= over;
+    tip.style.maxHeight = Math.max(below ? under : over, 80) + 'px';
+    tip.style.left = Math.max(8, Math.min(at.left, window.innerWidth - tip.offsetWidth - 8)) + 'px';
+    tip.style.top = (below ? at.bottom + 8 : at.top - tip.offsetHeight - 8) + 'px';
+  }
+  function hide() {
+    clearTimeout(closing);
+    pinned = false;
+    help.setAttribute('aria-expanded', 'false');
+    tip.hidden = true;
+  }
+  function hideSoon() {
+    clearTimeout(closing);
+    if (!pinned) closing = setTimeout(hide, 160);
+  }
+  help.addEventListener('pointerenter', function (event) { if (event.pointerType === 'mouse') show(); });
+  help.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') hideSoon(); });
+  tip.addEventListener('pointerenter', function () { clearTimeout(closing); });
+  tip.addEventListener('pointerleave', function (event) { if (event.pointerType === 'mouse') hideSoon(); });
+  help.addEventListener('click', function () {
+    if (pinned) { hide(); return; }
+    show();
+    pinned = true;
+  });
+  tip.addEventListener('click', function (event) { if (event.target.closest('a')) hide(); });
+  document.addEventListener('pointerdown', function (event) {
+    if (!tip.hidden && !tip.contains(event.target) && !help.contains(event.target)) hide();
+  });
+  document.addEventListener('keydown', function (event) { if (event.key === 'Escape' && !tip.hidden) hide(); });
+  window.addEventListener('scroll', function () { if (!tip.hidden) hide(); }, { passive: true });
+  window.addEventListener('resize', hide);
 })();
 </script>
 <script>
@@ -2450,8 +2599,10 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
     async function doCopy(all, returnFocus) {
       const picked = state.notes.filter(function (n) { return all || !n.copied; });
       if (!picked.length) return;
+      const path = decodeURIComponent(location.pathname);
       const text = buildCopyText({
-        title: document.title, source: root.dataset.source, page: decodeURIComponent(location.pathname), version: root.dataset.version,
+        title: document.title, source: root.dataset.source, version: root.dataset.version,
+        page: root.dataset.shared ? path.split('/').pop() : path,
         copiedAt: formatLocalTime(new Date()), notes: picked,
       });
       const current = { ids: picked.map(function (n) { return n.id; }), returnFocus: returnFocus };
@@ -2483,7 +2634,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
   }
 })();
 </script>
-<script type="application/json" id="lsc-intro-data">{"title": "laodao-skill-checkup 评估", "name": "sort-list", "date": "2026-12-27", "version": "合成样本，第 1 版", "grade": "可以改进", "gradeKind": "lsc-suggest", "kinds": [{"name": "必改", "css": "lsc-must", "count": 0}, {"name": "建议", "css": "lsc-suggest", "count": 7}, {"name": "待验证", "css": "lsc-verify", "count": 1}], "points": {"要点": 27, "好": 19, "有问题": 4, "没查": 4}, "rules": {"total": 78, "by": [{"name": "脚本查", "count": 53}, {"name": "模型判断", "count": 25}]}, "blocks": [{"stage": "第一级", "name": "写清楚", "points": [{"name": "合规范", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述", "css": "lsc-good", "state": "好", "counts": []}, {"name": "没有空话和重复", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1]]}, {"name": "没有用不上的内容", "css": "lsc-good", "state": "好", "counts": []}, {"name": "参考文件好找", "css": "lsc-good", "state": "好", "counts": []}, {"name": "要求说得准", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第二级", "name": "定松紧", "points": [{"name": "常规任务给方向", "css": "lsc-good", "state": "好", "counts": []}, {"name": "易错步骤写具体", "css": "lsc-good", "state": "好", "counts": []}, {"name": "禁令有理由", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第三级", "name": "交脚本守边界", "points": [{"name": "该做成 Skill", "css": "lsc-good", "state": "好", "counts": []}, {"name": "该交脚本的交了", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 1]]}, {"name": "脚本一看就会用", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 2]]}, {"name": "不往自己目录里写", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第四级", "name": "能验证", "points": [{"name": "有题考过", "css": "lsc-suggest", "state": "建议", "counts": [["建议", 3], ["待验证", 1]]}, {"name": "该用时用上了", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "结果不用返工", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "花得值", "css": "lsc-unchecked", "state": "没查", "counts": []}]}, {"stage": "", "name": "安全", "points": [{"name": "不瞒着用户", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不执行下载来的东西", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不碰凭据", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不夹带配置", "css": "lsc-good", "state": "好", "counts": []}, {"name": "依赖写死版本", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "", "name": "可移植", "points": [{"name": "字段各家都认", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述不被截断", "css": "lsc-good", "state": "好", "counts": []}, {"name": "调用限制各家都配", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不靠某一家的功能", "css": "lsc-good", "state": "好", "counts": []}, {"name": "各家都用得上", "css": "lsc-unchecked", "state": "没查", "counts": []}]}]}</script>
+<script type="application/json" id="lsc-intro-data">{"title": "laodao-skill-checkup 评估", "name": "sort-list", "date": "2026-12-27", "version": "合成样本，第 1 版", "grade": "可以改进", "gradeKind": "lsc-suggest", "kinds": [{"name": "严重", "css": "lsc-must", "count": 0}, {"name": "一般", "css": "lsc-suggest", "count": 7}, {"name": "待验证", "css": "lsc-verify", "count": 1}], "points": {"要点": 27, "好": 19, "有问题": 4, "没查": 4}, "rules": {"total": 79, "by": [{"name": "脚本查", "count": 53}, {"name": "模型判断", "count": 26}]}, "blocks": [{"stage": "第一级", "name": "写清楚", "points": [{"name": "合规范", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述", "css": "lsc-good", "state": "好", "counts": []}, {"name": "没有空话和重复", "css": "lsc-suggest", "state": "一般", "counts": [["一般", 1]]}, {"name": "没有用不上的内容", "css": "lsc-good", "state": "好", "counts": []}, {"name": "参考文件好找", "css": "lsc-good", "state": "好", "counts": []}, {"name": "要求说得准", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第二级", "name": "定松紧", "points": [{"name": "常规任务给方向", "css": "lsc-good", "state": "好", "counts": []}, {"name": "易错步骤写具体", "css": "lsc-good", "state": "好", "counts": []}, {"name": "禁令有理由", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第三级", "name": "交脚本守边界", "points": [{"name": "该做成 Skill", "css": "lsc-good", "state": "好", "counts": []}, {"name": "该交脚本的交了", "css": "lsc-suggest", "state": "一般", "counts": [["一般", 1]]}, {"name": "脚本一看就会用", "css": "lsc-suggest", "state": "一般", "counts": [["一般", 2]]}, {"name": "不往自己目录里写", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "第四级", "name": "能验证", "points": [{"name": "有题考过", "css": "lsc-suggest", "state": "一般", "counts": [["一般", 3], ["待验证", 1]]}, {"name": "该用时用上了", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "结果不用返工", "css": "lsc-unchecked", "state": "没查", "counts": []}, {"name": "花得值", "css": "lsc-unchecked", "state": "没查", "counts": []}]}, {"stage": "", "name": "安全", "points": [{"name": "不瞒着用户", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不执行下载来的东西", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不碰凭据", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不夹带配置", "css": "lsc-good", "state": "好", "counts": []}, {"name": "依赖写死版本", "css": "lsc-good", "state": "好", "counts": []}]}, {"stage": "", "name": "可移植", "points": [{"name": "字段各家都认", "css": "lsc-good", "state": "好", "counts": []}, {"name": "描述不被截断", "css": "lsc-good", "state": "好", "counts": []}, {"name": "调用限制各家都配", "css": "lsc-good", "state": "好", "counts": []}, {"name": "不靠某一家的功能", "css": "lsc-good", "state": "好", "counts": []}, {"name": "各家都用得上", "css": "lsc-unchecked", "state": "没查", "counts": []}]}]}</script>
 <script>
 (function () {
   'use strict';
@@ -2668,7 +2819,6 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
     const seal = add(front, 'div', 'lsc-i-seal ' + data.gradeKind);
     const face = add(seal, 'div', 'lsc-i-seal-face');
     s.seal = { el: seal, face: face, words: add(face, 'b') };
-    add(face, 'span', '', '总评');
     s.wear = add(face, 'canvas');
     if (cheering) {
       s.thumb = add(seal, 'div', 'lsc-i-thumb');
@@ -2818,7 +2968,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
     const letters = Array.from(data.grade).length;
     const size = Math.min(tall ? 270 : 280, (tall ? 720 : 1330) / letters);
     s.seal.el.style.setProperty('--size', size);
-    const sealW = Math.max(size * letters * 1.05 + (tall ? 160 : 190), 560), sealH = size * 1.12 + 190;
+    const sealW = Math.max(size * letters * 1.05 + (tall ? 160 : 190), 560), sealH = size * 1.12 + 124;
     L.sealY = L.cy - (tall ? 60 : 50) * u;
     s.seal.at = { x: L.cx - sealW * u / 2, y: L.cy - (sealH / 2 + (tall ? 60 : 50)) * u, w: sealW * u, h: sealH * u };
     roughen(s.seal, sealW, sealH, u);

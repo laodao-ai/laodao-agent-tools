@@ -3,6 +3,7 @@ import checkup_catalog as catalogs
 import checkup_cite as cite
 import checkup_page as page_tools
 import checkup_rich as rich
+import checkup_score as scoring
 import checkup_source as source
 
 KIND_NAMES = tuple(source.KINDS)
@@ -26,13 +27,23 @@ def point_numbers(report):
 
 
 def numbers_line(report):
-    """「推荐修改｜必改 1 · 建议 8 · 待验证 1｜27 个要点：好 17，有问题 6，没查 4」，和页面首屏那排卡片是同一批数。"""
-    kinds = " · ".join("%s %d" % (name, len(report.items_of_kind(kind))) for name, kind in source.KINDS.items())
-    return "**%s**｜%s｜%d 个要点：好 %d，有问题 %d，没查 %d" % ((report.head["档次"], kinds) + tuple(point_numbers(report).values()))
+    """「建议修改 · 50 分｜严重 1（实际出现过 0）· 一般 8（实际出现过 2）· 待验证 1｜27 个要点：好 17，有问题 6，没查 4」，和页面首屏那排卡片是同一批数。"""
+    words = []
+    for name, kind in source.KINDS.items():
+        happened = report.happened_of_kind(kind)
+        words.append("%s %d" % (name, len(report.items_of_kind(kind))) + ("" if happened is None else "（%s %d）" % (source.HAPPENED, happened)))
+    kinds = " · ".join(words).replace("） ·", "）·")
+    return "**%s · %d 分**｜%s｜%d 个要点：好 %d，有问题 %d，没查 %d" % (
+        (report.head["档次"], scoring.score(report).value, kinds) + tuple(point_numbers(report).values()))
 
 
 def stamp_text(run, at):
     return "第 %d 次出，%s" % (run, at)
+
+
+def happened_text(item):
+    """这条意见的证据是哪来的。"""
+    return source.HAPPENED if item.happened else source.FROM_READING
 
 
 def cell(text):
@@ -66,13 +77,21 @@ def overview(report):
     return lines + [""]
 
 
+def rule_counts(report):
+    """每一块有几条规则，三种状态各几条，下面写这次的参考分怎么算出来的。"""
+    names = ("块", "规则") + scoring.STATES
+    lines = ["| %s |" % " | ".join(names), "|%s" % ("---|" * len(names))]
+    lines += ["| **%s** | %s |" % (title, " | ".join(map(str, numbers))) for title, numbers in scoring.rows(report)]
+    return lines + ["", scoring.this_time_text(scoring.score(report)), "", scoring.CAUTION, "", scoring.ABOUT_LEVELS, ""]
+
+
 def item_lines(report, item):
-    lines = ["#### %s %s：%s" % (item.number, item.kind.name, item.title), ""]
+    lines = ["#### %s %s（%s）：%s" % (item.number, item.kind.name, happened_text(item), item.title), ""]
     for fragment in cite.fragments(item.cites, report.files):
         lines += cite.fragment_markdown(fragment, report.files.lines(fragment.path))
     for name in ("这段在管什么", "有什么后果", "证据"):
         lines.append(field(name, item.fields[name]))
-    return lines + [field("依据", rule_names(report, item)), field("建议", item.fields["建议"]), ""]
+    return lines + [field("要点", item.points[0]), field("依据", rule_names(report, item)), field("建议", item.fields["建议"]), ""]
 
 
 def clean_points(report, block):
@@ -111,10 +130,15 @@ def block_lines(report, block, number):
         if not items and not also:
             continue
         lines += ["### %s（%s）" % (point["name"], report.state_text(point["name"])), "", "查什么：%s" % point["checks"], ""]
-        for item in items:
-            lines += item_lines(report, item)
+        if items:
+            lines += ["意见：%s。" % "、".join(item.number for item in items), ""]
         if also:
             lines += ["也和这个要点有关：%s。" % "、".join("%s %s" % (item.number, item.title) for item in also), ""]
+    here = report.items_of_block(block)
+    if here:
+        lines += ["### 意见", ""]
+    for item in here:
+        lines += item_lines(report, item)
     clean = clean_points(report, block)
     if clean:
         lines += [clean_sentence(report, block, "、".join(point["name"] for point in clean)), ""]
@@ -129,16 +153,15 @@ def block_lines(report, block, number):
 
 
 def runs_table(runs):
-    names = [name for name in source.RUN_FIELDS if name != "是这一版"]
+    names = [name for name in source.RUN_FIELDS if name != source.IS_THIS_VERSION]
     lines = ["| 哪一次 | %s |" % " | ".join(names), "|%s" % ("---|" * (len(names) + 1))]
     return lines + ["| %s |" % " | ".join(cell(text) for text in [run.title] + [run.fields[name] for name in names]) for run in runs] + [""]
 
 
 def usage_groups(report):
-    """[(这张表前面的话, [Run])]。用的不是这一版的另列。"""
-    current = [run for run in report.runs if run.fields["是这一版"] == "是"]
-    others = [run for run in report.runs if run.fields["是这一版"] == "否"]
-    return [group for group in (("", current), ("下面这几次用的不是这一版，只能参考。", others)) if group[1]]
+    """[(这张表前面的话, [Run])]。用的不是这一版的、看不出的，各另列一张。"""
+    groups = (("", source.YES), ("下面这几次用的不是这一版，只能参考。", source.NO), ("下面这几次看不出用的是不是这一版，只能参考。", source.NOT_KNOWN))
+    return [(words, report.runs_by_version(answer)) for words, answer in groups if report.runs_by_version(answer)]
 
 
 def looked_at(report):
@@ -174,8 +197,8 @@ def too_long(lines):
 
 
 def rules_lines(report):
-    """全部规则，一条一行。"""
-    lines = ["## 规则", "", "检查用到的全部规则。这次有意见的标着编号。", ""]
+    """按块的规则数，和全部规则，一条一行。"""
+    lines = ["## 规则", ""] + rule_counts(report) + ["检查用到的全部规则。这次有意见的标着编号。", ""]
     for block in report.catalog.blocks:
         lines += ["### %s" % catalogs.block_title(block), ""]
         for point in block["points"]:

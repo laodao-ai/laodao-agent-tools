@@ -7,6 +7,7 @@ import checkup_cite as cite
 import checkup_intro as intro
 import checkup_page as page_tools
 import checkup_rich as rich
+import checkup_score as scoring
 import checkup_source as source
 import checkup_to_markdown as to_markdown
 
@@ -48,42 +49,82 @@ class Builder:
     # ── 首屏 ──
 
     def hero(self):
-        """标题、被查的是什么、总评、一排数、概览图。1440×900 的窗口里要一屏看全。"""
+        """名字、它做什么、总评、几张数字卡、版本和目录，下面是概览图。1440×900 的窗口里要一屏看全。"""
         report, head = self.report, self.report.head
         lines = ['<header class="hero" id="top" data-where="开头和概览图">',
-                 "<h1>%s 评估报告</h1>" % html.escape(report.name),
-                 self.fact("被查的是 `%s`：%s。" % (report.name, head["做什么"].rstrip("。"))),
-                 # 目录放最后：一行放不下时截掉的是它。
-                 self.fact("%s｜%s｜%s" % (head["版本"].rstrip("。"), self.stamp, head["目录"]), "data-no-annotate"),
+                 '<div class="lsc-top">',
+                 '<div class="lsc-title"><h1>%s <small>评估报告</small></h1><p>%s。</p></div>' % (
+                     html.escape(report.name), self.inline(head["做什么"].rstrip("。"))),
                  '<div class="lead">%s</div>' % self.rich(head["总评"], tight=True)]
-        lines += self.board()
+        lines += self.board() + self.meta() + ["</div>"]
         blocks = report.catalog.blocks
         for group in ([block for block in blocks if block["stage"]], [block for block in blocks if not block["stage"]]):
             lines.append('<div class="lsc-map">')
             for block in group:
                 lines += self.row(block)
             lines.append("</div>")
-        return lines + [self.fact("%s。%s 评估。" % (head["规模"].rstrip("。"), head["评估日期"].rstrip("。"))), "</header>"]
+        lines.append(self.fact("%s。%s 评估。" % (head["规模"].rstrip("。"), head["评估日期"].rstrip("。"))))
+        return lines + self.score_tip() + ["</header>"]
 
-    def fact(self, text, attribute=""):
+    def meta(self):
+        """版本、第几次出、目录，一项一行。宽屏时排在名字右边，窄屏时在数字卡下面。"""
+        folder = self.report.head["目录"]
+        # 给别人看的报告里，这一项的内容写成「目录 `名字`」，前面已经有名称了，不写两遍。
+        rows = [("版本", self.report.head["版本"].rstrip("。")), ("报告", self.stamp), ("目录", folder[3:] if folder.startswith("目录 ") else folder)]
+        return ['<dl class="lsc-meta" data-no-annotate>'] + [
+            '<div><dt>%s</dt><dd title="%s">%s</dd></div>' % (name, self.plain(text), self.inline(text)) for name, text in rows] + ["</dl>"]
+
+    def plain(self, text):
+        """悬停时看的全文，放在 title 里。"""
+        return html.escape(" ".join(rich.replace_refs(text, self.report.number_of).replace("`", "").split()))
+
+    def fact(self, text):
         """一行小字，放不下就截断，悬停看全文。"""
-        plain = rich.replace_refs(text, self.report.number_of).replace("`", "")
-        return '<div class="lsc-fact" title="%s" %s>%s</div>' % (html.escape(" ".join(plain.split())), attribute, self.inline(text))
+        return '<div class="lsc-fact" title="%s">%s</div>' % (self.plain(text), self.inline(text))
 
     def board(self):
-        """一排数。都是从意见和要点数出来的，不让人在上面写意见。"""
+        """总评一张大的，旁边是各级意见和要点的数。都是数出来的，不让人在上面写意见。
+
+        开场动画的章和格子落到这几张卡上，按 lsc-stat 的先后认：总评、三个级别、要点。
+        """
         report = self.report
-        grade = report.head["档次"]
+        grade, value = report.head["档次"], scoring.score(report).value
+        # 卡片上不写它是什么，读屏软件靠 aria-label 读出来。
         lines = ['<div class="lsc-board" data-no-annotate>',
-                 '<div class="lsc-stat lsc-stat-grade %s"><b>%s</b><span>总评</span></div>' % (source.GRADE_KINDS[grade].css, grade)]
+                 '<div class="lsc-stat lsc-stat-grade %s" role="group" aria-label="总评：%s，参考分 %d"><b>%s</b>%s'
+                 '<i class="lsc-scale" style="--at: %d%%"></i></div>' % (
+                     source.GRADE_KINDS[grade].css, grade, value, grade, self.score(value), value)]
         for name, kind in source.KINDS.items():
             items = report.items_of_kind(kind)
-            inside = "<b>%d</b><span>%s</span>" % (len(items), name)
+            inside = '<b>%d</b><span class="lsc-tag %s">%s</span>' % (len(items), kind.css, name)
+            happened = report.happened_of_kind(kind)
+            if happened is not None:
+                inside += "<small>%s %d</small>" % (source.HAPPENED, happened)
             if items:
-                lines.append('<a class="lsc-stat %s" href="#%s" title="看第一条%s">%s</a>' % (kind.css, items[0].anchor, name, inside))
+                lines.append('<a class="lsc-stat %s" href="#%s" title="看第一条%s的意见">%s</a>' % (kind.css, items[0].anchor, name, inside))
             else:
                 lines.append('<div class="lsc-stat lsc-zero">%s</div>' % inside)
         return lines + self.points_stat() + ["</div>"]
+
+    @staticmethod
+    def score(value):
+        """总评卡片里的参考分，后面跟一个问号，点开看算法。"""
+        return ('<span class="lsc-score"><b>%d</b> 分<button type="button" class="lsc-help" aria-label="参考分怎么算" aria-expanded="false" '
+                'aria-controls="score-tip">?</button></span>' % value)
+
+    def score_tip(self):
+        """问号打开的算法。这次的算式和规则数在报告最后。"""
+        rows = "".join("<dt>%s</dt><dd>%s</dd>" % row for row in scoring.rules_text(len(self.report.catalog.rules)))
+        return ['<div class="lsc-tip" id="score-tip" data-no-annotate hidden><b>参考分怎么算</b><dl>%s</dl><p>%s</p><p>%s</p>'
+                '<p><a href="#score">看这次的算式和规则数</a></p></div>' % (rows, scoring.ABOUT_LEVELS, scoring.CAUTION)]
+
+    def rule_counts(self):
+        """每一块有几条规则，三种状态各几条，下面写这次的参考分怎么算出来的。都是算出来的，不让人在上面写意见。"""
+        lines = ['<div class="lsc-tally" id="score" data-no-annotate>', "<table><thead><tr>%s</tr></thead><tbody>" % "".join(
+            "<th>%s</th>" % name for name in ("块", "规则") + scoring.STATES)]
+        lines += ["<tr><td>%s</td>%s</tr>" % (title, "".join("<td>%d</td>" % number for number in numbers))
+                  for title, numbers in scoring.rows(self.report)]
+        return lines + ["</tbody></table>", "<p>%s</p>" % scoring.this_time_text(scoring.score(self.report)), "<p>%s</p>" % scoring.CAUTION, "<p>%s</p>" % scoring.ABOUT_LEVELS, "</div>"]
 
     def points_stat(self):
         """要点那张卡：总数，好、有问题、没查各几个，下面一条按比例分段的细条。"""
@@ -121,12 +162,13 @@ class Builder:
         return lines + ["</div>", "</div>"]
 
     def counts(self, point):
-        """「必改 1 · 建议 2」，数字放大。"""
+        """「严重 1 · 一般 2」，数字放大。"""
         return " · ".join('%s <i class="lsc-count">%d</i>' % (kind.name, count) for kind, count in self.report.counts(point))
 
     # ── 六节 ──
 
     def block(self, block, number):
+        """先列有问题的要点，再列这一块的意见。意见按级别排，会跨要点，所以不夹在要点中间。"""
         report = self.report
         lines = ['<p class="lead">%s</p>' % block["about"]]
         for point in block["points"]:
@@ -136,11 +178,13 @@ class Builder:
             lines += ['<div class="lsc-part-head %s" id="part-%s" data-lsc="part-%s"><b>%s</b>%s</div>' % (
                           report.state(point["name"]).css, point["id"], point["id"], point["name"], self.counts(point["name"])),
                       '<p class="lsc-checks">查什么：%s<a href="#point-%s">看规则</a></p>' % (point["checks"], point["id"])]
+            if items:
+                lines.append('<p class="lsc-checks">意见：%s</p>' % "、".join('<a href="#%s">%s</a>' % (item.anchor, item.number) for item in items))
             if also:
                 lines.append('<p class="lsc-checks">也和这个要点有关：%s</p>' % "、".join(
                     '<a href="#%s">%s %s</a>' % (item.anchor, item.number, self.inline(item.title)) for item in also))
-            for item in items:
-                lines += self.item(item)
+        for item in report.items_of_block(block):
+            lines += self.item(item)
         lines += self.rest(block)
         return self.section("block-%d" % number, catalogs.block_title(block), lines, number)
 
@@ -178,11 +222,14 @@ class Builder:
         if item.fields.get("理由"):
             basis.append(self.rich(item.fields["理由"], tight=True))
         fields = [(name, self.rich(item.fields[name], tight=True)) for name in ("这段在管什么", "有什么后果", "证据")]
-        fields += [("依据", "；".join(basis)), ("建议", self.rich(item.fields["建议"], tight=True))]
+        point = next(point for block in report.catalog.blocks for point in block["points"] if point["name"] == item.points[0])
+        fields += [("要点", '<a href="#part-%s">%s</a>' % (point["id"], point["name"])), ("依据", "；".join(basis)), ("建议", self.rich(item.fields["建议"], tight=True))]
         where = html.escape("%s（源文件里的 %s）" % (item.number, item.name))
+        mark = '<span class="tag %s">%s</span>' % ("lsc-happened" if item.happened else "lsc-from-reading", to_markdown.happened_text(item))
         # 缺省收起，只露标题。
         return ['<details class="lsc-item" data-where="%s">' % where,
-                '<summary><h3 id="%s" data-lsc="%s"><span class="tag lsc-tag %s">%s</span> %s %s</h3></summary>' % (item.anchor, item.anchor, item.kind.css, item.kind.name, item.number, self.inline(item.title)),
+                '<summary><h3 id="%s" data-lsc="%s"><span class="tag lsc-tag %s">%s</span> %s %s %s</h3></summary>' % (
+                    item.anchor, item.anchor, item.kind.css, item.kind.name, mark, item.number, self.inline(item.title)),
                 '<div class="lsc-item-body">', cite.item_html(item.cites, report.files, self.whole_file),
                 '<ul class="lsc-fields">'] + [
                     "<li><strong>%s：</strong>%s</li>" % field for field in fields] + ["</ul>", "</div>", "</details>"]
@@ -199,7 +246,7 @@ class Builder:
 
     def usage(self):
         report = self.report
-        names = [name for name in source.RUN_FIELDS if name != "是这一版"]
+        names = [name for name in source.RUN_FIELDS if name != source.IS_THIS_VERSION]
         lines = ['<div class="lsc-text-block">%s</div>' % self.rich("%s\n\n%s" % (report.usage_intro, to_markdown.looked_at(report)))]
         for words, runs in to_markdown.usage_groups(report):
             lines += ["<p>%s</p>" % words] if words else []
@@ -225,7 +272,7 @@ class Builder:
         return self.section("skill-file", "SKILL.md 全文", [body])
 
     def rules(self):
-        lines = []
+        lines = self.rule_counts()
         for block in self.report.catalog.blocks:
             items = [item for item in self.report.items if any(
                 self.report.catalog.rules[rule]["block"] == block["name"] for rule in item.rules)]
@@ -270,13 +317,15 @@ def last_run(page):
     return int(match.group(1)) if match else None
 
 
-def build(report, run, at, source_path, with_intro=True):
+def build(report, run, at, source_path, with_intro=True, shared=False):
     """run 是第几次出，at 是出的时间。source_path 写进复制出去的意见里，改报告时知道改哪个文件。
 
-    with_intro 是页面打开时先放一段开场动画。
+    with_intro 是页面打开时先放一段开场动画。shared 是页面要给别人看，复制出去的意见里只写页面的文件名。
     """
     stamp = to_markdown.stamp_text(run, at)
+    attributes = {"data-run": str(run), "data-version": stamp, "data-source": source_path}
+    if shared:
+        attributes["data-shared"] = "yes"
     return page_tools.page_html(
-        "%s 评估报告" % report.name,
-        {"data-run": str(run), "data-version": stamp, "data-source": source_path},
+        "%s 评估报告" % report.name, attributes,
         Builder(report, stamp).main(), intro.parts(report) if with_intro else ("", ""))

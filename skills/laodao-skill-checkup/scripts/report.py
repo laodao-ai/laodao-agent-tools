@@ -5,11 +5,12 @@
   report.py <名字>.source.md --skill <被查的 Skill 目录> [--out <目录>] [--no-intro] [--share]
   report.py <名字>.source.md --skill <被查的 Skill 目录> --check
 
-源文件只写内容，写法见 assets/report-template.md。脚本负责编号、取原文、画概览图、排版、列规则。
+源文件只写内容，写法见 assets/report-template.md。脚本负责编号、取原文、画概览图、算参考分、排版、列规则。
 输出 <名字>.md 和 <名字>.html，缺省和源文件放在一起。改了源文件就重跑，替换上一次的，接着记第几次出。
 页面是单个文件，断网能打开，可以划选文字写意见、复制意见。
 页面打开时先放一段开场动画，点一下跳过，--no-intro 不放。地址后面加 ?intro=wait 会停在第一帧，按空格才开始，录屏用。
-页面里记着源文件的绝对路径，复制意见时带上。报告要给别人看就加 --share，只写文件名。
+页面里记着源文件的绝对路径，复制意见时带上。报告要给别人看就加 --share：源文件和页面只写文件名，被查的目录只写目录名。
+意见和引用的原文里的本机路径不改，列在输出最后。
 
 被查的 Skill 只读，输出不能放在它的目录里。不联网。
 
@@ -24,10 +25,13 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import check  # noqa: E402
 import checkup_catalog as catalogs  # noqa: E402
 import checkup_cite as cite  # noqa: E402
 import checkup_common as common  # noqa: E402
+import checkup_score as scoring  # noqa: E402
 import checkup_secrets as secrets  # noqa: E402
+import checkup_share as share  # noqa: E402
 import checkup_source as source  # noqa: E402
 import checkup_to_markdown as to_markdown  # noqa: E402
 import checkup_to_page as to_page  # noqa: E402
@@ -60,7 +64,7 @@ def next_run(markdown_path, page_path):
 
 def summary(report):
     kinds = ["%s %d 条" % (name, sum(item.kind.name == name for item in report.items)) for name in source.KINDS]
-    return ["意见 %d 条：%s" % (len(report.items), "，".join(kinds))] + [
+    return ["参考分 %d" % scoring.score(report).value, "意见 %d 条：%s" % (len(report.items), "，".join(kinds))] + [
         "- %s %s　%s（%s）" % (item.number, item.kind.name, item.title, item.name) for item in report.items]
 
 
@@ -75,7 +79,7 @@ def main():
     parser.add_argument("--out", metavar="目录", help="输出放哪，缺省和源文件放在一起")
     parser.add_argument("--check", action="store_true", help="只核对源文件，列出编号，不写文件")
     parser.add_argument("--no-intro", action="store_true", help="页面里不放开场动画")
-    parser.add_argument("--share", action="store_true", help="报告要给别人看：页面里只写源文件的文件名，不写绝对路径")
+    parser.add_argument("--share", action="store_true", help="报告要给别人看：不写本机的绝对路径，换不了的列出来")
     args = parser.parse_args()
 
     name = os.path.basename(args.source)
@@ -93,15 +97,16 @@ def main():
         text = read_text(args.source)
         if text is None:
             parser.error("没有这个文件：%s" % args.source)
-        report = source.read(secrets.hide(text)[0], catalogs.Catalog(), cite.Files(skill))
+        report = source.read(secrets.hide(text)[0], catalogs.Catalog(), cite.Files(skill), check.has_cases(check.SkillFiles(skill)))
+        left = share.warning(share.hide(report, skill)) if args.share else []
         if args.check:
-            common.print_text(["源文件没有问题"] + summary(report))
+            common.print_text(["源文件没有问题"] + summary(report) + left)
             return common.EXIT_OK
         shown_source = name if args.share else os.path.abspath(args.source)
         run, at = next_run(markdown_path, page_path), datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
         # 两样都拼好了再写。
         markdown = to_markdown.build(report, run, at)
-        page = to_page.build(report, run, at, shown_source, not args.no_intro)
+        page = to_page.build(report, run, at, shown_source, not args.no_intro, args.share)
         os.makedirs(out, exist_ok=True)
         write_text(markdown_path, markdown)
         write_text(page_path, page)
@@ -111,7 +116,7 @@ def main():
         parser.error(str(error))
     except (OSError, UnicodeDecodeError) as error:
         parser.error("读写不了：%s" % error)
-    common.print_text(lines + summary(report))
+    common.print_text(lines + summary(report) + left)
     return common.EXIT_OK
 
 

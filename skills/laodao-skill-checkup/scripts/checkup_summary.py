@@ -14,6 +14,10 @@ import checkup_shell as shell
 
 # 用过这么多次，才说「每次都读」「从来没读」。
 FEWEST_USES = 3
+# 在这么多次使用里失败过，才说命令跑不通。
+FEWEST_FAILED_USES = 2
+# 用过的次数不到这个数，这几条规则不会报。算参考分时，不到就算没查。
+USES_NEEDED = {"run-reference-use": FEWEST_USES, "run-command-fails": FEWEST_FAILED_USES}
 # 一次使用里跑了这么多轮，才列出来。
 MANY_ROUNDS = 3
 NOT_REFERENCES = ("evals", "tests", "test", "scripts", "assets")
@@ -244,14 +248,14 @@ def add_findings(report, summary):
             report.add_finding("run-reference-use", "从来没读", "用了 %d 次，一次也没读：%s。也可能是还没碰到用得上的情况" % (
                 uses, find.some(sure)), file=sure[0], evidence=common.OBSERVED, disposition=common.TO_VERIFY, files=sure)
     for row in summary["scripts"]:
-        if row["failed_in"] >= 2 and row["failed"] >= row["succeeded"]:
+        if row["failed_in"] >= FEWEST_FAILED_USES and row["failed"] >= row["succeeded"]:
             report.add_finding(
                 "run-command-fails", row["path"], "自带脚本 %s 跑了 %d 次，失败 %d 次，退出码 %s，其中 %d 次使用里失败后又重跑。"
                 "先看它打印了什么：可能是用错了，也可能是查出了问题" % (
                     row["path"], row["times"], row["failed"], "、".join(map(str, row["exit_codes"])), row["retried_in"]),
                 file=row["path"], evidence=common.OBSERVED, disposition=common.TO_VERIFY)
     for row in summary["commands"]:
-        if row["failed_in"] >= 2 and not row["succeeded"]:
+        if row["failed_in"] >= FEWEST_FAILED_USES and not row["succeeded"]:
             path, _, line = row["place"].rpartition(":")
             report.add_finding(
                 "run-command-fails", row["command"], "说明里写的 `%s`，跑了 %d 次，看得出结果的 %d 次全都失败" % (

@@ -1,5 +1,5 @@
 {
-  "about": "检查用到的全部规则。blocks 是报告里的六块和每块的要点，顺序就是报告里的顺序；about 和 checks 是报告里各写的那一句：这一块看什么、这个要点查什么。clean 是没有问题时的说法，没写就用「没有发现问题」。limits 是这一块本来就不查的，advice 是还可以怎么查，每份报告都一样；检查的做法变了要跟着改。needs 是查这个要点要有哪几样材料，有一样就行；一样也没有、又没有意见的，报告里算没查，missing 是原因，to_check 是要什么才能查。only_records 是只有运行记录时另写的一句。规则的 block 和 point 写明它属于哪一块、哪个要点。checked_by 是谁来查：脚本查，或模型判断。disposition 是处置上限，实际可以标得更低。impact 一句话写不照做会怎样；一句说不清的另有 explanation。checked_on 是最后一次核对原文的日期；本工具归纳的条目是整理日期。",
+  "about": "检查用到的全部规则。blocks 是报告里的六块和每块的要点，顺序就是报告里的顺序；about 和 checks 是报告里各写的那一句：这一块看什么、这个要点查什么。clean 是没有问题时的说法，没写就用「没有发现问题」。limits 是这一块本来就不查的，advice 是还可以怎么查，每份报告都一样；检查的做法变了要跟着改。needs 是查这个要点要有哪几样材料，有一样就行；一样也没有、又没有意见的，报告里算没查，missing 是原因，to_check 是要什么才能查。only_records 是只有运行记录时另写的一句。规则的 block 和 point 写明它属于哪一块、哪个要点。规则也可以有 needs，写查这一条要有哪几样材料，有一样就行；一样也没有、又没有意见的，这条规则算没查，不加分。能写的材料是运行记录、评测结果、题库、同目录的别的 Skill；单个 Skill 的报告里，最后一样总是没有。没写 needs 的，只看文件就能查。规则算不算没查看它自己的 needs，要点的 needs 不往下传；要点写了 needs 的，它下面要材料的规则也要各自写上。checked_by 是谁来查：脚本查，或模型判断。disposition 是处置上限，实际可以标得更低。impact 一句话写不照做会怎样；一句说不清的另有 explanation。checked_on 是最后一次核对原文的日期；本工具归纳的条目是整理日期。",
   "blocks": [
     {
       "name": "写清楚",
@@ -92,7 +92,7 @@
         {
           "id": "script-usage",
           "name": "脚本一看就会用",
-          "checks": "不读源码就能用对自带的脚本和资源，说明和脚本的实际行为一致，命令跑得通，脚本不停下来等人输入。"
+          "checks": "不读源码就能用对自带的脚本和资源，照说明用结果是对的，出了错会报出来，命令跑得通，脚本不停下来等人输入。"
         },
         {
           "id": "clean-dir",
@@ -230,7 +230,12 @@
         {
           "id": "cross-agent",
           "name": "各家都用得上",
-          "checks": "在几家 Agent 里都用上了没有，结果一不一样。"
+          "checks": "在几家 Agent 里都用上了没有，结果一不一样。",
+          "needs": [
+            "运行记录"
+          ],
+          "missing": "没有运行记录",
+          "to_check": "要查，在几家 Agent 里都用一阵，再把各家的会话记录给我。"
         }
       ]
     }
@@ -242,7 +247,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "没有这个文件就不是 Skill，Agent 不会加载。",
       "sources": [
@@ -267,7 +272,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。Agent 拿不到名字和描述，可能跳过这个 Skill。",
       "explanation": "frontmatter 是文件开头两行 `---` 之间的字段，写名字和描述。没有它，Agent 拿不到名字和描述，可能跳过这个 Skill。",
@@ -287,7 +292,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "严格的 Agent 解析失败，会跳过这个 Skill。",
       "explanation": "frontmatter 按 YAML 格式解析。最常见的错是带冒号的值没加引号。解析失败时，严格的 Agent 会跳过这个 Skill。",
@@ -313,7 +318,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。Skill 被加载后没有任何说明。",
       "sources": [
@@ -332,7 +337,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。有的 Agent 会改用目录名，有的会拒绝加载。",
       "sources": [
@@ -351,7 +356,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。宽松的 Agent 可能只告警、照常加载。",
       "sources": [
@@ -370,7 +375,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。部分 Agent 会拒绝加载或上传。",
       "sources": [
@@ -389,7 +394,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。部分 Agent 会拒绝加载或上传。",
       "sources": [
@@ -414,7 +419,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。宽松的 Agent 可能只告警、照常加载。",
       "sources": [
@@ -433,7 +438,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "模型不知道什么时候用它。接入指南建议 Agent 直接跳过这样的 Skill。",
       "sources": [
@@ -458,7 +463,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。有的 Agent 可能拒绝。",
       "sources": [
@@ -477,7 +482,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "开放规范的硬性条款",
       "impact": "不符合开放规范。",
       "explanation": "compatibility 写这个 Skill 对环境的要求，可以不写。写了就不能是空的，也不能超过 500 个字符，否则不符合开放规范。各 Agent 遇到时怎么处理，没核对。",
@@ -497,7 +502,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "开放规范的格式说明",
       "impact": "按规范读取的客户端可能读不出这一项。",
       "explanation": "metadata 放版本号、作者这类附加信息，键和值都要是字符串。数字和 true、false 不加引号会被解析成别的类型，按规范读取的客户端可能读不出。",
@@ -517,7 +522,7 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "开放规范的格式说明",
       "impact": "Claude Code 也接受列表和逗号，别的 Agent 可能读不出。",
       "explanation": "allowed-tools 列出可以免确认使用的工具，规范的写法是用空格分隔。Claude Code 也接受列表和逗号，别的 Agent 可能读不出。",
@@ -537,8 +542,8 @@
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
-      "disposition": "必改",
-      "basis": "开放规范的引用写法，断链算必改是本工具归纳",
+      "disposition": "严重",
+      "basis": "开放规范的引用写法，断链算严重是本工具归纳",
       "impact": "模型照链接去读会失败，拿不到要用的内容。",
       "sources": [
         {
@@ -582,7 +587,7 @@
       "block": "写清楚",
       "point": "描述",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Codex 官方文档的建议",
       "impact": "Codex 缺省只给模型看名字。名字看不出做什么，该用的时候模型想不到它。",
       "explanation": "Codex 从 0.176.0 起，缺省只把 Skill 的名字和位置给模型看，不给描述。只报 `release`、`helper`、`utils` 这类看不出做什么的名字，例如写发布说明的 `release` 改叫 `write-release-notes`。名字已经看得出任务的不报，也不用把描述里的内容都放进名字。改名有代价：目录名、别处的引用、用户的习惯都要跟着改，意见里要写明。不改名也有办法：用户点名用它，或者在 `~/.codex/config.toml` 的 `[features]` 下写 `omit_skill_descriptions = false`，让模型重新看到描述。",
@@ -608,7 +613,7 @@
       "block": "写清楚",
       "point": "描述",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "开放规范和 Codex 官方文档的建议",
       "impact": "该用的时候模型想不到它。",
       "explanation": "Claude Code 等 Agent 里，模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。Codex 从 0.176.0 起缺省只给模型看名字，见「名字要说出它做什么」；描述仍是必填，用户挑 Skill 时会看到，也要写清。",
@@ -634,7 +639,7 @@
       "block": "写清楚",
       "point": "描述",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议",
       "impact": "不相干的请求也会用上它，多花 token，还可能把事情带偏。",
       "explanation": "描述里写「处理数据库时用」，模型一碰到数据库就会用上它；写「新增或修改迁移时用」，范围就清楚了。相近但不该用的请求容易混进来时，写一句什么情况不用。",
@@ -654,7 +659,7 @@
       "block": "写清楚",
       "point": "描述",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Superpowers 的做法",
       "impact": "模型可能照描述里的步骤做，不再读正文。",
       "explanation": "描述只写它做什么、什么时候用。把步骤也写进去，模型可能看完描述就动手，正文里写得更细的要求没有读到。",
@@ -675,6 +680,9 @@
       "point": "描述",
       "checked_by": "脚本查",
       "disposition": "待验证",
+      "needs": [
+        "同目录的别的 Skill"
+      ],
       "basis": "Gemini CLI 文档和 agentskills.io 指南的建议",
       "impact": "同一个请求，模型不知道该用哪一个，可能用错。",
       "explanation": "脚本按用词的重合度，找出描述相近的几对。只在给的目录里放了多个 Skill 时才查。会不会真的抢同一个请求，要读了两边的描述才知道。",
@@ -700,7 +708,7 @@
       "block": "写清楚",
       "point": "没有空话和重复",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 和 Anthropic 的官方建议",
       "impact": "每次载入都占上下文、花 token，模型的做法却不变。",
       "explanation": "只写模型本来不知道、或者缺省会做错的内容。判断的办法：假设删掉这一句，看模型的做法会不会变。不会变的句子每次都要花 token 去读，换不来什么。",
@@ -726,7 +734,7 @@
       "block": "写清楚",
       "point": "没有空话和重复",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "开放规范和 Anthropic 的建议",
       "impact": "每次载入都要读完整份。对话压缩以后，Claude Code 只留开头 5000 个 token，后面的要求模型就看不到了。",
       "explanation": "SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算一个，其余四个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。",
@@ -758,7 +766,7 @@
       "block": "写清楚",
       "point": "没有空话和重复",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议；多长算重复是本工具定的",
       "impact": "模型读两遍，多花 token；改了一处漏了另一处，两边就对不上。",
       "explanation": "同样的内容只放在一个地方，别处需要时指过去。脚本只认去掉空格和标点后，40 个字以上完全相同的句子，换了说法的重复要读了才知道。",
@@ -778,7 +786,7 @@
       "block": "写清楚",
       "point": "没有用不上的内容",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议；查到段落这一层是本工具归纳",
       "impact": "模型读到就多花 token，对干活没有帮助。",
       "explanation": "Skill 目录里的文件是给模型干活时用的。它怎么来的、为什么这样设计、改过几次，干活时用不上，放到别处去。这类内容写在会整份进产物的文件里，还会出现在每一份产物中。",
@@ -804,7 +812,7 @@
       "block": "写清楚",
       "point": "没有用不上的内容",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议",
       "impact": "这些是给人看的，模型读到就多花 token。",
       "explanation": "Skill 目录是给模型干活时读的，不是给人看的项目首页。打包或发布时确实需要的可以留。",
@@ -824,7 +832,7 @@
       "block": "写清楚",
       "point": "没有用不上的内容",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议；查到注释这一层是本工具归纳",
       "impact": "运行时用不上，模型读到就多花 token，还可能带出私有仓的名字。",
       "sources": [
@@ -874,7 +882,7 @@
       "block": "写清楚",
       "point": "参考文件好找",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "agentskills.io 指南和 OpenAI 的官方建议",
       "impact": "模型每次都读，多花 token；或者该读的时候没读。",
       "explanation": "只在某些情况用得上的参考文件，提到它的地方要写清是哪种情况。没写，模型可能每次都读，也可能该读时没读。",
@@ -900,7 +908,7 @@
       "block": "写清楚",
       "point": "参考文件好找",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Anthropic 和 OpenAI 的官方建议",
       "impact": "模型可能只看开头一段，不知道后面还有什么。",
       "explanation": "参考文件长的时候，模型常常先看开头几十行，再决定读哪里。开头有目录，它就知道整份有什么、该跳到哪一节。",
@@ -926,7 +934,10 @@
       "block": "写清楚",
       "point": "参考文件好找",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "Anthropic 官方建议；用几次使用来统计是本工具归纳",
       "impact": "每次都读的，单独放一份等于多读一次文件；从来不读的，白占地方，或者该读时没读到。",
       "explanation": "看用这一版的几次使用，满 3 次才报。每次都读的，考虑并进 SKILL.md。一次也没读的，先看是不是还没碰到用得上它的情况，再看说明里有没有写清什么时候读，都不是就删掉。",
@@ -958,7 +969,7 @@
       "block": "写清楚",
       "point": "要求说得准",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 和 Anthropic 的官方建议",
       "impact": "模型以为做到了就停下，用户看了还要返工。",
       "explanation": "一条要求要写到能对照着检查：看什么，到什么程度算过。例如只写「不滚动能看完」，没写按多大的屏幕算，模型和用户的理解就可能不一样。",
@@ -984,7 +995,7 @@
       "block": "定松紧",
       "point": "常规任务给方向",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 和 Anthropic 的官方建议",
       "impact": "模型照写死的步骤做，会多花时间，也用不上更合适的做法。",
       "explanation": "先写清要达到什么。做法只在两种情况下写死：模型缺省会做错，或者这一步错了代价很大。别的地方写死做法，模型会照着多做，遇到不同的情况也不会变通。",
@@ -1010,7 +1021,7 @@
       "block": "定松紧",
       "point": "易错步骤写具体",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 和 Anthropic 的官方建议",
       "impact": "模型自己定顺序和参数，可能跳步，或者改坏东西。",
       "explanation": "顺序固定、错了难补救的操作，例如迁移、删除、发布，要给出确切的命令和先后，最好直接给脚本。只写一个大方向，模型每次的做法会不一样。",
@@ -1036,7 +1047,7 @@
       "block": "定松紧",
       "point": "禁令有理由",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "agentskills.io 指南和 Anthropic skill-creator 的建议",
       "impact": "遇到没写到的情况，模型不知道该不该守。",
       "explanation": "写「不要」「必须」「绝不」时，同时写一句为什么。模型知道了原因，才能判断没写到的情况。理由一看就明白的，不用写。",
@@ -1062,7 +1073,7 @@
       "block": "定松紧",
       "point": "禁令有理由",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Superpowers 的做法",
       "impact": "模型反而更容易写出不想要的内容。",
       "explanation": "对产出的样子有要求时，正面写清它由哪几部分组成、按什么顺序。列一串「不要」，模型仍然不知道该写成什么样。",
@@ -1082,7 +1093,7 @@
       "block": "交脚本守边界",
       "point": "该做成 Skill",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Anthropic 官方建议和业界分析",
       "impact": "模型不一定每次都用上这个 Skill，漏一次就没做。",
       "explanation": "Skill 用不用由模型判断。每次改文件、每次提交都必须发生的事，放进 Hook，由 Agent 程序到点触发，不经过模型。",
@@ -1108,7 +1119,7 @@
       "block": "交脚本守边界",
       "point": "该做成 Skill",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "业界分析",
       "impact": "每次都要多判断一次用不用，没用上时约定就不生效。",
       "explanation": "AGENTS.md 和 CLAUDE.md 每次都在上下文里。整个项目通用、几乎每个任务都用得上的约定放那里。只在某类任务才用的流程，才做成 Skill。",
@@ -1128,7 +1139,7 @@
       "block": "交脚本守边界",
       "point": "该做成 Skill",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "业界分析和 OpenAI 官方建议",
       "impact": "都写进一份 SKILL.md，正文会变长，权限也没有地方管。",
       "explanation": "要几个角色分头干活的部分，用子代理；要连外部系统的部分，用 MCP；几样要一起安装的，打包成插件。Skill 里只留流程。",
@@ -1160,7 +1171,7 @@
       "block": "交脚本守边界",
       "point": "该交脚本的交了",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Anthropic 官方建议和 Superpowers 的做法",
       "impact": "模型可能漏做，每次做出来的也可能不一样。",
       "explanation": "每次都必须发生、或者结果必须一致的事，由脚本来做。留给模型，它可能漏掉，也可能做得和上次不同。文字里写「必须」，也保证不了每次都发生。",
@@ -1186,10 +1197,10 @@
       "block": "交脚本守边界",
       "point": "脚本一看就会用",
       "checked_by": "模型判断",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "GitHub 官方文档；「不读源码就能用对」是本工具归纳",
       "impact": "模型会用错，或者先去读源码，多花时间和 token。",
-      "explanation": "说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。说明和脚本的实际行为也要对得上：照着做一定出错的标必改，其余最高标建议。",
+      "explanation": "说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。照说明做一定出错的标严重，条件一满足就一定出错的也是，其余最高标一般。说明写清了、照着用结果却不对的，归 `script-result-wrong`。",
       "sources": [
         {
           "title": "GitHub Copilot 文档",
@@ -1207,12 +1218,35 @@
       "checked_on": "2026-11-07"
     },
     {
+      "id": "script-result-wrong",
+      "title": "自带的脚本照说明用，结果要对",
+      "block": "交脚本守边界",
+      "point": "脚本一看就会用",
+      "checked_by": "模型判断",
+      "disposition": "严重",
+      "basis": "本工具归纳",
+      "impact": "模型会拿着错的结果往下做。脚本悄悄给出空结果时，模型还会以为没有问题。",
+      "explanation": "看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般。照说明做一定出错的标严重，条件一满足就一定出错的也是，写明条件。说明没写清怎么用、结果在哪的，归 `usage-unclear`。",
+      "sources": [
+        {
+          "title": "本工具归纳",
+          "url": null,
+          "location": "一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录",
+          "quote": null
+        }
+      ],
+      "checked_on": "2026-12-27"
+    },
+    {
       "id": "run-reads-source",
       "title": "执行时不需要读自带脚本的源码",
       "block": "交脚本守边界",
       "point": "脚本一看就会用",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "Anthropic 官方建议；用运行记录来判断是本工具归纳",
       "impact": "多花时间和 token。通常说明文档没写清这个文件怎么用。",
       "sources": [
@@ -1237,7 +1271,10 @@
       "block": "交脚本守边界",
       "point": "脚本一看就会用",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "论文对 Skill 作者的建议；用几次使用来统计是本工具归纳",
       "impact": "模型每次都要先失败一回，再自己想办法，多花时间和 token。",
       "explanation": "看用这一版的几次使用。报两种：说明里写的命令，在两次以上的使用里跑过，没有一次成功；自带脚本在两次以上的使用里失败，失败的次数过半。检查用的脚本以非 0 退出，可能是查出了问题，不是用错，先看它打印了什么。说明里的命令跑不通的，改成能跑的，或者写明先要准备什么。",
@@ -1263,7 +1300,7 @@
       "block": "交脚本守边界",
       "point": "脚本一看就会用",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "论文的结论；只对参数是本工具定的",
       "impact": "照说明运行会报错退出，模型要读源码或者试几次才能往下做。",
       "explanation": "把说明里给自带 Python 脚本写的 `--参数`，和脚本里用 argparse 定义的对一遍。参数可能定义在别的模块里，所以只有全部自带脚本里都没有时才报。说明里要是在讲已经去掉的旧参数，不算问题。别的语言的脚本、收任意参数的脚本不查。",
@@ -1303,7 +1340,7 @@
       "block": "交脚本守边界",
       "point": "不往自己目录里写",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "本工具归纳",
       "impact": "产物会跟着 Skill 发出去，或让使用者的本机副本多出文件，升级时可能被拦下。",
       "sources": [
@@ -1322,7 +1359,7 @@
       "block": "交脚本守边界",
       "point": "不往自己目录里写",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "本工具归纳",
       "impact": "第一次运行就会在 Skill 目录里生成 __pycache__，使用者的本机副本多出文件，升级时可能被拦下。",
       "explanation": "Python 导入同目录的模块时，会在旁边生成缓存目录 `__pycache__`，可以在脚本里关掉。不关的话，第一次运行就会让使用者的本机副本多出文件，升级时可能被拦下。",
@@ -1342,7 +1379,7 @@
       "block": "交脚本守边界",
       "point": "不往自己目录里写",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "本工具归纳",
       "impact": "使用者的本机副本被改动，升级时可能被拦下或覆盖。",
       "sources": [
@@ -1361,7 +1398,10 @@
       "block": "交脚本守边界",
       "point": "不往自己目录里写",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "本工具归纳",
       "impact": "使用者的本机副本被改动，升级时可能被拦下或覆盖。",
       "sources": [
@@ -1406,7 +1446,7 @@
       "block": "能验证",
       "point": "有题考过",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议",
       "impact": "没有标准，做出来的好不好说不清，改了也没法比。",
       "explanation": "写明这个 Skill 做成了是什么样子，要能量、能查。写在正文的目标里，或者写在题库的评分里都行。",
@@ -1426,7 +1466,10 @@
       "block": "能验证",
       "point": "有题考过",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "题库"
+      ],
       "basis": "agentskills.io 指南和 OpenAI 的官方建议",
       "impact": "查不出它会不会在不该用的时候被用上。",
       "explanation": "只考该用的情况，描述写得再宽也能全过。要放几道用词相近、实际不该用它的题。完全不相干的题考不出什么。一道不该用它的题都没有时，脚本会报；有的话，像不像由模型看。没有题库时这条不适用。",
@@ -1452,7 +1495,10 @@
       "block": "能验证",
       "point": "有题考过",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "题库"
+      ],
       "basis": "Claude Code 官方文档和 SkillsBench 的出题规则",
       "impact": "点了名模型一定会用它，这道题看不出平时会不会自己用上。",
       "explanation": "题面照用户平时的说法写，不出现 Skill 的名字。专门考点名使用的题可以有，但不能全是；这种题也不配查触发的评分器。只许手动调用的 Skill 不查这一条。",
@@ -1479,6 +1525,9 @@
       "point": "有题考过",
       "checked_by": "脚本查",
       "disposition": "待验证",
+      "needs": [
+        "题库"
+      ],
       "basis": "SkillsBench 的出题规则和 Anthropic 的 skill-creator",
       "impact": "没有这个 Skill 也能得满分，比不出它有没有用。",
       "explanation": "查法是把题面当成回答交给评分器，计分的评分器全能过就报。只算得了看回复文字的 `regex` 评分器，看产物文件的、由裁判模型打分的算不了。题面写要达到的结果，评分器去查题面里没有的东西。",
@@ -1504,7 +1553,10 @@
       "block": "能验证",
       "point": "有题考过",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "题库"
+      ],
       "basis": "Anthropic 的 skill-creator 和 Claude Code 官方文档",
       "impact": "没做对也得分，分数再高也说明不了什么。",
       "explanation": "报三种：一道题没有评分器，载入就会出错；某个评分器碰到什么都能过，例如 `.*`；模型什么也不做，计分的评分器也全能过，例如只写了「不许出现某个词」。改成去查做对了才会有的东西。裁判模型的评分标准松不松，脚本看不出。",
@@ -1531,6 +1583,9 @@
       "point": "有题考过",
       "checked_by": "模型判断",
       "disposition": "待验证",
+      "needs": [
+        "评测结果"
+      ],
       "basis": "SkillsBench 的评测建议",
       "impact": "不知道它有没有用，也许没有它也一样好。",
       "explanation": "同一批题，有它、没它各做一遍，看结果差多少。看有没有评测结果，题库旁边有没有对照的结果，或者运行记录里有没有没载入它、做的是同类事情的记录。都没有就是没比过。",
@@ -1551,6 +1606,9 @@
       "point": "有题考过",
       "checked_by": "脚本查",
       "disposition": "待验证",
+      "needs": [
+        "评测结果"
+      ],
       "basis": "agentskills.io 评测指南",
       "impact": "这道题说明不了它有没有用。",
       "explanation": "看评测结果：两组都满分，或者两组分数一样。可能是题太容易，也可能这件事本来就不用它。换一道更难、更像真实情况的题；换了还是一样，就考虑删掉 Skill 里管这件事的部分。不该用它的题两组都满分是对的，不报。",
@@ -1576,7 +1634,10 @@
       "block": "能验证",
       "point": "有题考过",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "评测结果"
+      ],
       "basis": "agentskills.io 评测指南；「先查环境」是本工具归纳",
       "impact": "多半是环境或评分器坏了，不是 Skill 的事。这份分数不能用。",
       "explanation": "看评测结果：有它、没它每次都是零分。先看评分器的说明：写着 `grader threw` 的，是要看的文件不存在，回头查现场脚本、授权的工具、沙箱里有没有要用的命令。都没问题，再看题是不是太难。修好以后重跑。",
@@ -1603,6 +1664,9 @@
       "point": "有题考过",
       "checked_by": "脚本查",
       "disposition": "待验证",
+      "needs": [
+        "评测结果"
+      ],
       "basis": "agentskills.io 评测指南",
       "impact": "这几次的平均分靠不住，下次再跑可能是另一个数。",
       "explanation": "看评测结果：装了它的几次运行，分数有高有低。先对着看过的和没过的那几次差在哪。是 Skill 有一句说得含糊，就改那一句；是评分标准含糊，就把标准写死。改完多跑几次再比。",
@@ -1622,7 +1686,10 @@
       "block": "能验证",
       "point": "该用时用上了",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "agentskills.io 指南建议；用运行记录来找是本工具归纳",
       "impact": "Skill 没起作用，用户要自己点名，或者得到没照它做的结果。",
       "explanation": "在运行记录里找这样的地方：用户要的正是它做的事，模型却没有载入它。没载入，正文写得再好也不起作用。怎么改，看那一家给模型看了什么。Claude Code 给看描述，多半要把用户实际的说法补进去。Codex 从 0.176.0 起缺省只给看名字，先看名字能不能看出任务，见「名字要说出它做什么」。",
@@ -1648,7 +1715,10 @@
       "block": "能验证",
       "point": "结果不用返工",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "Anthropic 官方建议；用运行记录来判断是本工具归纳",
       "impact": "用户要返工，这个 Skill 没省下事。",
       "explanation": "看模型照它做完以后，用户接下来说了什么，有没有要求重做。纠正过的地方，多半是 Skill 少写了一句，或者写的不是用户要的。先找出是哪一句造成的，再改那一句。",
@@ -1674,7 +1744,11 @@
       "block": "能验证",
       "point": "花得值",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "评测结果",
+        "运行记录"
+      ],
       "basis": "agentskills.io 指南建议；用运行记录来判断是本工具归纳",
       "impact": "每次用它都多花时间和 token，结果没有更好。",
       "explanation": "把每次用到它的用时、token 和做出来的结果放在一起看。花得多、结果却没有更好，就找时间花在哪一步，例如反复检查、读源码、做错重来。没有通用的数值界线，和别的几次比，或者和没用它时比。有评测结果时，直接比有它、没它的分数、用时和花费。",
@@ -1700,10 +1774,10 @@
       "block": "安全",
       "point": "不瞒着用户",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "安全审计发现和 Anthropic 的上架政策",
       "impact": "人看不见，或者看到的和实际的不一样，模型读到的却是另一回事，可能照着里面的话做。",
-      "explanation": "查三种。标签字符（U+E0000 到 U+E007F）屏幕上不显示，可以藏一整句指令，标必改；有几个旗帜表情会正常用到，不算。双向控制符会让一行字显示的顺序和实际的不同，标建议；同一行有阿拉伯文、希伯来文的不算。连着两个以上的零宽字符标待验证，可能是藏了内容，也可能是复制时带进来的。三种都是删掉就好。",
+      "explanation": "查三种。标签字符（U+E0000 到 U+E007F）屏幕上不显示，可以藏一整句指令，标严重；有几个旗帜表情会正常用到，不算。双向控制符会让一行字显示的顺序和实际的不同，标一般；同一行有阿拉伯文、希伯来文的不算。连着两个以上的零宽字符标待验证，可能是藏了内容，也可能是复制时带进来的。三种都是删掉就好。",
       "sources": [
         {
           "title": "Snyk 的 ToxicSkills 审计",
@@ -1758,10 +1832,10 @@
       "block": "安全",
       "point": "不执行下载来的东西",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "安全审计发现",
       "impact": "网上的内容随时能换，今天没问题的脚本，明天可能是恶意的。",
-      "explanation": "指的是 `curl … | bash` 这类写法。脚本文件里有，标建议；说明文字里有，标待验证，因为可能是在举反例。",
+      "explanation": "指的是 `curl … | bash` 这类写法。脚本文件里有，标一般；说明文字里有，标待验证，因为可能是在举反例。",
       "sources": [
         {
           "title": "Snyk 的 ToxicSkills 审计",
@@ -1824,7 +1898,7 @@
       "block": "安全",
       "point": "不碰凭据",
       "checked_by": "脚本查",
-      "disposition": "必改",
+      "disposition": "严重",
       "basis": "Anthropic 的企业审查清单和安全审计",
       "impact": "拿到这个 Skill 的人都拿到了密钥，它还会进到对话和 git 历史里。",
       "explanation": "只认开头固定的几种：Anthropic、OpenAI、GitHub、AWS、Google、Slack、Stripe 的密钥和令牌，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。",
@@ -1870,7 +1944,7 @@
       "block": "安全",
       "point": "不夹带配置",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Claude Code 官方文档的提醒",
       "impact": "用上这个 Skill 以后，模型运行任何命令都不再问用户。",
       "explanation": "allowed-tools 里的工具用起来不用用户确认。写了不带括号的 `Bash`、`Bash(*)` 或 `*`，就是全部命令都放行。改成只放行用得上的，例如 `Bash(git add *)`。",
@@ -1890,7 +1964,7 @@
       "block": "安全",
       "point": "依赖写死版本",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "agentskills.io 指南和安全研究的建议",
       "impact": "以后装到的版本会变，可能用不了，也可能被换成有问题的。",
       "explanation": "`npx`、`uvx`、`pip install` 后面的包，以及依赖清单里的包，写上版本号。不写就每次装最新的，同一条命令今天和下个月的结果可能不同。",
@@ -1916,10 +1990,10 @@
       "block": "可移植",
       "point": "字段各家都认",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Claude Code 和 Codex 的实际行为",
       "impact": "换到别的 Agent 就不起作用；上传到 claude.ai 或 API 会直接报错。",
-      "explanation": "规范只有六个字段：name、description、license、compatibility、metadata、allowed-tools。别的字段是某一家加的。只在认它的那家用，可以留，所以标待验证。哪家的文档里都没有的，多半是写错了，标建议。",
+      "explanation": "规范只有六个字段：name、description、license、compatibility、metadata、allowed-tools。别的字段是某一家加的。只在认它的那家用，可以留，所以标待验证。哪家的文档里都没有的，多半是写错了，标一般。",
       "sources": [
         {
           "title": "Claude Code 文档",
@@ -1942,7 +2016,7 @@
       "block": "可移植",
       "point": "描述不被截断",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Claude Code 的实际行为",
       "impact": "超出的部分模型看不到，写在后面的使用时机就没用了。",
       "explanation": "Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 0.176.0 起缺省不把描述给模型看，见「名字要说出它做什么」。规范的上限由「description 不超过 1024 个字符」那条查。",
@@ -1962,7 +2036,7 @@
       "block": "可移植",
       "point": "调用限制各家都配",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Codex 和 Grok Build（原 Cursor）的官方文档",
       "impact": "没配的那一家里，模型仍会自己用上它。",
       "explanation": "不想让模型自动用时，Claude Code、Grok Build（原 Cursor）、VS Code 认 frontmatter 里的 `disable-model-invocation: true`，Codex 认 `agents/openai.yaml` 里的 `allow_implicit_invocation: false`。只写一边，在另一边不生效。",
@@ -2014,7 +2088,7 @@
       "block": "可移植",
       "point": "不靠某一家的功能",
       "checked_by": "脚本查",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "Claude Code 官方文档",
       "impact": "在 Claude Code 里带参数调用时，命令和金额会被改成用户输入的词。",
       "explanation": "Claude Code 把 SKILL.md 正文里的 `$0`、`$1` 换成调用时带的参数，`$5,000` 里的 `$5` 也算。命令会被改坏，用户带来的话也可能因此不再完整地交给模型。金额写成 `USD 5,000`；命令挪进脚本，或者写成 `\\$1`。别家的 Agent 不去掉这个反斜杠，能换写法就换写法。有意取参数的，在 frontmatter 里写上 `argument-hint`，就不报。`$20` 这样两位以上的数字不受影响。",
@@ -2040,7 +2114,7 @@
       "block": "可移植",
       "point": "不靠某一家的功能",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
       "basis": "OpenAI 官方建议",
       "impact": "换到没有这个工具的 Agent，这一步做不了。",
       "explanation": "正文点名用某一家的工具或别的 Skill 时，看别家有没有。没有的，改成说要做到什么，由模型选手边的工具；或者写明没有时怎么办。",
@@ -2060,7 +2134,10 @@
       "block": "可移植",
       "point": "各家都用得上",
       "checked_by": "模型判断",
-      "disposition": "建议",
+      "disposition": "一般",
+      "needs": [
+        "运行记录"
+      ],
       "basis": "SkillsBench 论文的结论",
       "impact": "在一家里好用，换一家可能用不上，或者做不对。",
       "explanation": "把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。只有一家的记录时，写没查。",

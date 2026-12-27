@@ -71,7 +71,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 .lsc-i-lit.lsc-good { border-color: rgba(var(--c), .62); background: #0b2a1c; }
 /* 收成一条细的时候，暗绿看不出是「好」，换成实心。 */
 .lsc-i-lit.lsc-good::after { content: ""; position: absolute; inset: 0; background: rgba(var(--c), .72); opacity: var(--fill, 0); }
-/* 必改翻过来的那一下闪白。 */
+/* 严重的格子翻过来的那一下闪白。 */
 .lsc-i-lit.lsc-must::after { content: ""; position: absolute; inset: 0; background: #fff; opacity: var(--fill, 0); }
 /* 红格子挨着的时候，光晕会把缝填满：光晕收小，加一圈浅边。 */
 .lsc-i-batch .lsc-i-lit.lsc-must { border-color: #ff9d9d; box-shadow: none; }
@@ -105,11 +105,10 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 .lsc-i-tall .lsc-i-tally b { margin: 0 calc(var(--u) * 4); font-size: calc(var(--u) * 62); }
 
 /* 总评的章：毛边由脚本按固定的随机数剪出来。 */
-.lsc-i-seal-face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; background: rgb(var(--c)); color: var(--on); text-align: center; }
+.lsc-i-seal-face { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(var(--c)); color: var(--on); text-align: center; }
 .lsc-i-seal.lsc-good .lsc-i-seal-face { background: #12a150; color: #fff; }
 .lsc-i-seal-face::before { content: ""; position: absolute; inset: calc(var(--u) * 22); border: calc(var(--u) * 7) solid currentColor; border-radius: calc(var(--u) * 14); }
 .lsc-i-seal-face b { font-size: calc(var(--u) * var(--size)); font-weight: 800; line-height: 1.12; letter-spacing: .04em; -webkit-text-stroke: .022em currentColor; }
-.lsc-i-seal-face span { font-size: calc(var(--u) * 44); letter-spacing: .5em; text-indent: .5em; }
 .lsc-i-seal-face canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
 /* 大拇指，压在章的右上角。 */
@@ -118,7 +117,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 .lsc-i-thumb svg { display: block; width: 100%; height: 100%; fill: #fff; stroke: #0c7a3b; stroke-width: 3.5; stroke-linejoin: round; }
 .lsc-i-thumb .lsc-i-lines { fill: none; stroke-linecap: round; }
 
-/* 落定以后，必改的卡外面的红光。 */
+/* 落定以后，严重的卡外面的红光。 */
 .lsc-i-halo { border-radius: 9px; box-shadow: 0 0 0 3px rgba(255, 52, 52, .5), 0 0 26px 6px rgba(255, 52, 52, .6); }
 
 /* 等按键时的提示，过几秒自己消失，录进去的画面是干净的。 */

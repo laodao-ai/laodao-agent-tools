@@ -7,8 +7,8 @@ EXIT_OK = 0
 EXIT_MUST_FIX = 1
 EXIT_INCOMPLETE = 2
 
-MUST_FIX = "必改"
-SUGGEST = "建议"
+MUST_FIX = "严重"
+SUGGEST = "一般"
 TO_VERIFY = "待验证"
 DISPOSITIONS = (MUST_FIX, SUGGEST, TO_VERIFY)
 
@@ -24,8 +24,8 @@ SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 RULES_PATH = os.path.join(os.path.dirname(SCRIPT_DIR), "references", "rules.json")
 
 STATUS_TEXT = {
-    EXIT_OK: "查完，没有必改",
-    EXIT_MUST_FIX: "查完，有必改",
+    EXIT_OK: "查完，没有严重问题",
+    EXIT_MUST_FIX: "查完，有严重问题",
     EXIT_INCOMPLETE: "没查完，不能算通过",
 }
 
@@ -63,7 +63,7 @@ class Report:
         rule = self.rules[rule_id]
         disposition = disposition or rule["disposition"]
         if evidence == INFERRED and disposition == MUST_FIX:
-            raise ValueError("推断得出的问题不能标必改：%s" % rule_id)
+            raise ValueError("推断得出的问题不能标严重：%s" % rule_id)
         base = "%s|%s|%s" % (rule_id, file or "", subject)
         count = self._id_counts.get(base, 0) + 1
         self._id_counts[base] = count
@@ -114,7 +114,7 @@ class Report:
         findings = self.sorted_findings()
         result = {
             "tool": self.tool,
-            "format_version": 1,
+            "format_version": 2,
             "exit_code": code,
             "status": STATUS_TEXT[code],
             "counts": {name: sum(f["disposition"] == name for f in findings) for name in DISPOSITIONS},

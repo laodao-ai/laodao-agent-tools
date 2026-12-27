@@ -16,6 +16,11 @@ BARE_LINK_RE = re.compile(r"&lt;(https?://[^\s&]+(?:&amp;[^\s&]+)*)&gt;")
 WIDE = "\u2e80-\u9fff\uf900-\ufaff\uff00-\uffef\u3000-\u303f"
 
 
+def ref_name(text):
+    """短名字里可以有空格。多打的空格不算，标题和引用这样才对得上。"""
+    return " ".join(text.split())
+
+
 def replace_refs(text, replace):
     """换掉 [[短名字]]，代码块和行内代码里的不动。replace 收名字，返回换上的文字。"""
     prose = dict(markdown.prose_lines(text))
@@ -24,9 +29,9 @@ def replace_refs(text, replace):
         if prose[number] == line:
             pieces, end = [], 0
             for span in markdown.CODE_SPAN_RE.finditer(line):
-                pieces += [ITEM_REF_RE.sub(lambda m: replace(m.group(1)), line[end:span.start()]), span.group(0)]
+                pieces += [ITEM_REF_RE.sub(lambda m: replace(ref_name(m.group(1))), line[end:span.start()]), span.group(0)]
                 end = span.end()
-            line = "".join(pieces) + ITEM_REF_RE.sub(lambda m: replace(m.group(1)), line[end:])
+            line = "".join(pieces) + ITEM_REF_RE.sub(lambda m: replace(ref_name(m.group(1))), line[end:])
         result.append(line)
     return "\n".join(result)
 
@@ -36,6 +41,12 @@ def refs(text):
     found = []
     replace_refs(text, lambda name: found.append(name) or "")
     return found
+
+
+def broken_refs(text):
+    """折成两行的 [[短名字]]。按行换编号时认不出来。"""
+    prose = "\n".join(markdown.blank_code_spans(line) for _, line in markdown.prose_lines(text))
+    return [ref_name(name) for name in ITEM_REF_RE.findall(prose) if "\n" in name]
 
 
 def inline(text, ref_html):
@@ -54,7 +65,7 @@ def inline(text, ref_html):
 
     text = text.replace("\ue000", "").replace("\ue001", "")
     text = markdown.CODE_SPAN_RE.sub(lambda m: keep("<code>%s</code>" % html.escape(code_text(m.group(2)))), text)
-    text = ITEM_REF_RE.sub(lambda m: keep(ref_html(m.group(1))), text)
+    text = ITEM_REF_RE.sub(lambda m: keep(ref_html(ref_name(m.group(1)))), text)
     text = html.escape(text, quote=False)
     text = BARE_LINK_RE.sub(lambda m: keep('<a href="%s">%s</a>' % (m.group(1), m.group(1))), text)
     text = LINK_RE.sub(link, text)

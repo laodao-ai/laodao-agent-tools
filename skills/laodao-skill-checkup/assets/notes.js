@@ -709,8 +709,11 @@
     async function doCopy(all, returnFocus) {
       const picked = state.notes.filter(function (n) { return all || !n.copied; });
       if (!picked.length) return;
+      const path = decodeURIComponent(location.pathname);
       const text = buildCopyText({
-        title: document.title, source: root.dataset.source, page: decodeURIComponent(location.pathname), version: root.dataset.version,
+        title: document.title, source: root.dataset.source, version: root.dataset.version,
+        // 给别人看的页面，复制出去的文字里不带本机的目录。
+        page: root.dataset.shared ? path.split('/').pop() : path,
         copiedAt: formatLocalTime(new Date()), notes: picked,
       });
       const current = { ids: picked.map(function (n) { return n.id; }), returnFocus: returnFocus };

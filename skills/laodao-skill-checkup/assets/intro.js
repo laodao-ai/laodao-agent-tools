@@ -24,7 +24,7 @@
   const focused = points.filter(function (point) { return point.css === focus; }).length;
   // 大拇指和烟花只给总评最好的那一档。
   const cheering = act === 'good' && data.gradeKind === 'lsc-good';
-  // 必改的格子多了，逐个停、逐个震会很吵，改成最后一起亮。
+  // 严重的格子多了，逐个停、逐个震会很吵，改成最后一起亮。
   const batch = act === 'must' && focused > 4;
 
   // ── 节奏，单位毫秒 ──
@@ -36,7 +36,7 @@
       sweep: 650, nameHold: 900, shrink: 420,
       // 空格子升起到开始扫。
       boardHold: 560,
-      // 扫描一共多久；其中扫到必改时停多久；同一行里相邻两格隔多久；每一格翻多久；curve 越大，前几行越慢。
+      // 扫描一共多久；其中扫到严重的格子时停多久；同一行里相邻两格隔多久；每一格翻多久；curve 越大，前几行越慢。
       scan: 2600, stopHold: 420, flipGap: 62, flip: 340, curve: 1.22,
       // 全部翻完停；单独亮最重的那几格，亮着停。
       scannedHold: 650, focusHold: 1350,
@@ -235,7 +235,6 @@
     const seal = add(front, 'div', 'lsc-i-seal ' + data.gradeKind);
     const face = add(seal, 'div', 'lsc-i-seal-face');
     s.seal = { el: seal, face: face, words: add(face, 'b') };
-    add(face, 'span', '', '总评');
     s.wear = add(face, 'canvas');
     if (cheering) {
       s.thumb = add(seal, 'div', 'lsc-i-thumb');
@@ -247,7 +246,7 @@
       const box = add(front, 'div', '');
       return { el: box, copy: box.appendChild(copyOf(card)), card: card };
     });
-    // 落定以后，必改的卡多亮一会儿。窄屏上格子在第一屏下面，所以必改那个数的卡也亮。
+    // 落定以后，严重的卡多亮一会儿。窄屏上格子在第一屏下面，所以严重那个数的卡也亮。
     s.halos = act !== 'must' ? [] : s.tiles.filter(function (tile) { return tile.point.css === focus; }).concat(s.stats[1]).map(function (one) {
       return { el: add(front, 'div', 'lsc-i-halo'), of: one };
     });
@@ -407,7 +406,7 @@
     const letters = Array.from(data.grade).length;
     const size = Math.min(tall ? 270 : 280, (tall ? 720 : 1330) / letters);
     s.seal.el.style.setProperty('--size', size);
-    const sealW = Math.max(size * letters * 1.05 + (tall ? 160 : 190), 560), sealH = size * 1.12 + 190;
+    const sealW = Math.max(size * letters * 1.05 + (tall ? 160 : 190), 560), sealH = size * 1.12 + 124;
     L.sealY = L.cy - (tall ? 60 : 50) * u;
     s.seal.at = { x: L.cx - sealW * u / 2, y: L.cy - (sealH / 2 + (tall ? 60 : 50)) * u, w: sealW * u, h: sealH * u };
     roughen(s.seal, sealW, sealH, u);
@@ -518,7 +517,7 @@
       tile.middle = { x: tile.at.x + tile.at.w / 2, y: tile.at.y + tile.at.h / 2 };
       tile.stops = act === 'must' && !batch && tile.point.css === focus;
     });
-    // 扫到必改的那几行，光停一下。
+    // 扫到有严重格子的那几行，光停一下。
     L.stops = s.tiles.filter(function (tile) { return tile.stops; }).map(function (tile) { return Math.round(tile.middle.y); })
       .filter(function (y, n, list) { return list.indexOf(y) === n; }).sort(function (a, b) { return a - b; });
     const sum = { x: 0, y: 0, n: 0 };
@@ -658,7 +657,7 @@
     s.beam.style.transform = 'translate(' + -0.3 * L.W + 'px,' + (scanY(t) - 200 * u) + 'px)';
     s.beam.style.opacity = beamOn;
 
-    // 扫完单独亮一次。必改：别的压暗，跳两下。建议：平稳亮起。全绿：一起闪一下，不压暗别的。
+    // 扫完单独亮一次。严重：别的压暗，跳两下。一般：平稳亮起。全绿：一起闪一下，不压暗别的。
     const leaving = 1 - part(t, NUMBERS.gather - 80, NUMBERS.gather + 60);
     const dim = { must: 1, suggest: 0.72, good: 0 }[act] * leaving *
       (act === 'must' ? easeOut(part(t, BOARD.focus - 60, BOARD.focus + 120)) : easeInOutSoft(part(t, BOARD.focus, BOARD.focus + 380)));
@@ -911,7 +910,7 @@
 
     pen.restore();
 
-    // 整个画面边上泛一下颜色：必改亮起来的时候，盖章的时候。
+    // 整个画面边上泛一下颜色：严重的格子亮起来的时候，盖章的时候。
     if (act === 'must') edge(pen, COLORS[focus], 0.5 * Math.min(1, kick(t, BOARD.focus, 420) + 0.7 * (batch ? 0 : kick(t, BOARD.focus + 260, 420))));
     edge(pen, COLORS[data.gradeKind], { must: 0.4, suggest: 0.12, good: 0.24 }[act] * kick(t, SEAL.hit, 520));
 
