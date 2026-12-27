@@ -1,0 +1,643 @@
+#!/usr/bin/env python3
+"""runs.py — 从各家 Agent 的会话记录里看一个 Skill 每次被用到时花了多少、做了什么。
+
+支持 Claude Code、Codex、Antigravity。
+
+用法：
+  runs.py <Skill 目录或 Skill 名> <记录> [<记录> ...] [--all] [--format json|text]
+  runs.py <Skill 目录或 Skill 名> --find [--agent <哪家>] [--format json|text]
+  runs.py <Skill 目录或 Skill 名> --missed <词> [<词> ...] [--agent <哪家>] [--format json|text]
+
+第一种分析给出的记录，按每一次使用分段报。整份记录是专门跑这个 Skill 的，报整份。是哪家的记录自动认。
+第二种在本机的记录里找提到这个 Skill 的，分清在用它、在开发它、只读没用。只列出来，不分析。
+第三种在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。算不算漏触发要自己判断。
+
+后两种缺省三家都找。--agent 只找某一家，可以写几次。
+记录不在缺省的位置时，用 --projects-dir（Claude Code）、--codex-dir、--antigravity-dir 指定；
+指定了位置又没写 --agent 的，只找指定了的那几家。
+
+记录里的 Skill 路径按 Skill 名认，和传进来的目录不必是同一处。
+给的是目录时，会比较载入的 SKILL.md 是不是这一版。不是这一版的段，问题单独列、不计入条数，
+缺省只给一行和读源码的位置，加 --all 展开。
+引用的命令和对话都截短，像密钥的部分会盖住。
+只读记录和 Skill 目录，不写文件，不联网，不执行 Skill 的脚本。
+.zst 压缩的记录用 Python 3.14 的标准库或本机的 zstd 命令解压，两样都没有时列进未核验。
+
+退出码：0 查完，没有必改 | 1 查完，有必改 | 2 没查完（记录读不了、有坏行，或记录里没用到这个 Skill）
+        --find 和 --missed 时：0 找完了，一份没找到也是 0 | 2 没找完（记录目录不存在，或有记录读不了）
+        参数错误也是 2，原因写在 stderr
+"""
+import argparse
+import os
+import sys
+
+# 本脚本会导入同目录的模块。先关掉字节码缓存，才不会在 Skill 目录里生成文件。
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import checkup_agents as agents  # noqa: E402
+import checkup_common as common  # noqa: E402
+import checkup_find as find  # noqa: E402
+import checkup_records as records  # noqa: E402
+import checkup_shell as shell  # noqa: E402
+import checkup_uses as uses_of  # noqa: E402
+
+# 步骤清单的上限。超出时留开头和结尾，中间写明省略了几步。
+STEPS_IN_TEXT = 40
+STEPS_IN_JSON = 300
+NOT_RECORDED = "记录里没有"
+SHORT_NOTE = "这一段用的不是被查的这一版，没有展开。加 --all 看全部。"
+
+ACTIVITIES = (
+    ("thinking", "思考"),
+    ("writing", "写文件（模型生成内容的时间）"),
+    ("commands", "跑命令"),
+    ("reading", "读资料"),
+    ("images", "看图片和截图"),
+    ("reply", "写回复"),
+    ("agents", "派子代理"),
+    ("other_tools", "其他工具"),
+    ("waiting", "等用户或后台消息"),
+)
+
+
+# ── 用时和用量 ─────────────────────────────────────────
+
+def token_totals(record):
+    """整份记录都没有用量时返回 None。某一项没有时，那一项是 None，不填 0。"""
+    if not record.has_usage():
+        return None
+
+    def total(key):
+        values = [item[key] for item in record.usage.values() if key in item]
+        return sum(values) if values or not record.usage else None
+
+    parts = {"uncached": total("uncached"), "cache_read": total("cache_read"), "cache_write": total("cache_write")}
+    return {"output": total("output"), "input": sum(value or 0 for value in parts.values()), "input_parts": parts}
+
+
+def time_breakdown(record):
+    """把整段时间切成相邻两个事件之间的小段，每段归给后一个事件所属的活动。各类相加等于总用时。"""
+    seconds = {name: 0.0 for name, _ in ACTIVITIES}
+    timing = {}
+    events = record.events
+    for before, event in zip(events, events[1:]):
+        gap = (event.at - before.at).total_seconds()
+        if event.kind == "call":
+            activity = event.call.generation_activity()
+            timing.setdefault(id(event.call), [0.0, 0.0])[0] += gap
+        elif event.kind == "result":
+            activity = event.call.run_activity()
+            timing.setdefault(id(event.call), [0.0, 0.0])[1] += gap
+        else:
+            activity = {"thinking": "thinking", "reply": "reply"}.get(event.kind, "waiting")
+        seconds[activity] += gap
+    total = (events[-1].at - events[0].at).total_seconds() if events else 0.0
+    activities = [{"activity": name, "name": label, "seconds": round(seconds[name], 1),
+                   "share": round(seconds[name] / total, 3) if total else 0.0}
+                  for name, label in ACTIVITIES if seconds[name] > 0]
+    activities.sort(key=lambda item: -item["seconds"])
+    return total, activities, timing
+
+
+def image_rounds(record):
+    """连着看图算一批，中间一有别的工具调用就算下一批。"""
+    rounds = []
+    current = None
+    for event in record.events:
+        at, kind, call = event.at, event.kind, event.call
+        is_image = call is not None and call.is_image_read()
+        if kind == "call" and is_image:
+            if current is None:
+                current = {"start": at, "end": at, "count": 0}
+                rounds.append(current)
+            current["count"] += 1
+        elif kind == "call" or kind == "reply":
+            current = None
+        if current is not None and kind in ("call", "result", "thinking") and (is_image or kind == "thinking"):
+            current["end"] = at
+    if not rounds:
+        return {"rounds": [], "first_to_last_seconds": 0.0}
+    start = record.start()
+    return {
+        "rounds": [{"at_seconds": round((r["start"] - start).total_seconds(), 1), "images": r["count"],
+                    "seconds": round((r["end"] - r["start"]).total_seconds(), 1)} for r in rounds],
+        "first_to_last_seconds": round((rounds[-1]["end"] - rounds[0]["start"]).total_seconds(), 1),
+    }
+
+
+def step_list(record, timing):
+    """这一段里模型一步步做了什么。"""
+    start = record.start()
+    listed = []
+    for step in record.steps:
+        item = step.as_dict(start, records.WORDS_LENGTH)
+        if step.call:
+            generate, run = timing.get(id(step.call), (0.0, 0.0))
+            item.update({"tool": step.call.name, "label": step.call.label(), "activity": step.call.generation_activity(),
+                         "is_image": step.call.is_image_read(), "failed": step.call.failed,
+                         "exit_code": step.call.exit_code,
+                         "generate_seconds": round(generate, 1), "run_seconds": round(run, 1)})
+        listed.append(item)
+    return listed
+
+
+def shorten(steps, limit):
+    """返回 (开头的, 省略了几步, 结尾的)。"""
+    if len(steps) <= limit:
+        return steps, 0, []
+    head = limit * 2 // 3
+    return steps[:head], len(steps) - limit, steps[head - limit:]
+
+
+# ── 汇总 ─────────────────────────────────────────────
+
+def describe_rounds(record, part, span):
+    """每一轮各花了多少。等待单独算，不进任何一轮。"""
+    described = []
+    for piece, said, waited in uses_of.find_rounds(record, part, span):
+        total, activities, _ = time_breakdown(piece)
+        inner = sum(item["seconds"] for item in activities if item["activity"] == "waiting")
+        described.append({
+            "record_line": piece.events[0].line, "waited_before_seconds": round(waited, 1),
+            "seconds": round(total, 1), "active_seconds": round(total - inner, 1),
+            "tool_calls": len(piece.calls), "tokens": token_totals(piece),
+            "images_read": sum(call.is_image_read() for call in piece.calls.values()),
+            "said": spoken(said) if said else None,
+        })
+    return described
+
+
+def spoken(utterance):
+    return {"record_line": utterance.line, "who": utterance.speaker,
+            "text": records.excerpt(utterance.text, length=records.WORDS_LENGTH)}
+
+
+def describe_span(record, span, whole_use, target, show_all):
+    """一次使用。返回 (SkillUse, 结果)。"""
+    part = record if span.whole else records.Slice(record, span.first, span.last)
+    use = whole_use if span.whole else records.SkillUse(part, target, whole_use.roots)
+    total, activities, timing = time_breakdown(part)
+    waiting = sum(item["seconds"] for item in activities if item["activity"] == "waiting")
+    images = [call for call in part.calls.values() if call.is_image_read()]
+    reads = sorted(use.reads.values(), key=lambda entry: entry["path"])
+    steps = step_list(part, timing)
+    slowest = sorted((s for s in steps if "tool" in s), key=lambda s: -(s["generate_seconds"] + s["run_seconds"]))[:3]
+    version = uses_of.compare_version(span.load, target)
+    missing = use.not_in_target()
+    other_version = version["result"] == uses_of.DIFFERENT or bool(missing)
+    folded = other_version and not show_all
+    head, omitted, tail = ([], len(steps), []) if folded else shorten(steps, STEPS_IN_JSON)
+    lines = [step.line for step in part.steps]
+    return use, {
+        "agent": record.agent,
+        "record": record.path,
+        "whole_record": span.whole,
+        "first_line": min(lines) if lines else None,
+        "last_line": max(lines) if lines else None,
+        "started": find.local_time(part.start()),
+        "how": span.how,
+        "how_inferred": span.how in uses_of.INFERRED,
+        "how_line": span.line,
+        "said": spoken(span.said) if span.said else None,
+        "next_said": spoken(span.answer) if span.answer else None,
+        "other_version": other_version,
+        "folded": folded,
+        "maybe_not_use": [] if span.whole else uses_of.doubts(part, use, span.how),
+        "loaded_version": version,
+        "loaded_line": span.load.line if span.load else None,
+        "other_skills": sorted({load.name for load in part.skill_loads if not uses_of.is_target(load.name, target)}),
+        "agents_sent": sum(call.kind == records.AGENT for call in part.calls.values()),
+        "models": sorted(record.models),
+        "seconds": round(total, 1),
+        "active_seconds": round(total - waiting, 1),
+        "waiting_seconds": round(waiting, 1),
+        "rounds": describe_rounds(record, part, span),
+        "tool_calls": len(part.calls),
+        "tool_calls_by_name": count_by(call.name for call in part.calls.values()),
+        "tokens": token_totals(part),
+        "images_read": len(images),
+        "image_rounds": image_rounds(part),
+        "time_by_activity": activities,
+        "slowest_steps": slowest,
+        "steps": head + tail,
+        "steps_total": len(steps),
+        "steps_omitted": {"after": len(head), "count": omitted} if omitted else None,
+        "skill": {
+            "found_at": sorted(root.replace(shell.UNKNOWN, "?") for root in use.roots),
+            "files_read": reads,
+            "source_read": [entry["path"] for entry in reads if entry["kind"] == "source"],
+            "source_read_places": use.source_places(),
+            "script_outputs": [] if folded else use.script_outputs(),
+            "not_in_target": missing,
+            "scripts_run": sorted(use.scripts.values(), key=lambda entry: entry["path"]),
+            "writes": use.writes,
+        },
+    }
+
+
+def describe_record(record, whole_use, spans):
+    """整份记录的规模，以及各段之外还碰过这个 Skill 的哪些文件。"""
+    def outside(line):
+        return not any(span.whole or span.first <= line < span.last for span in spans)
+
+    total, _, _ = time_breakdown(record)
+    return {
+        "agent": record.agent,
+        "record": record.path,
+        "by_program": record.by_program,
+        "missing": record.missing,
+        "seconds": round(total, 1),
+        "tool_calls": len(record.calls),
+        "tokens": token_totals(record),
+        "uses": len(spans),
+        "outside_uses": {
+            "files_read": sorted({path for path, entry in whole_use.reads.items()
+                                  if any(outside(how["record_line"]) for how in entry["how"])}),
+            "files_written": sorted({entry["path"] for entry in whole_use.writes if outside(entry["record_line"])}),
+        },
+    }
+
+
+def count_by(names):
+    counts = {}
+    for name in names:
+        counts[name] = counts.get(name, 0) + 1
+    return dict(sorted(counts.items(), key=lambda item: (-item[1], item[0])))
+
+
+def add_findings(report, uses):
+    """uses 里的段要么都是被查的这一版，要么都不是，分两次调用。"""
+    sources, writes = {}, {}
+    for record, use in uses:
+        for path, entry in use.reads.items():
+            if entry["kind"] == "source" and entry["in_target"] is not False and not use.documented(path):
+                sources.setdefault(path, []).extend((record, how) for how in entry["how"])
+        for entry in use.writes:
+            writes.setdefault(entry["path"], []).append((record, entry))
+    for path, places in sorted(sources.items()):
+        report.add_finding(
+            "run-reads-source", path, "%s，模型读了自带的源码 %s" % (count_records(places), path), file=path,
+            evidence=common.OBSERVED,
+            seen_at=[{"record": record.path, "record_line": how["record_line"], "tool": how["tool"],
+                      "extent": how["extent"]} for record, how in places])
+    for path, places in sorted(writes.items()):
+        report.add_finding(
+            "run-writes-skill-dir", path, "%s，运行时写了 Skill 目录里的 %s" % (count_records(places), path), file=path,
+            evidence=common.OBSERVED,
+            seen_at=[{"record": record.path, "record_line": entry["record_line"], "tool": entry["how"]}
+                     for record, entry in places])
+
+
+def count_records(places):
+    return "%d 份记录里" % len({record.path for record, _ in places})
+
+
+def analyze(target, paths, show_all=False):
+    report = common.Report("runs.py")
+    others = common.Report("runs.py")
+    runs, uses, other_uses, summaries = [], [], [], []
+    for path in paths:
+        try:
+            reader = agents.reader_of(path)
+            record = reader.read(path) if reader else None
+        except OSError as exc:
+            report.add_unverified("运行记录", "记录读不了：%s" % exc.strerror, file=path, blocks_pass=True)
+            continue
+        if record is None or not record.events:
+            report.add_unverified("运行记录", "认不出是哪家 Agent 的记录，或里面没有会话内容。支持 %s"
+                                  % "、".join(item.NAME for item in agents.READERS), file=path, blocks_pass=True)
+            continue
+        if record.bad_lines:
+            report.add_unverified("运行记录", "有 %d 行解析不了，数字可能偏小" % len(record.bad_lines),
+                                  file=path, line=record.bad_lines[0], blocks_pass=True)
+        whole_use = records.SkillUse(record, target)
+        loads = uses_of.find_loads(record, target, whole_use)
+        spans = uses_of.find_spans(record, target, whole_use, loads)
+        summary = describe_record(record, whole_use, spans)
+        summaries.append(summary)
+        if not whole_use.used() and not loads:
+            report.add_unverified("Skill 的使用", "记录里没找到 %s" % target.name, file=path, blocks_pass=True)
+        elif not spans:
+            report.add_unverified("Skill 的使用", "碰过它的文件，但没有载入 SKILL.md，也没有执行自带脚本，分不出哪一段在用它",
+                                  file=path, blocks_pass=True)
+        for span in spans:
+            use, run = describe_span(record, span, whole_use, target, show_all)
+            runs.append(run)
+            (other_uses if run["other_version"] else uses).append((record, use))
+            add_span_doubts(report, path, use, run)
+        report.add_completed("运行记录", "%s 的 %s，用到 %d 次" % (record.agent, short_name(record.path), len(spans)))
+    add_findings(report, uses)
+    add_findings(others, other_uses)
+    folded = sum(run["folded"] for run in runs)
+    if folded:
+        report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，只能作旁证，没有展开。加 --all 看全部" % folded)
+    report.add_not_checked("没给出来的记录", "只看了传进来的这几份。--find 能在本机找，并写明哪些 Agent 的记录读不了")
+    report.add_not_checked("脚本运行时自己写了什么", "记录里只看得到命令和工具写明的写入")
+    if target.directory:
+        report.add_not_checked("自带脚本和参考文件是不是这一版", "只比了 SKILL.md 的内容，别的文件只比了在不在")
+    return report.as_dict(skill={"name": target.name, "directory": target.directory},
+                          span_rule=[uses_of.SPAN_RULE, uses_of.WHOLE_RULE],
+                          use_rules=[reader.RULE for reader in agents.READERS
+                                     if reader.NAME in {item["agent"] for item in summaries}], records=summaries, runs=runs,
+                          other_version_findings=others.sorted_findings())
+
+
+def add_span_doubts(report, path, use, run):
+    if run["folded"]:
+        return
+    for line, reason in use.unclear:
+        report.add_unverified("Skill 的使用", reason, file=path, line=line)
+    if run["agents_sent"]:
+        report.add_unverified("子代理", "这一段派了 %d 次子代理。它们的记录是另外的文件，没算在内" % run["agents_sent"],
+                              file=path, line=run["first_line"])
+
+
+def wan(number):
+    return "%.1f 万" % (number / 10000.0) if number >= 10000 else str(number)
+
+
+def tokens_text(tokens, key):
+    return NOT_RECORDED if tokens is None or tokens[key] is None else wan(tokens[key])
+
+
+def short_name(path):
+    """记录的短名字。Antigravity 的文件名都一样，用会话的标识。"""
+    name = os.path.basename(path)
+    return agents.antigravity.session_of(path) if name.startswith("transcript") else name
+
+
+def tables_text(runs):
+    """两张 Markdown 表，每一段一行，可以直接放进报告。"""
+    if not runs:
+        return []
+    cost = [["段", "Agent", "记录", "范围", "这一版", "开始", "用时", "等待", "轮数", "工具调用", "输出 token", "读入 token", "读图"]]
+    for number, run in enumerate(runs, 1):
+        cost.append(["第 %d 段" % number, run["agent"], "`%s`" % short_name(run["record"]), range_text(run), version_text(run),
+                     run["started"] or "不明", duration(run["active_seconds"]), duration(run["waiting_seconds"]),
+                     "%d" % len(run["rounds"]), "%d 次" % run["tool_calls"], tokens_text(run["tokens"], "output"),
+                     tokens_text(run["tokens"], "input"), "%d 张，%d 批" % (run["images_read"], len(run["image_rounds"]["rounds"]))])
+    spent = [{item["activity"]: item for item in run["time_by_activity"]} for run in runs]
+    shown = [(name, label) for name, label in ACTIVITIES
+             if any(name in items and items[name]["seconds"] >= 0.5 for items in spent)]
+    activity = [["段"] + [label for _, label in shown]]
+    for number, items in enumerate(spent, 1):
+        activity.append(["第 %d 段" % number] + [
+            "%d 秒（%d%%）" % (round(items[name]["seconds"]), round(items[name]["share"] * 100)) if name in items else "0 秒"
+            for name, _ in shown])
+    return (["", "用时和用量", ""] + find.table(cost)
+            + ["", "用时不含等用户、派活方和后台消息的时间，等待单独一列。连着看图算一批，中间一有别的工具调用就算下一批。",
+               "", "时间花在哪", ""] + find.table(activity))
+
+
+def version_text(run):
+    if run["loaded_version"]["result"] == uses_of.DIFFERENT:
+        return "不是"
+    if run["other_version"]:
+        return "可能不是"
+    return "是" if run["loaded_version"]["result"] == uses_of.SAME else "看不出"
+
+
+def duration(seconds):
+    return "%d 秒" % round(seconds) if seconds < 120 else "%.1f 分钟" % (seconds / 60)
+
+
+def rounds_text(run):
+    if len(run["rounds"]) < 2:
+        return []
+    rows = [["轮", "从记录哪行起", "之前等了", "用时", "工具调用", "输出 token", "读入 token", "读图", "由什么引出"]]
+    for number, item in enumerate(run["rounds"], 1):
+        said = "%s：%s" % (item["said"]["who"], records.excerpt(item["said"]["text"], length=40).replace("|", "/")) \
+            if item["said"] else "载入 Skill" if number == 1 else "后台消息"
+        rows.append(["第 %d 轮" % number, "%d" % item["record_line"], duration(item["waited_before_seconds"]),
+                     duration(item["active_seconds"]), "%d 次" % item["tool_calls"], tokens_text(item["tokens"], "output"),
+                     tokens_text(item["tokens"], "input"), "%d 张" % item["images_read"], said])
+    return ["  按轮拆开（用户或派活方每说一次话起一轮，等后台消息超过 %d 秒也另起一轮）" % uses_of.LONG_WAIT, ""] + find.table(rows) + [""]
+
+
+def outputs_text(run):
+    outputs = run["skill"]["script_outputs"]
+    if not outputs:
+        return []
+    lines = ["  执行自带脚本时的输出："]
+    for item in outputs:
+        names = "、".join(s["path"] + (" %d 次" % s["times"] if s["times"] > 1 else "") for s in item["scripts"])
+        lines.append("    - 记录第 %d 行，第 %d 秒，%s%s" % (item["record_line"], item["at_seconds"] or 0, names,
+                                                   "（同一条命令里还有别的命令，输出混在一起）" if item["mixed"] else ""))
+        if item["output"] is None:
+            lines.append("      | 记录里没有结果")
+        else:
+            lines += ["      | " + line for line in item["output"]] or ["      | 没有打印"]
+    return lines
+
+
+def folded_text(run):
+    """不是这一版的段，只给版本和读源码的位置。"""
+    lines = ["  %s" % SHORT_NOTE, "  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"])]
+    if run["skill"]["not_in_target"]:
+        lines.append("  被查目录里没有：" + "、".join(run["skill"]["not_in_target"]))
+    places = ["第 %d 行 %s" % (place["record_line"], "、".join(item["path"] for item in place["files"]))
+              for place in run["skill"]["source_read_places"]]
+    lines.append("  读了源码的位置：" + ("；".join(places) or "没有"))
+    return lines
+
+
+def other_findings_text(result):
+    if not result["other_version_findings"]:
+        return []
+    lines = ["", "别的版本的段里的问题，不算这一版的，不计入下面的条数（%d）" % len(result["other_version_findings"])]
+    for item in result["other_version_findings"]:
+        lines.append("- %s  %s" % (item["file"], item["message"]))
+    return lines
+
+
+def range_text(run):
+    return "整份" if run["whole_record"] else "第 %s 到 %s 行" % (run["first_line"], run["last_line"])
+
+
+def records_text(result):
+    lines = ["", "怎么分段", "- " + result["span_rule"][0], "- " + result["span_rule"][1]]
+    if result["use_rules"]:
+        lines += ["", "凭什么认定在用"] + ["- " + rule for rule in result["use_rules"]]
+    lines += ["", "记录"]
+    for item in result["records"]:
+        lines.append("- %s，%s%s：整份 %s，%d 次工具调用，用到它 %d 次" % (
+            short_name(item["record"]), item["agent"], "，由程序启动" if item["by_program"] else "", duration(item["seconds"]), item["tool_calls"], item["uses"]))
+        if item["missing"]:
+            lines.append("  这份记录里没有：%s" % "；".join(item["missing"]))
+        outside = item["outside_uses"]
+        if outside["files_read"]:
+            lines.append("  各段之外读过它的文件：%s" % find.some(outside["files_read"]))
+        if outside["files_written"]:
+            lines.append("  各段之外改过它的文件：%s" % find.some(outside["files_written"]))
+    return lines
+
+
+def steps_text(run):
+    head, omitted, tail = shorten(run["steps"], STEPS_IN_TEXT)
+    if run["steps_omitted"]:
+        omitted += run["steps_omitted"]["count"]
+    lines = ["  步骤（共 %d 步）：" % run["steps_total"]]
+    lines += step_lines(head)
+    if omitted:
+        lines.append("    …… 省略 %d 步，JSON 输出里留得更多" % omitted)
+        lines += step_lines(tail)
+    return lines
+
+
+def step_lines(steps):
+    lines = []
+    images = []
+
+    def close_images():
+        if images:
+            names = "、".join(step["label"].split(" ", 1)[-1] for step in images[:4])
+            lines.append("    第 %d 秒 [模型] 看图 %d 张：%s%s" % (images[0]["at_seconds"] or 0, len(images), names,
+                                                       " 等" if len(images) > 4 else ""))
+            images.clear()
+
+    for step in steps:
+        if step.get("is_image"):
+            images.append(step)
+            continue
+        close_images()
+        lines.append("    第 %d 秒 [%s] %s%s" % (step["at_seconds"] or 0, step["who"], step["what"],
+                                              failed_text(step)))
+    close_images()
+    return lines
+
+
+def failed_text(step):
+    if not step.get("failed"):
+        return ""
+    return "（退出码 %d）" % step["exit_code"] if step["exit_code"] else "（报错）"
+
+
+def places_text(run):
+    lines = []
+    for place in run["skill"]["source_read_places"]:
+        files = "、".join("%s（%s %s）" % (item["path"], item["tool"], item["extent"]) for item in place["files"])
+        when = "" if place["at_seconds"] is None else "，第 %d 秒" % place["at_seconds"]
+        lines.append("    - 记录第 %d 行%s，读了 %s" % (place["record_line"], when, files))
+        if place["before"]:
+            together = "（和这一步同时发出，读的时候还没看到它的结果）" if place["before_result_unseen"] else ""
+            lines.append("      前一步%s：[%s] %s" % (together, place["before"]["who"], place["before"]["what"]))
+        lines.append("      这一步：%s" % place["what"])
+        if place["after"]:
+            lines.append("      后一步：[%s] %s" % (place["after"]["who"], place["after"]["what"]))
+    return lines
+
+
+def run_text(number, run):
+    skill = run["skill"]
+    lines = ["", "第 %d 段：%s，%s，%s" % (number, run["agent"], short_name(run["record"]), range_text(run))]
+    if run["folded"]:
+        return lines + folded_text(run)
+    where = "" if run["how_line"] is None else "，记录第 %d 行" % run["how_line"]
+    lines.append("  怎么开始的：%s%s%s" % (run["how"], "（推断）" if run["how_inferred"] else "", where))
+    if run["said"]:
+        lines.append("  %s（第 %d 行）：%s" % ("用户原话" if run["said"]["who"] == "用户" else run["said"]["who"],
+                                          run["said"]["record_line"], run["said"]["text"]))
+    if run["next_said"]:
+        lines.append("  这一段之后%s的下一句话（第 %d 行）：%s" % (
+            run["next_said"]["who"], run["next_said"]["record_line"], run["next_said"]["text"]))
+    lines.append("  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"]))
+    lines += ["  留意：" + reason for reason in run["maybe_not_use"]]
+    if run["other_skills"]:
+        lines.append("  这一段里还载入了别的 Skill：" + "、".join(run["other_skills"]))
+    if run["image_rounds"]["rounds"]:
+        lines.append("  从第一次看图到最后一次看图：%s，中间的修改也算在内" %
+                     duration(run["image_rounds"]["first_to_last_seconds"]))
+    if run["slowest_steps"]:
+        lines.append("  最慢的几步：" + "；".join("第 %d 秒的 %s，生成 %d 秒，执行 %d 秒" % (
+            s["at_seconds"] or 0, s["label"], round(s["generate_seconds"]), round(s["run_seconds"]))
+            for s in run["slowest_steps"]))
+    lines.append("  Skill 的位置：" + ("、".join(skill["found_at"]) or "没找到"))
+    for kind, title in (("doc", "读了的文档"), ("asset", "读了的其他资产"), ("source", "读了的源码")):
+        entries = [e for e in skill["files_read"] if e["kind"] == kind]
+        lines.append("  %s：%s" % (title, "、".join("%s（%s）" % (
+            "整个目录" if e["path"] == "." else e["path"], "，".join(dict.fromkeys("%s %s" % (h["tool"], h["extent"]) for h in e["how"])))
+            for e in entries) or "没有"))
+    lines += places_text(run)
+    if skill["not_in_target"]:
+        lines.append("  被查目录里没有，这一段用的可能是别的版本：" + "、".join(skill["not_in_target"]))
+    lines.append("  执行的脚本：" + ("、".join("%s %d 次（退出码 0 有 %d 次，非 0 有 %d 次，看不出 %d 次）" % (
+        s["path"], s["times"], s["exit_zero"], s["exit_nonzero"], s["exit_unknown"]) for s in skill["scripts_run"]) or "没有"))
+    lines.append("  往 Skill 目录写：" + ("、".join(sorted({w["path"] for w in skill["writes"]})) or "没有"))
+    return lines + outputs_text(run) + rounds_text(run) + steps_text(run)
+
+
+DIRECTORY_OPTIONS = {"claude-code": "--projects-dir", "codex": "--codex-dir", "antigravity": "--antigravity-dir"}
+
+
+def directories_to_search(parser, given, chosen):
+    """返回 [(读记录的模块, 目录)]。指定了位置又没说找哪家的，只找指定了的。"""
+    keys = chosen or [key for key, folder in given.items() if folder] or list(given)
+    directories = []
+    for reader in agents.READERS:
+        if reader.KEY not in keys:
+            continue
+        folder = os.path.abspath(os.path.expanduser(given[reader.KEY] or reader.DEFAULT_DIR))
+        if given[reader.KEY] and not os.path.isdir(folder):
+            parser.error("记录目录不存在：%s" % folder)
+        directories.append((reader, folder))
+    if not any(os.path.isdir(folder) for _, folder in directories):
+        parser.error("一家的记录目录都没找到：%s" % "、".join(folder for _, folder in directories))
+    return directories
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description="从 Claude Code、Codex、Antigravity 的会话记录里看一个 Skill 每次被用到时花了多少、做了什么；"
+                    "或用 --find 找记录，用 --missed 找该用没用的地方。",
+        epilog="退出码：0 查完，没有必改；1 查完，有必改；2 没查完或参数错误。--find 和 --missed 一条没找到也是 0。"
+               "例：runs.py my-skill --find --format text；runs.py my-skill --missed 提交 commit --format text")
+    parser.add_argument("skill", help="Skill 目录，或 Skill 名。给目录时会比较载入的是不是这一版")
+    parser.add_argument("records", nargs="*", help="要分析的会话记录，.jsonl 或 .jsonl.zst 文件，可以给几份，哪家的都行")
+    parser.add_argument("--find", action="store_true", help="在本机的记录里找提到这个 Skill 的记录，分类列出来")
+    parser.add_argument("--missed", nargs="+", metavar="词",
+                        help="在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。不分大小写，含一个就算")
+    parser.add_argument("--all", action="store_true", help="分析记录时，不是被查这一版的段也展开。缺省只给一行和读源码的位置")
+    parser.add_argument("--agent", action="append", choices=[reader.KEY for reader in agents.READERS],
+                        help="配合 --find 或 --missed，只找这一家的记录，可以写几次。缺省都找")
+    for reader in agents.READERS:
+        parser.add_argument(DIRECTORY_OPTIONS[reader.KEY], default=None, dest="directory_" + reader.KEY, metavar="目录",
+                            help="%s 的记录在哪，配合 --find 或 --missed，缺省 %s" % (reader.NAME, reader.DEFAULT_DIR))
+    parser.add_argument("--format", choices=("json", "text"), default="json", help="输出格式，缺省 json")
+    args = parser.parse_args()
+    searching = args.find or bool(args.missed)
+    if args.find and args.missed:
+        parser.error("--find 和 --missed 一次只能用一个")
+    if searching and args.records:
+        parser.error("--find 和 --missed 不能和记录一起给")
+    if args.all and searching:
+        parser.error("--all 只能在分析记录时用")
+    given = {reader.KEY: getattr(args, "directory_" + reader.KEY) for reader in agents.READERS}
+    if not searching and (args.agent or any(given.values())):
+        parser.error("--agent 和指定记录位置的参数只能配合 --find 或 --missed")
+    if not searching and not args.records:
+        parser.error("要给记录，或用 --find 找记录")
+    try:
+        target = records.SkillTarget(args.skill)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if searching:
+        directories = directories_to_search(parser, given, args.agent)
+    if args.find:
+        result = find.find_records(target, directories)
+        lines = find.find_text(result)
+    elif args.missed:
+        result = find.find_missed(target, directories, args.missed)
+        lines = find.missed_text(result)
+    else:
+        result = analyze(target, args.records, args.all)
+        lines = ["%s：%s" % (target.name, result["status"])] + tables_text(result["runs"]) + records_text(result)
+        for number, run in enumerate(result["runs"], 1):
+            lines += run_text(number, run)
+        lines += other_findings_text(result) + common.findings_text(result) + common.scope_text(result)
+    common.print_result(result, args.format, lines)
+    return result["exit_code"]
+
+
+if __name__ == "__main__":
+    sys.exit(main())

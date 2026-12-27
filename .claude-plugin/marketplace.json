@@ -1,0 +1,15 @@
+{
+  "name": "laodao-agent-tools",
+  "description": "检查 Agent 工程做得怎么样的一组工具",
+  "owner": {
+    "name": "laodao-ai",
+    "url": "https://github.com/laodao-ai"
+  },
+  "plugins": [
+    {
+      "name": "laodao-agent-tools",
+      "source": "./",
+      "description": "评估 Agent Skill，出一份带原文和依据的报告"
+    }
+  ]
+}
