@@ -9,7 +9,14 @@ INLINE_LINK_RE = re.compile(
 DEFINITION_RE = re.compile(r"^\s{0,3}\[(?!\^)[^\]]+\]:\s*(<[^<>]*>|\S+)")
 SCHEME_RE = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]*:")
 PLACEHOLDER_RE = re.compile(r"[<>{}$*\u2026]|\.\.\.")
-BARE_PATH_RE = re.compile(r"^(?:\./)?((?:scripts|references|assets)/[^\s`]+)$")
+# 包内约定的几个目录。以它们开头的路径，说的多半是包里的文件。
+PACKAGE_FOLDERS = r"(?:scripts|references|assets|templates)/"
+BARE_PATH_RE = re.compile(r"^(?:\./)?(%s[^\s`]+)$" % PACKAGE_FOLDERS)
+# 命令里的写法，前面可以有代表 Skill 目录的占位或变量，例如 <skill-dir>/ 和 $SKILL_DIR/。
+# 只认脚本和文字类的后缀：命令里的图片、音频、视频，多半是用户自己的文件。
+COMMAND_PATH_RE = re.compile(r"""(?<![^\s"'=(])(?:\./|(?:<[^<>\s/]{0,60}skill[^<>\s/]{0,60}>|\$\{?\w*skill\w*\}?|\{\w*(?:skill|base)\w*\})/)?"""
+                             r"""(%s[^\s`"',;:|&()?#]*\.(?:py|sh|bash|zsh|[cm]?[jt]s|rb|pl|ps1|md|txt|json|ya?ml|toml|html?|css|xml|tmpl|tpl))"""
+                             r"""(?![\w./<{$*])""" % PACKAGE_FOLDERS, re.I)
 
 
 def prose_lines(text):
@@ -75,7 +82,7 @@ def links(text):
 
 
 def bare_paths(text):
-    """返回 [(行号, 路径)]：反引号里以 scripts/、references/、assets/ 开头的单个路径。"""
+    """返回 [(行号, 路径)]：反引号里以 PACKAGE_FOLDERS 开头的单个路径。"""
     found = []
     for number, line in prose_lines(text):
         for match in CODE_SPAN_RE.finditer(line):
@@ -83,6 +90,12 @@ def bare_paths(text):
             if path and not is_placeholder(path.group(1)):
                 found.append((number, path.group(1)))
     return found
+
+
+def command_paths(text):
+    """返回 [(行号, 路径)]：命令里以 PACKAGE_FOLDERS 开头的脚本和文字类文件。"""
+    return [(number, match.group(1)) for number, line in code_lines(text) for match in COMMAND_PATH_RE.finditer(line)
+            if not is_placeholder(match.group(1))]
 
 
 OUTSIDE_PATH_RE = re.compile(r"^(?:~|\.{1,2}|/?[^\s/`:!]+)(?:/[^\s/`:]+)*/?$")

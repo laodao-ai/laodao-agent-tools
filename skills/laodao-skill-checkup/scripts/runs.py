@@ -4,17 +4,19 @@
 支持 Claude Code、Codex、Antigravity。
 
 用法：
-  runs.py <Skill 目录或 Skill 名> <记录> [<记录> ...] [--all] [--format json|text]
+  runs.py <Skill 目录或 Skill 名> <记录> [<记录> ...] [--expand <段号> ...] [--format json|text]
+  runs.py <Skill 目录或 Skill 名> --last <几份> [--agent <哪家>] [--expand <段号> ...] [--format json|text]
   runs.py <Skill 目录或 Skill 名> --find [--agent <哪家>] [--format json|text]
   runs.py <Skill 目录或 Skill 名> --missed <词> [<词> ...] [--drafts <目录>] [--agent <哪家>] [--format json|text]
   runs.py <Skill 目录或 Skill 名> --summary [<记录> ...] [--agent <哪家>] [--format json|text]
 
 第一种分析给出的记录，按每一次使用分段报。整份记录是专门跑这个 Skill 的，报整份。是哪家的记录自动认。
-第二种在本机的记录里找提到这个 Skill 的，分清在用它、在开发它、只读没用。只列出来，不分析。
-第三种在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。算不算漏触发要自己判断。
+第二种不用给记录，自己在本机找最近几份「在用」和「开发时试跑」的来分析。当前会话不算。
+第三种在本机的记录里找提到这个 Skill 的，分清在用它、在开发它、只读没用。只列出来，不分析。
+第四种在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill、当时的可用清单里有没有它。算不算漏触发要自己判断。
 Codex 没调用的按版本分开列：0.176.0 起缺省只给模型看名字，不给描述。
 加 --drafts 时，把这些原话整理成触发题的候选，写进给定的目录。不能是 Skill 目录，已经有的文件不覆盖。
-第四种把几次使用合起来看：参考文件读过几次，自带脚本和说明里的命令成了几次，同一件事反复跑了几轮。
+第五种把几次使用合起来看：参考文件读过几次，自带脚本和说明里的命令成了几次，同一件事反复跑了几轮。
 没给记录时在本机找，只算在用它的。第一种的输出里也有这一部分。
 
 在本机找时，缺省三家都找。--agent 只找某一家，可以写几次。
@@ -23,14 +25,14 @@ Codex 没调用的按版本分开列：0.176.0 起缺省只给模型看名字，
 
 记录里的 Skill 路径按 Skill 名认，和传进来的目录不必是同一处。
 给的是目录时，会比较载入的 SKILL.md 是不是这一版。不是这一版的段，问题单独列、不计入条数，
-缺省只给一行和读源码的位置，加 --all 展开。
+缺省只给摘要，用 --expand 写上段号展开。
 名字一样、看位置和内容是另一个 Skill 的，单独列出来，不算它的使用。拿不准的照常算，写明原因。
 引用的命令和对话都截短，像密钥的部分会盖住。
 只读记录和 Skill 目录，除了 --drafts 不写文件，不联网，不执行 Skill 的脚本。
 .zst 压缩的记录用 Python 3.14 的标准库或本机的 zstd 命令解压，两样都没有时列进未核验。
 
 退出码：0 查完，没有严重问题 | 1 查完，有严重问题 | 2 没查完（记录读不了、有坏行，或记录里没用到这个 Skill）
-        --find 和 --missed 时：0 找完了，一份没找到也是 0 | 2 没找完（记录目录不存在，或有记录读不了）
+        --find、--last 和 --missed 时：0 找完了，一份没找到也是 0 | 2 没找完（记录目录不存在，或有记录读不了）
         参数错误也是 2，原因写在 stderr
 """
 import argparse
@@ -56,7 +58,11 @@ import checkup_uses as uses_of  # noqa: E402
 STEPS_IN_TEXT = 40
 STEPS_IN_JSON = 300
 NOT_RECORDED = "记录里没有"
-SHORT_NOTE = "这一段用的不是被查的这一版，没有展开。加 --all 看全部。"
+SHORT_NOTE = "这一段用的不是被查的这一版，只给摘要。加 --expand %d 看全部。"
+# 摘要里最多列几步报错的。
+FAILED_IN_SUMMARY = 3
+# 汇总里，不是这一版的记录每类列最近几份。
+RECORDS_SHOWN = 5
 
 ACTIVITIES = (
     ("thinking", "思考"),
@@ -193,8 +199,8 @@ def describe_other_skill(record, part):
              "reason": part.verdicts.get(span.base, verdicts[0][1]).reason} for span in part.spans]
 
 
-def describe_span(record, span, whole_use, target, show_all, verdicts):
-    """一次使用。verdicts 说明各个 Skill 目录是不是被查的这个。返回 (SkillUse, 结果)。"""
+def describe_span(record, span, whole_use, target, expand, verdicts):
+    """一次使用。expand 是不管哪一版都展开。verdicts 说明各个 Skill 目录是不是被查的这个。返回 (SkillUse, 结果)。"""
     verdict = verdicts.get(span.base)
     part = record if span.whole else records.Slice(record, span.first, span.last)
     use = whole_use if span.whole else records.SkillUse(part, target, whole_use.roots)
@@ -208,7 +214,8 @@ def describe_span(record, span, whole_use, target, show_all, verdicts):
     missing = use.not_in_target()
     group = uses_of.group_of(version, missing)
     other_version = group == uses_of.OTHER_VERSION
-    folded = other_version and not show_all
+    folded = other_version and not expand
+    failed = [step for step in steps if step.get("failed")]
     head, omitted, tail = ([], len(steps), []) if folded else shorten(steps, STEPS_IN_JSON)
     lines = [step.line for step in part.steps]
     return use, {
@@ -244,6 +251,8 @@ def describe_span(record, span, whole_use, target, show_all, verdicts):
         "image_rounds": image_rounds(part),
         "time_by_activity": activities,
         "slowest_steps": slowest,
+        "failed_total": len(failed),
+        "failed_steps": [{key: step[key] for key in ("record_line", "what", "exit_code")} for step in failed[:FAILED_IN_SUMMARY]],
         "steps": head + tail,
         "steps_total": len(steps),
         "steps_omitted": {"after": len(head), "count": omitted} if omitted else None,
@@ -337,8 +346,9 @@ def no_use_of(target, part, other):
     return [("Skill 的使用", reason, None)]
 
 
-def analyze(target, paths, show_all=False):
-    report = common.Report("runs.py")
+def analyze(target, paths, expand=(), report=None):
+    """expand 是要展开的段号，从 1 数起。report 里可以先有找记录时记下的事。"""
+    report = report or common.Report("runs.py")
     others = common.Report("runs.py")
     runs, uses, other_uses, summaries = [], [], [], []
     groups = {name: [] for name in uses_of.GROUPS}
@@ -364,7 +374,7 @@ def analyze(target, paths, show_all=False):
         if other:
             other_skill += describe_other_skill(record, other)
         for span in spans:
-            use, run = describe_span(record, span, whole_use, target, show_all, part.verdicts)
+            use, run = describe_span(record, span, whole_use, target, len(runs) + 1 in expand, part.verdicts)
             runs.append(run)
             (other_uses if run["other_version"] else uses).append((record, use))
             groups[run["version_group"]].append(summary_of.facts_of(run, use, documented))
@@ -378,8 +388,11 @@ def analyze(target, paths, show_all=False):
     add_same_name(report, len(other_skill), len(maybe_other))
     folded = sum(run["folded"] for run in runs)
     if folded:
-        report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，只能作旁证，没有展开。加 --all 看全部" % folded)
-    report.add_not_checked("没给出来的记录", "只看了传进来的这几份。--find 能在本机找，并写明哪些 Agent 的记录读不了")
+        report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，只能作旁证，只给了摘要。用 --expand 写上段号看全部" % folded)
+    for number in expand:
+        if not 1 <= number <= len(runs):
+            report.add_unverified("要展开的段", "没有第 %d 段，一共 %d 段" % (number, len(runs)))
+    report.add_not_checked("别的记录", "只看了这几份。--find 能在本机找，并写明哪些 Agent 的记录读不了")
     report.add_not_checked("脚本运行时自己写了什么", "记录里只看得到命令和工具写明的写入")
     if target.directory:
         report.add_not_checked("自带脚本和参考文件是不是这一版", "只比了 SKILL.md 的内容，别的文件只比了在不在")
@@ -446,6 +459,7 @@ def summarize_uses(target, paths, report, given):
         except OSError as exc:
             report.add_unverified("运行记录", "记录读不了：%s" % exc.strerror, file=path, blocks_pass=True)
     another = maybe = 0
+    use_records = []
     for task, ((found, others, unsure, incomplete), problem) in zip(tasks, files.map_files(_facts_one, tasks, sizes)):
         if problem:
             report.add_unverified("运行记录", "记录读不了：%s" % problem, file=task[0], blocks_pass=True)
@@ -454,21 +468,78 @@ def summarize_uses(target, paths, report, given):
         another, maybe = another + others, maybe + unsure
         for group, facts in found:
             groups[group].append(facts)
+        use_records += records_of_uses(task[0], found)
+    use_records.sort(key=lambda row: row["last_started"] or "", reverse=True)
+    use_records.sort(key=lambda row: uses_of.GROUPS.index(row["version_group"]))
     together = summarize_groups(target, groups, documented, report)
     report.add_completed("运行记录", "%d 份，%s，同名的另一个 Skill %d 次" % (len(tasks), group_counts_text(together), another))
     add_same_name(report, another, maybe)
     return report.as_dict(skill={"name": target.name, "directory": target.directory}, records=[task[0] for task in tasks],
-                          **together)
+                          use_records=use_records, **together)
+
+
+def records_of_uses(path, found):
+    """一份记录里各类使用有几次、最后一次什么时候开始。found 是 [(归到哪一类, 事实)]。"""
+    rows = []
+    for name in uses_of.GROUPS:
+        facts = [one for group, one in found if group == name]
+        if facts:
+            rows.append({"record": path, "agent": facts[0]["agent"], "version_group": name, "uses": len(facts),
+                         "last_started": max((one["started"] or "" for one in facts)) or None})
+    return rows
+
+
+def use_records_text(rows):
+    """汇总里的每一类是哪几份记录，最近的在前。"""
+    lines = ["", "是哪几份记录，要逐段看就把路径传给本脚本"] if rows else []
+    for name in uses_of.GROUPS:
+        here = [row for row in rows if row["version_group"] == name]
+        # 这一版的全列，另两类只作旁证，列最近几份。
+        shown = here if name == uses_of.THIS_VERSION else here[:RECORDS_SHOWN]
+        lines += ["  %s，%d 份记录：" % (name, len(here))] if here else []
+        lines += ["    - %s　【%s】%d 次，最后一次 %s" % (row["record"], row["agent"], row["uses"], row["last_started"] or "时间不明") for row in shown]
+        if len(here) > len(shown):
+            lines.append("    - 另有 %d 份，--format json 的 use_records 里有全部" % (len(here) - len(shown)))
+    return lines
+
+
+def search_uses(target, directories):
+    """在本机找出在用它的记录，当前会话不算。返回 (找到的, 记下了没找完的那几处的 Report, 全部结果)。"""
+    found = find.find_records(target, directories)
+    entries = [entry for entry in found["records"]
+               if entry["used_as"] in (find.USING, find.TRYING) and not entry["current_session"]]
+    report = common.Report("runs.py")
+    report.unverified += found["scope"]["unverified"]
+    report.not_checked += [item for item in found["scope"]["not_checked"] if item["item"] != "记录的内容"]
+    return entries, report, found
+
+
+def analyze_last(target, directories, count, expand):
+    """最近用它的几份记录，逐段分析。同名的另一个 Skill 的不算。"""
+    def last_used(entry):
+        return entry["loads"] and entry["loads"][-1]["at"] or entry["ended"] or ""
+
+    entries, report, _ = search_uses(target, directories)
+    entries = sorted((entry for entry in entries if not entry["another_skill"]), key=last_used, reverse=True)
+    if not entries:
+        report.add_not_checked("运行记录", "本机没有找到在用它的记录")
+    chosen = entries[:count]
+    result = analyze(target, [entry["record"] for entry in chosen], expand, report)
+    result["last"] = {"asked": count, "found": len(entries), "records": [
+        {"record": entry["record"], "agent": entry["agent"], "category": entry["category"], "last_used": last_used(entry)} for entry in chosen]}
+    return result
+
+
+def last_text(last):
+    lines = ["", "最近 %d 份，本机一共找到 %d 份" % (len(last["records"]), last["found"])]
+    return lines + ["- %s　【%s】【%s】最后一次用它 %s" % (item["record"], item["agent"], item["category"], item["last_used"] or "时间不明")
+                    for item in last["records"]]
 
 
 def summarize_found(target, directories):
-    """在本机找出在用它的记录，合起来看。当前会话不算。"""
-    found = find.find_records(target, directories)
-    paths = [entry["record"] for entry in found["records"]
-             if entry["used_as"] in (find.USING, find.TRYING) and not entry["current_session"]]
-    report = common.Report("runs.py")
-    report.unverified += [item for item in found["scope"]["unverified"]]
-    report.not_checked += [item for item in found["scope"]["not_checked"] if item["item"] != "记录的内容"]
+    """在本机找出在用它的记录，合起来看。"""
+    entries, report, found = search_uses(target, directories)
+    paths = [entry["record"] for entry in entries]
     maybe = sum(entry["category"] == find.MAYBE for entry in found["records"])
     if maybe:
         report.add_not_checked("可能在用的 %d 份记录" % maybe, "只读了 SKILL.md，看不出是照着做还是只看看，没算进来。--find 会列出它们")
@@ -575,15 +646,45 @@ def outputs_text(run):
     return lines
 
 
-def folded_text(run):
-    """不是这一版的段，只给版本和读源码的位置。"""
-    lines = ["  %s" % SHORT_NOTE, "  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"])]
+def folded_text(number, run):
+    """不是这一版的段，只给摘要：谁说了什么、跑了哪些脚本、哪几步报错，够看出要不要展开。"""
+    skill = run["skill"]
+    lines = ["  " + SHORT_NOTE % number, version_line(run)]
     lines += maybe_another_text(run)
-    if run["skill"]["not_in_target"]:
-        lines.append("  被查目录里没有：" + "、".join(run["skill"]["not_in_target"]))
+    if skill["not_in_target"]:
+        lines.append("  被查目录里没有：" + "、".join(skill["not_in_target"]))
+    lines += said_text(run, records.EXCERPT_LENGTH)
+    if skill["scripts_run"]:
+        lines.append("  执行的脚本：" + "、".join("%s %d 次" % (item["path"], item["times"]) for item in skill["scripts_run"]))
+    if run["failed_total"]:
+        lines.append("  报错的有 %d 步：%s" % (run["failed_total"], "；".join(
+            "第 %d 行 %s" % (item["record_line"], records.excerpt(item["what"], length=100)) for item in run["failed_steps"]))
+            + ("；……" if run["failed_total"] > len(run["failed_steps"]) else ""))
+    if skill["writes"]:
+        lines.append(writes_line(skill))
     places = ["第 %d 行 %s" % (place["record_line"], "、".join(item["path"] for item in place["files"]))
               for place in run["skill"]["source_read_places"]]
     lines.append("  读了源码的位置：" + ("；".join(places) or "没有"))
+    return lines
+
+
+def version_line(run):
+    return "  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"])
+
+
+def writes_line(skill):
+    return "  往 Skill 目录写：" + ("、".join(sorted({item["path"] for item in skill["writes"]})) or "没有")
+
+
+def said_text(run, length=records.WORDS_LENGTH):
+    """引出这一段的话，和这一段之后的下一句话。"""
+    lines = []
+    if run["said"]:
+        lines.append("  %s（第 %d 行）：%s" % ("用户原话" if run["said"]["who"] == "用户" else run["said"]["who"],
+                                          run["said"]["record_line"], records.excerpt(run["said"]["text"], length=length)))
+    if run["next_said"]:
+        lines.append("  这一段之后%s的下一句话（第 %d 行）：%s" % (
+            run["next_said"]["who"], run["next_said"]["record_line"], records.excerpt(run["next_said"]["text"], length=length)))
     return lines
 
 
@@ -691,16 +792,11 @@ def run_text(number, run):
     skill = run["skill"]
     lines = ["", "第 %d 段：%s，%s，%s" % (number, run["agent"], short_name(run["record"]), range_text(run))]
     if run["folded"]:
-        return lines + folded_text(run)
+        return lines + folded_text(number, run)
     where = "" if run["how_line"] is None else "，记录第 %d 行" % run["how_line"]
     lines.append("  怎么开始的：%s%s%s" % (run["how"], "（推断）" if run["how_inferred"] else "", where))
-    if run["said"]:
-        lines.append("  %s（第 %d 行）：%s" % ("用户原话" if run["said"]["who"] == "用户" else run["said"]["who"],
-                                          run["said"]["record_line"], run["said"]["text"]))
-    if run["next_said"]:
-        lines.append("  这一段之后%s的下一句话（第 %d 行）：%s" % (
-            run["next_said"]["who"], run["next_said"]["record_line"], run["next_said"]["text"]))
-    lines.append("  载入的是不是这一版：%s。%s" % (run["loaded_version"]["result"], run["loaded_version"]["detail"]))
+    lines += said_text(run)
+    lines.append(version_line(run))
     lines += maybe_another_text(run)
     lines += ["  留意：" + reason for reason in run["maybe_not_use"]]
     if run["other_skills"]:
@@ -723,7 +819,7 @@ def run_text(number, run):
         lines.append("  被查目录里没有，这一段用的可能是别的版本：" + "、".join(skill["not_in_target"]))
     lines.append("  执行的脚本：" + ("、".join("%s %d 次（退出码 0 有 %d 次，非 0 有 %d 次，看不出 %d 次）" % (
         s["path"], s["times"], s["exit_zero"], s["exit_nonzero"], s["exit_unknown"]) for s in skill["scripts_run"]) or "没有"))
-    lines.append("  往 Skill 目录写：" + ("、".join(sorted({w["path"] for w in skill["writes"]})) or "没有"))
+    lines.append(writes_line(skill))
     return lines + outputs_text(run) + rounds_text(run) + steps_text(run)
 
 
@@ -778,35 +874,44 @@ def main():
     parser.add_argument("records", nargs="*", help="要分析的会话记录，.jsonl 或 .jsonl.zst 文件，可以给几份，哪家的都行")
     parser.add_argument("--find", action="store_true", help="在本机的记录里找提到这个 Skill 的记录，分类列出来")
     parser.add_argument("--missed", nargs="+", metavar="词",
-                        help="在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。不分大小写，含一个就算")
+                        help="在用户原话里找含这些词的地方，列出那一轮有没有调用这个 Skill。不分大小写，不看空格，含一个就算")
     parser.add_argument("--drafts", metavar="目录",
                         help="配合 --missed，把找到的用户原话整理成触发题的候选，写进这个目录。里面是没脱敏的原话")
     parser.add_argument("--summary", action="store_true",
                         help="只报几次使用合起来的数，不逐段报。没给记录时，在本机找出在用它的记录来算")
-    parser.add_argument("--all", action="store_true", help="分析记录时，不是被查这一版的段也展开。缺省只给一行和读源码的位置")
+    parser.add_argument("--last", type=int, metavar="几份",
+                        help="不给记录，自己在本机找最近几份在用它和开发时试跑的来逐段分析")
+    parser.add_argument("--expand", type=int, nargs="+", default=[], metavar="段号",
+                        help="逐段分析时，把这几段展开。不是被查这一版的段缺省只给摘要")
     parser.add_argument("--agent", action="append", choices=[reader.KEY for reader in agents.READERS],
-                        help="配合 --find、--missed 或 --summary，只找这一家的记录，可以写几次。缺省都找")
+                        help="配合 --find、--last、--missed 或 --summary，只找这一家的记录，可以写几次。缺省都找")
     for reader in agents.READERS:
         parser.add_argument(DIRECTORY_OPTIONS[reader.KEY], default=None, dest="directory_" + reader.KEY, metavar="目录",
-                            help="%s 的记录在哪，配合 --find、--missed 或 --summary，缺省 %s" % (reader.NAME, reader.DEFAULT_DIR))
+                            help="%s 的记录在哪，配合 --find、--last、--missed 或 --summary，缺省 %s" % (reader.NAME, reader.DEFAULT_DIR))
     parser.add_argument("--format", choices=("json", "text"), default="json", help="输出格式，缺省 json")
     args = parser.parse_args()
-    searching = args.find or bool(args.missed) or args.summary and not args.records
+    searching = args.find or bool(args.missed) or args.last is not None or args.summary and not args.records
+    if args.last is not None and (args.find or args.missed or args.summary):
+        parser.error("--last 不能和 --find、--missed、--summary 一起用")
+    if args.last is not None and args.last < 1:
+        parser.error("--last 要写 1 以上的数")
     if args.find and args.missed:
         parser.error("--find 和 --missed 一次只能用一个")
     if args.summary and (args.find or args.missed):
         parser.error("--summary 不能和 --find、--missed 一起用")
+    if args.missed and not all(word.strip() for word in args.missed):
+        parser.error("--missed 的词不能是空的")
     if args.drafts and not args.missed:
         parser.error("--drafts 只能配合 --missed")
     if searching and args.records:
-        parser.error("--find 和 --missed 不能和记录一起给")
-    if args.all and (searching or args.summary):
-        parser.error("--all 只能在逐段分析记录时用")
+        parser.error("--find、--last 和 --missed 不能和记录一起给")
+    if args.expand and (args.find or args.missed or args.summary):
+        parser.error("--expand 只能在逐段分析记录时用")
     given = {reader.KEY: getattr(args, "directory_" + reader.KEY) for reader in agents.READERS}
     if not searching and (args.agent or any(given.values())):
         parser.error("--agent 和指定记录位置的参数只能在本机找记录时用")
     if not searching and not args.records:
-        parser.error("要给记录，或用 --find 找记录")
+        parser.error("要给记录，或用 --last 找最近几份来分析")
     try:
         target = records.SkillTarget(args.skill)
     except ValueError as exc:
@@ -831,11 +936,11 @@ def main():
     elif args.summary:
         result = summarize_uses(target, args.records, common.Report("runs.py"), given=True) if args.records else summarize_found(target, directories)
         lines = ["%s：%s" % (target.name, result["status"])]
-        lines += together_text(result)
+        lines += together_text(result) + use_records_text(result["use_records"])
         lines += common.findings_text(result) + common.scope_text(result)
     else:
-        result = analyze(target, args.records, args.all)
-        lines = ["%s：%s" % (target.name, result["status"])] + tables_text(result["runs"]) + together_text(result) + records_text(result)
+        result = analyze_last(target, directories, args.last, args.expand) if args.last else analyze(target, args.records, args.expand)
+        lines = ["%s：%s" % (target.name, result["status"])] + (last_text(result["last"]) if args.last else []) + tables_text(result["runs"]) + together_text(result) + records_text(result)
         for number, run in enumerate(result["runs"], 1):
             lines += run_text(number, run)
         lines += other_skill_text(result) + other_findings_text(result) + common.findings_text(result) + common.scope_text(result)

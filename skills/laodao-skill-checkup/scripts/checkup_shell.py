@@ -28,6 +28,8 @@ CLOSERS = {"fi", "done", "esac", "}"}
 GIT_CHANGES = {"checkout", "switch", "pull", "reset", "restore", "clean", "stash", "merge", "rebase", "apply"}
 OPERATORS = ("&&", "||", ";;", "|&", "|", ";", "&", "\n", "(", ")")
 MAX_VALUES = 50
+# 读出来的内容又交给了别的命令，显示的不一定是原样。
+PIPED = "，再经过管道"
 
 
 class Action:
@@ -536,11 +538,11 @@ class _Walker:
         if name == "sed" and expression:
             match = re.match(r"^(\d+),(\d+)p;?$", expression)
             if match:
-                return "第 %s 到 %s 行" % match.groups()
+                return "第 %s 到 %s 行%s" % (match.groups() + (PIPED if tail else "",))
         if name in ("head", "tail"):
             match = re.search(r"\d+", options)
             count = match.group(0) if match else "10"
-            return "%s %s %s" % ("前" if name == "head" else "后", count, "字节" if "c" in options else "行")
+            return "%s %s %s%s" % ("前" if name == "head" else "后", count, "字节" if "c" in options else "行", PIPED if tail else "")
         if name in WHOLE_READERS and not tail:
             return "整份"
         return "一部分"

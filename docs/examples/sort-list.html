@@ -494,7 +494,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </script>
 </head>
 <body>
-<main data-run="26" data-version="第 26 次出，2026-12-27 21:33" data-source="sort-list.source.md" data-shared="yes">
+<main data-run="28" data-version="第 28 次出，2026-12-28 20:20" data-source="sort-list.source.md" data-shared="yes">
 <header class="hero" id="top" data-where="开头和概览图">
 <div class="lsc-top">
 <div class="lsc-title"><h1>sort-list <small>评估报告</small></h1><p>把清单排好序，去掉重复项。</p></div>
@@ -512,7 +512,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </div>
 <dl class="lsc-meta" data-no-annotate>
 <div><dt>版本</dt><dd title="合成样本，第 1 版">合成样本，第 1 版</dd></div>
-<div><dt>报告</dt><dd title="第 26 次出，2026-12-27 21:33">第 26 次出，2026-12-27 21:33</dd></div>
+<div><dt>报告</dt><dd title="第 28 次出，2026-12-28 20:20">第 28 次出，2026-12-28 20:20</dd></div>
 <div><dt>目录</dt><dd title="docs/examples/sort-list"><code>docs/examples/sort-list</code></dd></div>
 </dl>
 </div>
@@ -1238,7 +1238,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </div>
 <div class="lsc-rule" id="rule-comments-in-output" data-lsc="rule-comments-in-output">
 <h5>会整份进产物的文件，不带只给开发者看的注释（<code>comments-in-output</code>）</h5>
-<p>注释会出现在每一份产物里，增大体积，也可能带出开发时的说明。哪些该删要读了才知道。</p>
+<p>写出时没去掉的话，注释会出现在每一份产物里，增大体积，也可能带出开发时的说明。哪些该删要读了才知道。</p>
 <p>脚本查，最高标「待验证」。依据：本工具归纳</p>
 <ul>
 <li>本工具归纳，注入页面的脚本里有几十行维护用的注释，每一份页面都带着</li>
@@ -1368,7 +1368,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 <h4 class="lsc-point" id="point-script-usage" data-lsc="point-script-usage">脚本一看就会用 <span class="lsc-tag lsc-suggest">一般 2</span></h4>
 <div class="lsc-rule lsc-suggest" id="rule-usage-unclear" data-lsc="rule-usage-unclear">
 <h5>不读源码，就能用对自带的脚本和资源（<code>usage-unclear</code>） <a class="lsc-tag lsc-suggest" href="#item-3-1">3.1</a></h5>
-<p>说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。照说明做一定出错的标严重，条件一满足就一定出错的也是，其余最高标一般。说明写清了、照着用结果却不对的，归 <code>script-result-wrong</code>。</p>
+<p>说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。主路上照说明做一定出错，或者给出错的结果、丢数据、泄露信息，又没有提示的，标严重。其余标一般，少见而且会报错的也是。说明写清了、照着用结果却不对的，归 <code>script-result-wrong</code>。</p>
 <p>模型判断，最高标「严重」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳</p>
 <ul>
 <li><a href="https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md">GitHub Copilot 文档，Enabling a skill to run a script</a></li>
@@ -1377,7 +1377,7 @@ html.lsc-intro-on :is(.lsc-map .lsc-card, .lsc-board .lsc-stat) { visibility: hi
 </div>
 <div class="lsc-rule lsc-suggest" id="rule-script-result-wrong" data-lsc="rule-script-result-wrong">
 <h5>自带的脚本照说明用，结果要对（<code>script-result-wrong</code>） <a class="lsc-tag lsc-suggest" href="#item-3-2">3.2</a></h5>
-<p>看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般。照说明做一定出错的标严重，条件一满足就一定出错的也是，写明条件。说明没写清怎么用、结果在哪的，归 <code>usage-unclear</code>。</p>
+<p>看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般，少见而且会报错的也是。主路上照说明做一定出错，或者给出错的结果、丢数据、泄露信息，又没有提示的，标严重，只在某个条件下才这样的写明条件。说明没写清怎么用、结果在哪的，归 <code>usage-unclear</code>。</p>
 <p>模型判断，最高标「严重」。依据：本工具归纳</p>
 <ul>
 <li>本工具归纳，一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录</li>

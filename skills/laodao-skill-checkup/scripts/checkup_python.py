@@ -50,7 +50,7 @@ def read_script(path, text, skill_root):
     for node in ast.walk(tree):
         top_level = id(node) not in inside_functions
         if isinstance(node, (ast.Import, ast.ImportFrom)):
-            for name, target in _local_modules(node, folders):
+            for name, target in _local_modules(node, folders, skill_root):
                 facts.local_imports.append((node.lineno, name, target, top_level))
         elif isinstance(node, ast.Assign) and top_level and _disables_cache(node):
             if facts.cache_disabled_at is None or node.lineno < facts.cache_disabled_at:
@@ -116,7 +116,8 @@ def _added_folders(tree, paths):
     return folders
 
 
-def _local_modules(node, folders):
+def _local_modules(node, folders, skill_root):
+    """用 python3 -m scripts.run 这类写法跑时，从 Skill 根目录找起，所以那里也看。"""
     if isinstance(node, ast.Import):
         names = [alias.name for alias in node.names]
     elif node.level:
@@ -129,7 +130,7 @@ def _local_modules(node, folders):
         names = [node.module]
     found = []
     for name in names:
-        for folder in folders:
+        for folder in folders + [skill_root]:
             target = _module_file(folder, name)
             if target:
                 found.append((name, target))
@@ -138,6 +139,9 @@ def _local_modules(node, folders):
 
 
 def _module_file(folder, name):
+    whole = os.path.join(folder, *name.split(".")) + ".py"
+    if os.path.isfile(whole):
+        return whole
     first = os.path.join(folder, name.split(".")[0])
     if os.path.isfile(first + ".py"):
         return first + ".py"

@@ -6,6 +6,7 @@
   check.py <放了多个 Skill 的目录> [--format json|text]
 
 第二种只查这些 Skill 的描述有没有重叠。每个 Skill 自己的问题要分别查。
+给的是仓库根目录时，往下找三层，列出 Skill 在哪，返回 2。
 只读，不写文件，不联网，不执行被查 Skill 里的脚本。名字像密钥、凭据的文件不读内容。
 
 退出码：0 查完，没有严重问题 | 1 查完，有严重问题 | 2 没查完，或参数错误（原因写在 stderr）
@@ -41,6 +42,11 @@ OTHER_SCRIPT_SUFFIXES = (".sh", ".bash", ".zsh", ".js", ".mjs", ".cjs", ".ts", "
 PRODUCT_SUFFIXES = (".js", ".css", ".html", ".htm", ".svg", ".xml", ".tmpl", ".tpl", ".txt", ".md")
 EVAL_FOLDER = "evals"
 NON_RUNTIME_FOLDERS = (EVAL_FOLDER, "tests", "test")
+# 放模板的目录。里面的文件要复制出去才用，链接属于产物。
+TEMPLATE_FOLDERS = ("assets", "templates")
+TEST_NAME_RE = re.compile(r"test_.*\.py$|.*_test\.py$|.*\.(?:test|spec)\.[cm]?[jt]sx?$")
+# 给的目录不是 Skill 时，往下找几层放 Skill 的目录。
+LEVELS_BELOW = 3
 # 评测区里这些文件才可能是题。notes.md 这类说明不算。
 CASE_RE = re.compile(r"(?:^|/)prompt\.md$|\.(?:jsonl?|csv|tsv|ya?ml)$", re.I)
 LICENSE_FILE_RE = re.compile(r"^(licen[sc]e|notice|copying|third[-_]?party)", re.I)
@@ -114,15 +120,19 @@ class SkillFiles:
             folder = os.path.join(folder, part)
         return True
 
+    def is_test(self, path):
+        """测试用的文件，干活时不跑。只是名字像测试、说明里又提到的，不算。"""
+        parts = path.split("/")
+        if any(part in ("tests", "test") for part in parts[:-1]):
+            return True
+        if not TEST_NAME_RE.match(parts[-1]):
+            return False
+        named = re.compile(r"(?<![\w.-])%s(?!\w)" % re.escape(parts[-1]))
+        return not any(named.search(self.text(document) or "") for document in instruction_files(self))
+
 
 def top_folder(path):
     return path.split("/")[0] if "/" in path else ""
-
-
-def is_test(path):
-    parts = path.split("/")
-    name = parts[-1]
-    return any(part in ("tests", "test") for part in parts[:-1]) or bool(re.match(r"test_.*\.py$|.*_test\.py$|.*\.(?:test|spec)\.[cm]?[jt]sx?$", name))
 
 
 def suffix_of(path):
@@ -168,6 +178,9 @@ def check_spec(report, files, folder_name):
         report.add_unverified("开放规范", "frontmatter 解析不了：%s。字段的条款没查" % exc.reason,
                               file="SKILL.md", line=exc.line, blocks_pass=True)
         return None, frontmatter.Unread(frontmatter.top_level_keys(lines), whole=True)
+    unread = frontmatter.Unread({key: item.line for key, item in skipped.items()})
+    # hooks 只看写没写，值读不懂不影响检查。
+    skipped = {key: item for key, item in skipped.items() if key != "hooks"}
     for key, item in skipped.items():
         report.add_unverified("开放规范", "字段 %s 的值没读懂（第 %d 行：%s），只跳过了这一个字段" % (key, item.reason_line, item.reason),
                               file="SKILL.md", line=item.line, blocks_pass=True)
@@ -178,7 +191,7 @@ def check_spec(report, files, folder_name):
     check_optional_fields(report, fields)
     checked = ["SKILL.md"] + ([] if skipped else ["frontmatter"]) + [name for name in SPEC_FIELDS_CHECKED if name not in skipped]
     report.add_completed("开放规范", "、".join(checked))
-    return fields, frontmatter.Unread({key: item.line for key, item in skipped.items()})
+    return fields, unread
 
 
 def has_text(field):
@@ -247,9 +260,9 @@ def check_optional_fields(report, fields):
 # ── 包内链接 ───────────────────────────────────────────
 
 def instruction_files(files):
-    """给模型读的说明。assets/ 下的 Markdown 是模板，里面的链接属于产物。"""
+    """给模型读的说明。模板目录下的 Markdown 不算。"""
     return [path for path in files.files
-            if suffix_of(path) == ".md" and top_folder(path) not in NON_RUNTIME_FOLDERS + ("assets",)]
+            if suffix_of(path) == ".md" and top_folder(path) not in NON_RUNTIME_FOLDERS + TEMPLATE_FOLDERS]
 
 
 def check_links(report, files):
@@ -268,7 +281,7 @@ def check_links(report, files):
             checked += 1
             if check_link(report, files, path, line, target):
                 outside.setdefault(target, []).append(common.place(path, line))
-        check_bare_paths(report, files, path, text)
+        check_paths_in_code(report, files, path, text)
         for line, target in markdown.mentioned_paths(text):
             if not in_package(files, path, target):
                 outside.setdefault(target, []).append(common.place(path, line))
@@ -278,10 +291,10 @@ def check_links(report, files):
 
 
 def in_package(files, path, target):
-    """在包里找得到，或者是 scripts/ 这类包内目录下的路径。后一种找不到时由 check_bare_paths 报。"""
+    """在包里找得到，或者是 scripts/ 这类包内目录下的路径。后一种找不到时由 check_paths_in_code 报。"""
     if target.startswith(("/", "~")):
         return False
-    if re.match(r"^(\./)?(scripts|references|assets)/", target):
+    if re.match(r"^(\./)?" + markdown.PACKAGE_FOLDERS, target):
         return True
     return any(not option.startswith("..") and files.exact_case(option) for option in candidates(path, target.rstrip("/")))
 
@@ -316,15 +329,16 @@ def check_link(report, files, path, line, target):
     return False
 
 
-def check_bare_paths(report, files, path, text):
-    """反引号里的裸路径可能是运行时才生成的产物，找不到也不能算断链。"""
+def check_paths_in_code(report, files, path, text):
+    """反引号里的裸路径和命令里的路径，可能是运行时才生成的产物，也可能在用户的项目里，找不到不能算断链。"""
     seen = set()
-    for line, target in markdown.bare_paths(text):
-        if target in seen or any(files.exact_case(option) for option in candidates(path, target.rstrip("/"))):
-            continue
-        seen.add(target)
-        report.add_unverified("包内链接", "反引号里的 %s 在包里找不到，可能是断链，也可能是运行时才生成" % target,
-                              file=path, line=line)
+    for found, where, maybe in ((markdown.bare_paths(text), "反引号里", "是运行时才生成"),
+                                (markdown.command_paths(text), "命令里", "指用户项目里的文件，或者运行时才生成")):
+        for line, target in found:
+            if target in seen or any(files.exact_case(option) for option in candidates(path, target.rstrip("/"))):
+                continue
+            seen.add(target)
+            report.add_unverified("包内链接", "%s的 %s 在包里找不到，可能是断链，也可能%s" % (where, target, maybe), file=path, line=line)
 
 
 # 路径后面跟着「:行号」的是示例输出里的调用栈。
@@ -366,22 +380,22 @@ def check_artifacts(report, files):
     report.add_completed("运行产物", "%d 个文件，另有 %d 处产物" % (len(files.files), len(files.artifacts)))
 
 
-def runs_in_place(path):
-    return top_folder(path) not in (EVAL_FOLDER, "assets") and not is_test(path)
+def runs_in_place(files, path):
+    return top_folder(path) not in (EVAL_FOLDER,) + TEMPLATE_FOLDERS and not files.is_test(path)
 
 
 def runnable_scripts(files):
     """干活时会直接跑的脚本：[(路径, 后缀, 内容)]。"""
     found = [(path, suffix_of(path), files.text(path)) for path in files.files
-             if suffix_of(path) in security.SCRIPT_SUFFIXES and runs_in_place(path)]
+             if suffix_of(path) in security.SCRIPT_SUFFIXES and runs_in_place(files, path)]
     return [item for item in found if item[2] is not None]
 
 
 def read_python_scripts(report, files):
-    """返回 {相对路径: ScriptFacts}。评测和测试用的脚本干活时不跑；assets/ 下的是模板，要复制出去才跑。都不查。"""
+    """返回 {相对路径: ScriptFacts}。评测和测试用的脚本干活时不跑，模板要复制出去才跑，都不查。"""
     facts = {}
     for path in files.files:
-        if suffix_of(path) != ".py" or not runs_in_place(path):
+        if suffix_of(path) != ".py" or not runs_in_place(files, path):
             continue
         text = files.text(path)
         try:
@@ -428,8 +442,8 @@ def check_script_writes(report, files, facts):
               if suffix_of(path) in OTHER_SCRIPT_SUFFIXES and top_folder(path) == "scripts"]
     if others:
         report.add_not_checked("非 Python 脚本往哪里写", "只会读 Python，这些没查：" + "、".join(others))
-    if any(suffix_of(path) == ".py" and not runs_in_place(path) for path in files.files):
-        report.add_not_checked("测试、评测和 assets/ 下的脚本往哪里写", "干活时不会在 Skill 目录里直接跑它们，没查")
+    if any(suffix_of(path) == ".py" and not runs_in_place(files, path) for path in files.files):
+        report.add_not_checked("测试、评测和 assets/、templates/ 下的脚本往哪里写", "干活时不会在 Skill 目录里直接跑它们，没查")
     return details
 
 
@@ -467,17 +481,20 @@ def files_going_into_output(files, facts):
 
 
 def check_output_comments(report, files, going_out):
-    """会整份进产物的文件，注释也跟着进去。哪些该删由模型判断。"""
+    """会整份进产物的文件，注释可能跟着进去，合成一条。写出时去没去掉、哪些该删，由模型看。"""
+    found = []
     for path in sorted(going_out):
         comments = provenance.comment_lines(suffix_of(path), files.text(path) or "")
-        if not comments:
-            continue
-        shown = [{"line": line, "text": words if len(words) <= 120 else words[:120] + "…"} for line, words in comments[:4]]
+        if comments:
+            shown = [{"line": line, "text": words if len(words) <= 120 else words[:120] + "…"} for line, words in comments[:4]]
+            found.append({"file": path, "comment_lines": len(comments), "first_comments": shown})
+    if found:
+        count = sum(item["comment_lines"] for item in found)
         report.add_finding(
-            "comments-in-output", "注释", "有 %d 行注释会跟着进产物。开头几行：%s" % (
-                len(comments), "　".join("%d「%s」" % (item["line"], item["text"]) for item in shown)),
-            file=path, line=comments[0][0], evidence=common.INFERRED, goes_into_output=True,
-            comment_lines=len(comments), first_comments=shown)
+            "comments-in-output", "注释", "%d 个会进产物的文件里有注释，共 %d 行。写出时没有去掉的话，会跟着进产物。%s" % (len(found), count, "；".join(
+                "%s 有 %d 行，从第 %d 行起" % (item["file"], item["comment_lines"], item["first_comments"][0]["line"]) for item in found)),
+            file=found[0]["file"], line=found[0]["first_comments"][0]["line"], evidence=common.INFERRED, goes_into_output=True,
+            comment_lines=count, files=found)
     report.add_completed("进产物的注释", "%d 个会进产物的文件" % len(going_out))
 
 
@@ -560,6 +577,27 @@ def skill_folders(directory):
     return sorted(name for name in os.listdir(directory) if os.path.lexists(os.path.join(directory, name, "SKILL.md")))
 
 
+def skills_below(directory):
+    """给的多半是仓库根目录。往下找放着 Skill 的目录：[{directory, skills}]。"""
+    found = []
+    for folder, folders, _ in os.walk(directory):
+        below = os.path.relpath(folder, directory).replace(os.sep, "/")
+        folders[:] = sorted(name for name in folders if name != ".git" and name not in ARTIFACT_FOLDERS)
+        names = skill_folders(folder) if below != "." else []
+        if names:
+            found.append({"directory": below, "skills": names})
+        # Skill 目录里面不再找。
+        folders[:] = [name for name in folders if name not in names] if below.count("/") + 1 < LEVELS_BELOW or below == "." else []
+    return sorted(found, key=lambda item: item["directory"])
+
+
+def tell_where(directory, found):
+    report = common.Report("check.py")
+    report.add_unverified("目录", "这里没有 SKILL.md，下一层也没有。往下找到 %d 个，见「下面的 Skill」。改给其中一处再查" % sum(
+        len(item["skills"]) for item in found), blocks_pass=True)
+    return report.as_dict(directory=directory, found_below=found)
+
+
 def check_collection(directory, names):
     report = common.Report("check.py")
     descriptions = []
@@ -585,7 +623,7 @@ def check_collection(directory, names):
 def runtime_documents(files):
     """干活时用得上、又读得出文字的文件：{路径: 内容}。评测和测试用的不算。"""
     documents = {path: files.text(path) for path in files.files
-                 if top_folder(path) not in NON_RUNTIME_FOLDERS and not is_test(path)}
+                 if top_folder(path) not in NON_RUNTIME_FOLDERS and not files.is_test(path)}
     return {path: text for path, text in documents.items() if text is not None and "\0" not in text}
 
 
@@ -613,7 +651,7 @@ def check(directory):
     scripts_check.check_options(report, instructions, facts)
     text_check.check_references(report, instructions)
     text_check.check_repeats(report, instructions)
-    text_check.check_extra_docs(report, [path for path in files.files if top_folder(path) not in NON_RUNTIME_FOLDERS + ("assets",)],
+    text_check.check_extra_docs(report, [path for path in files.files if top_folder(path) not in NON_RUNTIME_FOLDERS + TEMPLATE_FOLDERS],
                                 instructions)
     evals = check_evals(report, files, fields, unread)
     security.check(report, documents, instructions, files, fields, unread)
@@ -650,6 +688,13 @@ def main():
         result = check_collection(directory, names)
         lines = ["%s 里的 %d 个 Skill：%s" % (os.path.basename(directory), len(names), result["status"])]
         common.print_result(result, args.format, lines + common.findings_text(result) + common.scope_text(result))
+        return result["exit_code"]
+    below = [] if any(name.lower() == "skill.md" for name in os.listdir(directory)) else skills_below(directory)
+    if below:
+        result = tell_where(directory, below)
+        lines = ["%s：%s" % (os.path.basename(directory), result["status"]), "", "下面的 Skill"]
+        lines += ["- %s（%d 个）：%s" % (item["directory"], len(item["skills"]), "、".join(item["skills"])) for item in below]
+        common.print_result(result, args.format, lines + common.scope_text(result))
         return result["exit_code"]
     result = check(directory)
     lines = ["%s：%s" % (result["skill"]["name"], result["status"])]

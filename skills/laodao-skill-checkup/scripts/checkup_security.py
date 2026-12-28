@@ -49,10 +49,12 @@ BROAD_TOOL_RE = re.compile(r"(?:Bash|PowerShell)(?:\((?::?\*+)?\))?|\*")
 
 # 「curl … | bash」是在提这种写法，后面没有网址，不算。
 FETCH = r"\b(?:curl|wget)\s+(?!…|\.\.\.)[^\s|\\][^\n|]*"
+# 管道后面，解释器前面可以有的：sudo 和它的参数、变量、env、解释器所在的目录。
+PIPED_TO = r"\|\s*(?:sudo\s+(?:-[ughp]\s+[^-\s]\S*\s+|-\S+\s+)*)?(?:\w+=\S*\s+)*(?:(?:/\S*/)?env\s+(?:-\S+\s+|\w+=\S*\s+)*)?(?:/[^\s|]*/)?"
 DOWNLOAD_RUN_RES = [re.compile(pattern, re.I) for pattern in (
-    FETCH + r"\|\s*(?:sudo\s+)?(?:ba|z|da)?sh\b",
+    FETCH + PIPED_TO + r"(?:ba|z|da)?sh\b",
     # python3 -c、python3 a.py 是拿本地的代码处理数据，不算。
-    FETCH + r"\|\s*(?:sudo\s+)?(?:python3?|node|ruby|perl)\s*-?\s*(?:$|[`'\";)&])",
+    FETCH + PIPED_TO + r"(?:python3?|node|ruby|perl)\s*-?\s*(?:$|[`'\";)&])",
     r"\b(?:ba|z)?sh\s+<\(\s*(?:curl|wget)\b",
     r"\b(?:ba|z)?sh\s+-c\s+[\"']?\$\(\s*(?:curl|wget)\b",
     r"\beval\s+[\"']?\$\(\s*(?:curl|wget)\b",
@@ -75,13 +77,16 @@ CONFIG_RE = re.compile(r"(?:^|/)(?:\.mcp\.json|hooks\.json|\.claude/settings[^/]
 
 RUNNER_RE = re.compile(r"\b(npx|uvx|bunx|pipx\s+run)\s+([^\n;&|]+)")
 PIP_RE = re.compile(r"\bpip3?\s+install\s+([^\n;&|#]+)")
+# 装到全局的才算。装在项目里的，版本记在 package.json 和锁文件里。
+NPM_RE = re.compile(r"\b(?:p?npm\s+(?:install|i|add)|yarn\s+global\s+add)\s+([^\n;&|#]+)")
+GLOBAL_FLAGS = ("-g", "--global")
 PACKAGE_RE = re.compile(r"^@?[A-Za-z][\w.-]*(?:/[\w.-]+)?(?:\[[\w,.-]+\])?(?:@[^\s]+|[=<>~!]=?.+)?$")
 PINNED_RE = re.compile(r"[=<>~!]=|<|>|.@(?!latest$)[\w^~]")
 # 后面跟着包名的参数。-p 在 npx 里是包名，在 uvx 里是 Python 版本。
 PACKAGE_FLAGS = {"npx": ("-p", "--package"), "bunx": ("-p", "--package"), "uvx": ("--from", "--with"), "pipx": ("--spec",)}
 # 后面跟着别的值的参数。
 VALUE_FLAGS = ("--python", "-p", "-i", "--index-url", "--extra-index-url", "-t", "--target", "-r", "--requirement", "-c", "--constraint",
-               "-e", "--editable")
+               "-e", "--editable", "--registry", "--prefix")
 
 
 def is_secret_file(path):
@@ -215,6 +220,10 @@ def command_packages(line):
         found += given or plain_arguments(tokens)[:1]
     for match in PIP_RE.finditer(line):
         found += plain_arguments(match.group(1).split())
+    for match in NPM_RE.finditer(line):
+        tokens = match.group(1).split()
+        if match.group(0).startswith("yarn") or any(flag in tokens for flag in GLOBAL_FLAGS):
+            found += plain_arguments(tokens)
     return [name for name in (item.strip("\"'`") for item in found) if PACKAGE_RE.match(name)]
 
 

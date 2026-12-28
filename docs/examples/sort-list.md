@@ -2,7 +2,7 @@
 
 - 被查的是 `sort-list`：把清单排好序，去掉重复项。
 - `docs/examples/sort-list`。合成样本，第 1 版。7 个文件，`SKILL.md` 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。
-- 第 26 次出，2026-12-27 21:33
+- 第 28 次出，2026-12-28 20:20
 
 能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。
 
@@ -484,7 +484,7 @@
 - **只放干活时用得上的内容**（`not-for-runtime`）：Skill 目录里的文件是给模型干活时用的。它怎么来的、为什么这样设计、改过几次，干活时用不上，放到别处去。这类内容写在会整份进产物的文件里，还会出现在每一份产物中。模型判断，最高标「一般」。依据：OpenAI 官方建议；查到段落这一层是本工具归纳。出处：OpenAI 的 skill-creator（旧版），What to Not Include in a Skill，<https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md>；本工具归纳，一个做页面的 Skill，经验文件里混了讲设计取舍的内容，模型每次读都多花 token。
 - **不放 README、变更日志和安装指南**（`extra-docs`）：Skill 目录是给模型干活时读的，不是给人看的项目首页。打包或发布时确实需要的可以留。脚本查，最高标「一般」。依据：OpenAI 官方建议。出处：OpenAI codex 仓的 skill-creator，What Not to Include，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>。
 - **随 Skill 发布的文件里不写出处**（`provenance-note`）：运行时用不上，模型读到就多花 token，还可能带出私有仓的名字。脚本查，最高标「一般」。依据：OpenAI 官方建议；查到注释这一层是本工具归纳。出处：OpenAI 的 skill-creator（旧版），What to Not Include in a Skill，<https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md>；OpenAI codex 仓的 skill-creator，What Not to Include，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>；本工具归纳，出处写在源文件的注释里，跟着整份内联，出现在每一份生成的页面里。
-- **会整份进产物的文件，不带只给开发者看的注释**（`comments-in-output`）：注释会出现在每一份产物里，增大体积，也可能带出开发时的说明。哪些该删要读了才知道。脚本查，最高标「待验证」。依据：本工具归纳。出处：本工具归纳，注入页面的脚本里有几十行维护用的注释，每一份页面都带着。
+- **会整份进产物的文件，不带只给开发者看的注释**（`comments-in-output`）：写出时没去掉的话，注释会出现在每一份产物里，增大体积，也可能带出开发时的说明。哪些该删要读了才知道。脚本查，最高标「待验证」。依据：本工具归纳。出处：本工具归纳，注入页面的脚本里有几十行维护用的注释，每一份页面都带着。
 
 #### 参考文件好找
 
@@ -525,8 +525,8 @@
 
 #### 脚本一看就会用
 
-- 【3.1 一般】**不读源码，就能用对自带的脚本和资源**（`usage-unclear`）：说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。照说明做一定出错的标严重，条件一满足就一定出错的也是，其余最高标一般。说明写清了、照着用结果却不对的，归 `script-result-wrong`。模型判断，最高标「严重」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳。出处：GitHub Copilot 文档，Enabling a skill to run a script，<https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md>；本工具归纳，照一个做页面的 Skill 做了四次，每次都去读自带脚本或资源的源码，原因是用法没写清。
-- 【3.2 一般】**自带的脚本照说明用，结果要对**（`script-result-wrong`）：看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般。照说明做一定出错的标严重，条件一满足就一定出错的也是，写明条件。说明没写清怎么用、结果在哪的，归 `usage-unclear`。模型判断，最高标「严重」。依据：本工具归纳。出处：本工具归纳，一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录。
+- 【3.1 一般】**不读源码，就能用对自带的脚本和资源**（`usage-unclear`）：说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。主路上照说明做一定出错，或者给出错的结果、丢数据、泄露信息，又没有提示的，标严重。其余标一般，少见而且会报错的也是。说明写清了、照着用结果却不对的，归 `script-result-wrong`。模型判断，最高标「严重」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳。出处：GitHub Copilot 文档，Enabling a skill to run a script，<https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md>；本工具归纳，照一个做页面的 Skill 做了四次，每次都去读自带脚本或资源的源码，原因是用法没写清。
+- 【3.2 一般】**自带的脚本照说明用，结果要对**（`script-result-wrong`）：看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般，少见而且会报错的也是。主路上照说明做一定出错，或者给出错的结果、丢数据、泄露信息，又没有提示的，标严重，只在某个条件下才这样的写明条件。说明没写清怎么用、结果在哪的，归 `usage-unclear`。模型判断，最高标「严重」。依据：本工具归纳。出处：本工具归纳，一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录。
 - **执行时不需要读自带脚本的源码**（`run-reads-source`）：多花时间和 token。通常说明文档没写清这个文件怎么用。脚本查，最高标「一般」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳。出处：Anthropic Skill 编写最佳实践，Provide utility scripts，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；本工具归纳，运行记录里，模型执行时去读自带脚本的源码，原因是 SKILL.md 没写清脚本的用法。
 - **照它运行的命令和脚本，不反复失败**（`run-command-fails`）：看用这一版的几次使用。报两种：说明里写的命令，在两次以上的使用里跑过，没有一次成功；自带脚本在两次以上的使用里失败，失败的次数过半。检查用的脚本以非 0 退出，可能是查出了问题，不是用错，先看它打印了什么。说明里的命令跑不通的，改成能跑的，或者写明先要准备什么。脚本查，最高标「一般」。依据：论文对 Skill 作者的建议；用几次使用来统计是本工具归纳。出处：论文 What Makes an Agent Skill Effective?，5 Discussion，对写 Skill 和用 Skill 的建议表，<https://arxiv.org/abs/2612.12725>；本工具归纳，两次以上、过半才报，是本工具定的。
 - **说明里写的参数，脚本要认**（`undefined-option`）：把说明里给自带 Python 脚本写的 `--参数`，和脚本里用 argparse 定义的对一遍。参数可能定义在别的模块里，所以只有全部自带脚本里都没有时才报。说明里要是在讲已经去掉的旧参数，不算问题。别的语言的脚本、收任意参数的脚本不查。脚本查，最高标「一般」。依据：论文的结论；只对参数是本工具定的。出处：论文 Why Static Skill Inconsistencies Do Not Equate to Runtime Risks，2.1 Agent Skills，<https://arxiv.org/abs/2610.18927>。

@@ -25,6 +25,8 @@ USE_MARKS = (b'"CommandExecution"', b'"FileChange"', b'"custom_tool_call"', b'"f
 # 不含 Skill 名也要带上的行：开头的会话信息，和子代理接到任务的那一行。
 CONTEXT_MARKS = (b'"type":"session_meta"', b"Message Type: NEW_TASK")
 SPEECH_MARKS = (b'"type":"session_meta"', b'"UserMessage"')
+# 宿主告诉模型有哪些 Skill 可用的那几行。
+LIST_MARKS = (b"### Available skills",)
 READ_WHOLE_FILE = False
 SESSION_VARIABLE = "CODEX_THREAD_ID"
 
@@ -35,9 +37,13 @@ VERSION_RE = re.compile(r"(\d+)\.(\d+)\.(\d+)(-.+)?")
 NAMES_ONLY, WITH_DESCRIPTIONS, UNKNOWN_LIST = "只给名字", "名字和描述都给", "不知道版本"
 # 这几个工具只是在等，时间算到所等的事上。
 WAITING_TOOLS = {"wait": "commands", "write_stdin": "commands", "wait_agent": "agents"}
+TOOL_KINDS = {"spawn_agent": records.AGENT, "request_user_input": records.ASK}
 SESSION_RE = re.compile(r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.jsonl(?:\.zst)?$")
 SKILL_RE = re.compile(r"\A\s*<skill>\s*<name>([^<]*)</name>\s*<path>([^<]*)</path>\n?(.*?)(?:\n?</skill>\s*)?\Z", re.S)
 REQUEST_RE = re.compile(r"^## My request(?: for Codex)?:\s*$", re.M)
+# 会话开头的 Skill 清单，和里面的每一条。名字里可能有冒号，后面不一定有描述。
+LIST_RE = re.compile(r"^### Available skills[ \t]*\n(.*?)(?=^###|\Z)", re.M | re.S)
+LISTED_RE = re.compile(r"^- (\S+?):?\s(?=.*\(file: )", re.M)
 OUTPUT_HEADER_RE = re.compile(r"\A(?:.*\n){0,6}?Output:\n")
 EXITED_RE = re.compile(r"^(?:Process exited with code|Exit code:) (\d+)", re.M)
 
@@ -80,6 +86,37 @@ def has_no_speech(path):
 
 def keep_speech(line):
     return b"item_completed" in line[:400] or b'"session_meta"' in line[:200]
+
+
+def skill_lists(rows):
+    """宿主每次给出可用清单时，清单里有哪些 Skill：[(行号, {名字})]。每次都是整份。
+    只看宿主写的几处。工具的输出、别人的话里也可能有同样的标题。"""
+    found = []
+    for number, text in rows:
+        try:
+            row = json.loads(text)
+        except ValueError:
+            continue
+        payload = row.get("payload") if isinstance(row, dict) else None
+        if not isinstance(payload, dict):
+            continue
+        holders = {"response_item": [payload], "compacted": payload.get("replacement_history")}.get(row.get("type")) or []
+        holders = [item for item in holders if isinstance(item, dict) and item.get("role") == "developer"]
+        if row.get("type") == "world_state":
+            holders = [payload]
+        lists = [match.group(1) for holder in holders for words in _strings(holder) for match in LIST_RE.finditer(words)]
+        if lists:
+            found.append((number, set(LISTED_RE.findall(lists[-1]))))
+    return found
+
+
+def _strings(value):
+    """嵌套的字典和列表里的每一段文字。"""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, (dict, list)):
+        for item in value.values() if isinstance(value, dict) else value:
+            yield from _strings(item)
 
 
 def version_of(rows):
@@ -193,6 +230,7 @@ class _Reader:
         self.has_records = False   # 有没有 token_usage_record
         self.last_total = None
         self.counts = []           # 旧版本的用量行
+        self.questions = {}        # 弹出的提问：{哪次调用: {问题的标识: 问题}}
         self.own_start = 0         # 子代理自己的内容从哪行开始
 
     def read(self, rows):
@@ -365,7 +403,11 @@ class _Reader:
             command = arguments.get("cmd") or arguments.get("command")
             self.old_calls.append((key, number, at, [(_command_text(command), arguments.get("workdir"))] if command else [], given))
         elif name != "apply_patch":     # 改文件另有 FileChange 一行
-            kind = records.AGENT if name == "spawn_agent" else records.OTHER
+            kind = TOOL_KINDS.get(name, records.OTHER)
+            if kind == records.ASK:
+                asked = _json_object(given).get("questions")
+                self.questions[key] = {item.get("id"): str(item.get("question") or "")
+                                       for item in (asked if isinstance(asked, list) else []) if isinstance(item, dict)}
             self.record.add_call(key, records.ToolCall(kind, name, number, at, detail=_readable(given),
                                                        activity=WAITING_TOOLS.get(name)))
 
@@ -377,6 +419,8 @@ class _Reader:
             if key in self.old_results and not record.calls[key].has_result:
                 at, number, output = self.old_results[key]
                 record.add_result(key, at, number, output)
+                if key in self.questions:
+                    self.add_answers(self.questions[key], at, number, output)
         if not self.has_records:
             for number, usage in self.counts:
                 self.usage(number, number, usage)
@@ -384,6 +428,19 @@ class _Reader:
             self.drop_copied()
         self.note_missing()
         return record.finish()
+
+    def add_answers(self, questions, at, number, output):
+        """用户在提问里选的，每个问题列成一步。没问成的只列原文，不说成用户的回答。"""
+        given = _json_object(output).get("answers")
+        found = False
+        for key, answer in (given if isinstance(given, dict) else {}).items():
+            chosen = answer.get("answers") if isinstance(answer, dict) else None
+            words = "；".join(str(item) for item in (chosen if isinstance(chosen, list) else []) if str(item).strip())
+            if words:
+                found = True
+                self.record.add_words(number, at, records.ANSWERED, "问：%s 答：%s" % (records.excerpt(questions.get(key) or key), words))
+        if not found:
+            self.record.add_words(number, at, "提问的结果", output)
 
     def add_old_commands(self):
         for key, number, at, commands, given in self.old_calls:

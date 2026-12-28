@@ -22,6 +22,8 @@ CONTEXT_MARKS = ()
 SPEECH_MARKS = (b'"USER_INPUT"',)
 # 工具结果靠先后顺序和调用对上，挑几行出来读不准，要读就读整份。
 READ_WHOLE_FILE = True
+# 记录里不写有哪些 Skill 可用。
+LIST_MARKS = ()
 SESSION_VARIABLE = None
 
 BY_SLASH = "斜杠命令"
@@ -91,6 +93,10 @@ def has_no_speech(path):
 
 def keep_speech(line):
     return True
+
+
+def skill_lists(rows):
+    return []
 
 
 # ── 用户说的话 ──────────────────────────────────────────

@@ -131,7 +131,7 @@ class SkillTarget:
     def add_declared_name(self, text):
         try:
             lines, _, _ = frontmatter.split_document(text)
-            field = frontmatter.parse(lines).get("name")
+            field = frontmatter.parse_known(lines)[0].get("name")
         except frontmatter.FrontmatterError:
             return
         if field and field.kind == "str":
@@ -431,6 +431,32 @@ def from_epoch(seconds):
 
 # ── 怎么用了被查的 Skill ─────────────────────────────────
 
+MISSING_FILE_RE = re.compile(r"(?i)no such file or directory|can't open file|cannot find module")
+# 只给一个文件时，读不到就以非 0 退出的命令。
+FAILS_WHEN_MISSING = ("cat", "bat", "head", "tail", "sed", "nl", "less", "more", "tac", "xxd")
+
+
+def _is_same_file(word, path):
+    """报错里写的路径是不是这个。命令里可能写的是相对路径、~ 或变量。"""
+    word = os.path.normpath(word)
+    if word == path or not word.startswith("/") and path.endswith("/" + word):
+        return True
+    return path.startswith(("~/", shell.UNKNOWN + "/")) and word.endswith(path[1:])
+
+
+def not_found(call, action):
+    """这一步要的文件不存在：输出里说了找不到它，或者只读这一个文件的命令以非 0 退出。"""
+    said = [re.split(r"[\s:'\"`‘’]+", line) for line in call.output.split("\n") if MISSING_FILE_RE.search(line)]
+    said = [words for words in said if any(word and _is_same_file(word, action.path) for word in words)]
+    # 同一个文件在一条命令里用了几次，只有几次都报了，才说得准是这一次。
+    same = [item for item in call.analysis.actions if item.path == action.path and item.op in ("read", "search", "exec")]
+    if said and len(said) >= len(same):
+        return True
+    alone = sum(item.command is action.command for item in call.analysis.actions) == 1
+    return (action.program in FAILS_WHEN_MISSING and alone and call.failed is not None and not call.background
+            and bool(shell.exit_status(call.analysis.commands, action.command, not call.failed, call.exit_code, call.output)))
+
+
 def _sent_together(before, call):
     """读的时候还没看到前一步的结果。没有消息标识的记录，看前一步那时返回了没有。"""
     if call.message is not None:
@@ -516,6 +542,8 @@ class SkillUse:
         inside = [path for path in map(self.inside, map(self.normal, filter(None, call.paths))) if path is not None]
         if call.unreadable and self.mentions(call.unreadable):
             self.unclear.append((call.line, "%s 里提到了它，看不出跑了什么命令" % call.name))
+        if call.kind in (READ, SEARCH) and call.failed:
+            return      # 没读到，不能说那一版里有这个文件
         if call.kind == READ:
             for path in filter(None, inside):
                 self.add_read(path, call.name, "一部分" if call.partial else "整份", call.line, call)
@@ -547,6 +575,8 @@ class SkillUse:
             if path is None:
                 continue
             if action.op in ("read", "search"):
+                if not_found(call, action):
+                    continue
                 self.add_read(path or ".", action.program, action.extent, call.line, call)
             elif action.op == "bulk_read":
                 self.unclear.append((call.line, "用 %s 成批读了 Skill 目录里的文件，看不出是哪些" % action.program))
@@ -592,7 +622,7 @@ class SkillUse:
         entry["times"] += 1
         entry["help_only"] += "--help" in action.args or "-h" in action.args
         entry["exit_zero" if status == 0 else "exit_unknown" if status is None else "exit_nonzero"] += 1
-        entry["runs"].append({"record_line": call.line, "exit_code": status})
+        entry["runs"].append({"record_line": call.line, "exit_code": status, "not_found": not_found(call, action)})
         self.script_calls.setdefault(id(call), (call, []))[1].append(path)
         self.script_roots.setdefault(call.line, self.root_of(action.path))
 
@@ -650,8 +680,9 @@ class SkillUse:
         return sorted(found, key=lambda item: item["record_line"])
 
     def not_in_target(self):
-        """用到了、但被查目录里没有的文件。这次运行自己写进去的不算。"""
+        """用到了、但被查目录里没有的文件。这次运行自己写进去的、当时也没找到的脚本，不算。"""
         written = {entry["path"] for entry in self.writes}
+        written |= {path for path, entry in self.scripts.items() if all(run["not_found"] for run in entry["runs"])}
         return [entry["path"] for entry in sorted(list(self.reads.values()) + list(self.scripts.values()),
                                                   key=lambda entry: entry["path"])
                 if entry["in_target"] is False and entry["path"] not in written]

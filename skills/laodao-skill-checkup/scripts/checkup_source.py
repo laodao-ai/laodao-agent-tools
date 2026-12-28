@@ -16,13 +16,17 @@ KINDS = {kind.name: kind for kind in (page_tools.MUST, page_tools.SUGGEST, page_
 
 RECORDS, RESULTS = "运行记录", "评测结果"
 CASES, NEIGHBOURS = "题库", "同目录的别的 Skill"
-# 规则和要点的 needs 里能写的材料。前两样看源文件开头，题库看被查的目录。
+# 有记录，而且至少一次写着是这一版。别的版本用得好不好，说明不了这一版。
+OWN_USES = "这一版的使用"
+ONLY_OTHERS = "运行记录里没有一次确定用的是这一版，要等这一版用过"
+# 规则和要点的 needs 里能写的材料。运行记录和评测结果看源文件开头，题库看被查的目录。
 # 一份报告只讲一个 Skill，最后一样总是没有。
-MATERIALS = (RECORDS, RESULTS, CASES, NEIGHBOURS)
+MATERIALS = (RECORDS, OWN_USES, RESULTS, CASES, NEIGHBOURS)
 HEAD_FIELDS = ("档次", "总评", "做什么", "目录", "版本", "规模", RECORDS, RESULTS, "评估日期")
 HEAD_OPTIONAL = (RESULTS,)
-# 这两项没有材料时，开头这样写。
-NONE = "没有"
+# 开头这两栏先写有或没有，后面跟标点再写细节。
+HAVE, NONE = "有", "没有"
+MATERIAL_RE = re.compile(r"(%s|%s)(?:[：:，,。；;、（(\n]|$)" % (NONE, HAVE))
 ITEM_FIELDS = ("级别", "依据", "理由", "原文", "证据原文", "这段在管什么", "有什么后果", "证据", "实际出现过", "建议")
 ITEM_OPTIONAL = ("理由", "证据原文")
 # 「实际出现过」写是或否，报告上标的字。
@@ -33,7 +37,6 @@ IS_THIS_VERSION, NOT_KNOWN = "是这一版", "看不出"
 # 「该用没用」的证据在没用上它的会话里，这时开头的运行记录照实写着没有。
 MISSED_RULE = "missed-trigger"
 RUN_FIELDS = ("Agent", "让它做什么", "做成了没有", "用时", "写了多少", "读了多少", "出了什么状况", IS_THIS_VERSION)
-RUN_OPTIONAL = (IS_THIS_VERSION,)
 NOTES = "说明"
 
 CONCLUSIONS, ITEMS, UNCHECKED, HARMLESS, GOOD, USAGE, EVALS = SECTIONS = (
@@ -230,10 +233,10 @@ class Reader:
         items = [part for part in sections[ITEMS] if part[0] == 3]
         self.read_items(items)
         self.read_unchecked(sections[UNCHECKED][0][3])
-        self.say_what_is_missing()
         self.report.harmless = self.placed(sections[HARMLESS][0][3], HARMLESS)
         self.read_good(sections[GOOD][0][3])
         self.read_usage(sections[USAGE])
+        self.say_what_is_missing()
         for name in (CONCLUSIONS, EVALS):
             self.report.texts[name] = sections[name][0][3].strip()
         for name in MUST_HAVE_TEXT:
@@ -261,6 +264,10 @@ class Reader:
             self.problem("开头", "Skill 名还是模板里的占位")
         self.report.head = self.fields(tops[0][3], HEAD_FIELDS, HEAD_OPTIONAL, "开头")
         self.report.head.setdefault(RESULTS, NONE)
+        for name, example in ((RECORDS, "%s：Claude Code 2 份" % HAVE), (RESULTS, "%s：3 道题，各 3 次" % HAVE)):
+            said = self.report.head.get(name, "")
+            if said and not PLACEHOLDER_RE.match(said) and not MATERIAL_RE.match(said):
+                self.problem("开头", "「%s」要以「有」或「没有」开头，后面跟标点，例如「%s」「%s：找过，没找到」" % (name, example, NONE))
 
     def sections(self):
         """{节名: [这一节，和它下面的 ###]}。少了哪一节就补一个空的，后面的核对照常走。"""
@@ -354,7 +361,8 @@ class Reader:
 
     def given(self):
         """开头写着有的材料：运行记录、评测结果。"""
-        return [name for name in (RECORDS, RESULTS) if not self.report.head.get(name, "").startswith(NONE)]
+        said = {name: MATERIAL_RE.match(self.report.head.get(name, "")) for name in (RECORDS, RESULTS)}
+        return [name for name, match in said.items() if match and match.group(1) == HAVE]
 
     def places(self, text, where, field):
         found = []
@@ -439,17 +447,20 @@ class Reader:
                     self.report.partly[name].append(said)
 
     def say_what_is_missing(self):
-        """有的要点要有运行记录或评测结果才能查。没有材料、又没有意见的，算没查，不算好；写明要什么才能查。"""
+        """有的要点要有运行记录或评测结果才能查。没有材料、又没有意见的，算没查，不算好；写明要什么才能查。
+        记录都不是这一版的，也算没有材料。"""
         report = self.report
         have = self.given()
-        report.materials = have + ([CASES] if self.has_cases else [])
+        own = RECORDS in have and bool(report.runs_by_version(YES))
+        report.materials = have + ([OWN_USES] if own else []) + ([CASES] if self.has_cases else [])
         for block in self.catalog.blocks:
             for point in block["points"]:
                 name = point["name"]
                 if "needs" not in point:
                     continue
                 if not report.has_material(point) and not report.counts(name):
-                    report.unchecked.setdefault(name, point["missing"])
+                    others = RECORDS in have and OWN_USES in point["needs"]
+                    report.unchecked.setdefault(name, ONLY_OTHERS if others else point["missing"])
                 if name in report.unchecked:
                     report.unchecked[name] = "%s。%s" % (report.unchecked[name].rstrip("。"), point["to_check"])
                 elif "only_records" in point and have == [RECORDS]:
@@ -469,8 +480,9 @@ class Reader:
             if title == NOTES:
                 self.report.usage_notes = body.strip()
                 continue
-            fields = self.fields(body, RUN_FIELDS, RUN_OPTIONAL, "使用 %s" % title)
-            if fields.setdefault(IS_THIS_VERSION, YES) not in (YES, NO, NOT_KNOWN):
+            fields = self.fields(body, RUN_FIELDS, (), "使用 %s" % title)
+            said = fields.setdefault(IS_THIS_VERSION, "")
+            if said and not PLACEHOLDER_RE.match(said) and said not in (YES, NO, NOT_KNOWN):
                 self.problem("使用 %s" % title, "「%s」只能写是、否或看不出" % IS_THIS_VERSION)
             self.report.runs.append(Run(title, fields))
 

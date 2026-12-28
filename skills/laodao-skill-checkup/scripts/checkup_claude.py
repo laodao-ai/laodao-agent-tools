@@ -16,6 +16,8 @@ RULE = ("Claude Code：Skill 工具、斜杠命令是确定的，记录里有载
 USE_MARKS = (b'"tool_use"', b"Base directory for this skill", b"<command-name>")
 CONTEXT_MARKS = ()
 SPEECH_MARKS = (b'"user"', b'"queued_command"')
+# 宿主告诉模型有哪些 Skill 可用的那几行。
+LIST_MARKS = (b'"skill_listing"',)
 READ_WHOLE_FILE = False
 SESSION_VARIABLE = "CLAUDE_CODE_SESSION_ID"
 
@@ -63,6 +65,20 @@ def has_no_speech(path):
 
 def keep_speech(line):
     return b'"tool_result"' not in line
+
+
+def skill_lists(rows):
+    """宿主每次给出可用清单时，清单里有哪些 Skill：[(行号, {名字})]。后来的只写新增的，和前面的合起来。"""
+    found, names = [], set()
+    for number, text in rows:
+        try:
+            given = json.loads(text).get("attachment")
+        except (ValueError, AttributeError):
+            continue
+        if isinstance(given, dict) and given.get("type") == "skill_listing" and isinstance(given.get("names"), list):
+            names = (set() if given.get("isInitial") else names) | {str(name) for name in given["names"]}
+            found.append((number, names))
+    return found
 
 
 # ── 用户说的话 ──────────────────────────────────────────

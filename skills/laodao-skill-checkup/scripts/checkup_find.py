@@ -1,5 +1,6 @@
 """在本机各家 Agent 的记录里找一个 Skill：哪些记录在用它，哪些地方用户说了相关的话却没用它。"""
 import os
+import re
 
 import checkup_agents as agents
 import checkup_codex as codex
@@ -335,29 +336,33 @@ def find_missed(target, directories, words):
     search.report.add_completed("找用户原话", "%s；%d 句含这些词" % (
         "，".join("%s %d 句" % item for item in spoken.items()), len(hits)))
     search.report.add_not_checked("算不算漏触发", "只列事实。用户那句话是不是在要这个 Skill 做的事，要读原话判断")
-    search.report.add_not_checked("当时装没装这个 Skill", "记录早于安装的日期时，没调用是正常的")
+    not_used = [hit["listed"] for hit in hits if not hit["used_this_turn"]]
+    listed = {"listed": not_used.count(True), "not_listed": not_used.count(False), "unknown": not_used.count(None)}
+    if listed["unknown"]:
+        search.report.add_not_checked("当时装没装这个 Skill", "没调用的有 %d 处，记录里没有当时的可用清单。那时还没装的话，没调用是正常的" % listed["unknown"])
     missed = [hit for hit in hits if hit["agent"] == codex.NAME and not hit["used_this_turn"]]
     by_version = [{"versions": versions, "count": sum(hit["codex_shows"] == shows for hit in missed), "look_at": advice}
                   for shows, versions, advice in CODEX_ADVICE]
-    return search.result(target, words=words, counts=counts(hits), spoken=spoken,
+    return search.result(target, words=words, counts=counts(hits), not_used_listed=listed, spoken=spoken,
                          codex_not_used=[item for item in by_version if item["count"]],
                          counts_by_agent={name: counts([hit for hit in hits if hit["agent"] == name]) for name in spoken},
                          hits=hits)
 
 
 def _missed_one(task):
-    """返回 ((每句话的标识, 含这些词的地方), 读不了的原因)。"""
+    """返回 ((每句话的标识, 含这些词的地方), 读不了的原因)。比的时候不看大小写和空格。"""
     key, path, target, words, names = task
     reader = agents.by_key(key)
     try:
         picked = files.pick(path, reader.SPEECH_MARKS, reader.keep_speech, time_mark=reader.TIME_MARK)
         said = reader.speech(picked.rows)
-        matched = [(mark, item, [word for word in words if word.lower() in item.text.lower()]) for mark, item in said]
+        matched = [(mark, item, [word for word in words if word_re(word).search(item.text)]) for mark, item in said]
         matched = [item for item in matched if item[2]]
         found = []
         if matched:
             _, record = _read_mentions(reader, path, names)
-            found = describe_hits(reader, path, matched, [item for _, item in said], record, target)
+            listings = files.pick(path, reader.LIST_MARKS, lambda line: True, time_mark=reader.TIME_MARK).rows if reader.LIST_MARKS else []
+            found = describe_hits(reader, path, matched, [item for _, item in said], record, target, reader.skill_lists(listings))
             version = codex.version_of(picked.rows) if reader is codex else None
             for hit in found:
                 hit["codex_version"] = version
@@ -367,7 +372,7 @@ def _missed_one(task):
         return None, exc.strerror or str(exc)
 
 
-def describe_hits(reader, path, matched, utterances, record, target):
+def describe_hits(reader, path, matched, utterances, record, target, skill_lists):
     loads, touches, others = [], [], []
     if record is not None:
         part, other = uses_of.split(record, target)
@@ -379,12 +384,15 @@ def describe_hits(reader, path, matched, utterances, record, target):
         now = next((touch for touch in touches if item.line <= touch[0] < turn_end), None)
         another = next((touch for touch in others if item.line <= touch[0] < turn_end), None)
         before = [load for load in loads if load.line < item.line]
+        # 清单常写在用户那句话后面，所以算到这一轮结束。
+        names = next((names for line, names in reversed(skill_lists) if line < turn_end), None)
         hits.append({
             "key": mark, "agent": reader.NAME, "record": path, "record_line": item.line, "at": local_time(item.at),
             "words": found, "said": records.excerpt(item.text, first_word(item.text, found)),
             "said_length": len(item.text), "full": item.text,
             "accepted_suggestion": item.accepted, "while_working": not item.starts_turn,
             "used_this_turn": {"record_line": now[0], "how": now[1], "inferred": now[1] in uses_of.INFERRED} if now else None,
+            "listed": None if names is None else any(uses_of.is_target(name, target) for name in names),
             "another_skill_this_turn": another[0] if another else None,
             "loaded_before": {"record_line": before[-1].line, "at": local_time(before[-1].at), "times": len(before)}
             if before else None,
@@ -400,10 +408,18 @@ def _touches(part):
     return sorted(found)
 
 
+def word_re(word):
+    """在原话里找这个词。中文和英文挨着时，有人加空格有人不加。"""
+    return re.compile(r"\s*".join(re.escape(char) for char in re.sub(r"\s+", "", word)), re.I)
+
+
 def first_word(text, words):
     """这些词在原话里的写法，截短时让它留在里面。"""
-    at = min(text.lower().find(word.lower()) for word in words)
-    return text[at:at + min(len(word) for word in words)]
+    first = min((word_re(word).search(text) for word in words), key=lambda match: match.start())
+    return re.sub(r"\s+", " ", first.group(0))
+
+
+LISTED_WORDS = {True: "当时的可用清单里有它", False: "当时的可用清单里没有它", None: "不知道当时的可用清单里有没有它"}
 
 
 def missed_text(result):
@@ -412,6 +428,10 @@ def missed_text(result):
              for name, c in result["counts_by_agent"].items()]
     lines = ["%s：%s" % (result["skill"]["name"], result["status"]), "找的词：%s" % "、".join(result["words"]), ""]
     lines += table(rows) + ["", "一轮从这句话算起，到用户下一次开口之前。"]
+    listed = result["not_used_listed"]
+    if any(listed.values()):
+        lines.append("没调用的 %d 处里，当时的可用清单里有它的 %d 处，没有的 %d 处，不知道的 %d 处。清单里没有它，模型就看不到它，不算漏触发。" % (
+            sum(listed.values()), listed["listed"], listed["not_listed"], listed["unknown"]))
     if result["codex_not_used"]:
         lines += ["", "Codex 没调用的，先看什么"]
         lines += ["- %s（%d 处）：%s。" % (item["versions"], item["count"], item["look_at"]) for item in result["codex_not_used"]]
@@ -443,6 +463,7 @@ def hit_lines(hit):
             hit["loaded_before"]["times"], hit["loaded_before"]["record_line"], hit["loaded_before"]["at"]))
     else:
         notes.append("此前这场会话里没有载入过")
+    notes.append(LISTED_WORDS[hit["listed"]])
     if hit["accepted_suggestion"]:
         notes.append("这句是界面给的建议，用户采用了")
     if hit["while_working"]:

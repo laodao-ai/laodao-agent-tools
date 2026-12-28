@@ -7,6 +7,7 @@
 
 源文件只写内容，写法见 assets/report-template.md。脚本负责编号、取原文、画概览图、算参考分、排版、列规则。
 输出 <名字>.md 和 <名字>.html，缺省和源文件放在一起。改了源文件就重跑，替换上一次的，接着记第几次出。
+输出目录名叫 skill-checkup 时，在里面放一个 .gitignore，报告不会跟着 git add . 提交。已经有就不动。
 页面是单个文件，断网能打开，可以划选文字写意见、复制意见。
 页面打开时先放一段开场动画，点一下跳过，--no-intro 不放。地址后面加 ?intro=wait 会停在第一帧，按空格才开始，录屏用。
 页面里记着源文件的绝对路径，复制意见时带上。报告要给别人看就加 --share：源文件和页面只写文件名，被查的目录只写目录名。
@@ -37,6 +38,8 @@ import checkup_to_markdown as to_markdown  # noqa: E402
 import checkup_to_page as to_page  # noqa: E402
 
 SOURCE_SUFFIX = ".source.md"
+# 用户没指定位置时，报告放当前目录下的这个目录。
+DEFAULT_FOLDER = "skill-checkup"
 
 
 def read_text(path):
@@ -50,6 +53,15 @@ def read_text(path):
 def write_text(path, text):
     with open(path, "w", encoding="utf-8", newline="") as handle:
         handle.write(text)
+
+
+def keep_out_of_git(folder):
+    """报告会引用会话原话。缺省的目录里放一个 .gitignore，里面的文件都不提交。返回要告诉用户的话。"""
+    path = os.path.join(folder, ".gitignore")
+    if os.path.basename(folder) != DEFAULT_FOLDER or os.path.lexists(path):
+        return []
+    write_text(path, "*\n")
+    return ["放了 %s：这个目录里的文件不会提交。想提交报告，删掉它" % path]
 
 
 def next_run(markdown_path, page_path):
@@ -108,10 +120,11 @@ def main():
         markdown = to_markdown.build(report, run, at)
         page = to_page.build(report, run, at, shown_source, not args.no_intro, args.share)
         os.makedirs(out, exist_ok=True)
+        ignored = keep_out_of_git(out)
         write_text(markdown_path, markdown)
         write_text(page_path, page)
         lines = [to_markdown.stamp_text(run, at), "Markdown：%s" % markdown_path,
-                 "页面：%s，%d KB" % (page_path, round(os.path.getsize(page_path) / 1024))]
+                 "页面：%s，%d KB" % (page_path, round(os.path.getsize(page_path) / 1024))] + ignored
     except (source.SourceError, cite.CiteError) as error:
         parser.error(str(error))
     except (OSError, UnicodeDecodeError) as error:

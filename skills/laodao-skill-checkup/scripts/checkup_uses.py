@@ -27,9 +27,10 @@ PART_IS_SAME = "只读了一部分，读到的相同"
 
 class Load:
     """一次载入。text 是载入的内容，记录里没有时是 None。
-    clean 说明内容就是文件本身；不是的话，是命令的输出，可能混着别的东西。base 是 Skill 目录，不知道时是 None。"""
+    clean 说明内容就是文件本身；不是的话，是命令的输出，可能混着别的东西。base 是 Skill 目录，不知道时是 None。
+    asked 是命令要了开头多少行，不是从头要的、又过了管道的是 None。"""
 
-    def __init__(self, how, line, at, text=None, whole=True, clean=True, with_frontmatter=False, base=None):
+    def __init__(self, how, line, at, text=None, whole=True, clean=True, with_frontmatter=False, base=None, asked=None):
         self.how = how
         self.line = line
         self.at = at
@@ -38,6 +39,10 @@ class Load:
         self.clean = clean
         self.with_frontmatter = with_frontmatter
         self.base = base
+        self.asked = asked
+
+
+FROM_THE_TOP_RE = re.compile(r"(?:第 1 到|前) (\d+) 行")
 
 
 def is_target(name, target):
@@ -52,9 +57,10 @@ def find_loads(record, target, use):
              if is_target(load.name, target) or load.base and os.path.basename(load.base.rstrip("/")) in target.names]
     for call, extent in use.skill_md_calls:
         clean = call.file_text is not None
+        asked = FROM_THE_TOP_RE.fullmatch(extent)
         loads.append(Load(BY_READING, call.line, call.at, (call.file_text if clean else call.output) or None,
                           extent == "整份" and not call.partial, clean, with_frontmatter=True,
-                          base=use.root_of_skill_md(call)))
+                          base=use.root_of_skill_md(call), asked=int(asked.group(1)) if asked else None))
     return sorted(loads, key=lambda load: load.line)
 
 
@@ -230,6 +236,10 @@ def _compare_loaded(load, skill_text):
     return _version(DIFFERENT, "%s有出入：%s" % (what, _difference(loaded, body)))
 
 
+# nl 和 cat -n 加的行号。
+LINE_NUMBER_RE = re.compile(r"(?m)^ *\d+(?:\t|$)")
+
+
 def _compare_reading(load, skill_text):
     whole, text = _clean(skill_text), _clean(load.text)
     if whole in text:
@@ -239,9 +249,15 @@ def _compare_reading(load, skill_text):
             return _version(DIFFERENT, "全文有出入：" + _difference(text, whole))
         return _version(SAME, PART_IS_SAME) if text in whole else _version(DIFFERENT, "只读了一部分，读到的有出入")
     # 用命令读的，输出里可能混着别的文件，只有认得出开头时才能断定不同。
-    first_lines = "\n".join(whole.split("\n")[:2])
-    if load.whole and first_lines in text and "Output too large" not in text and "truncated" not in text:
-        return _version(DIFFERENT, "用命令读的全文，里面找不到和被查目录相同的一份")
+    text = LINE_NUMBER_RE.sub("", text)
+    if whole in text:
+        return _version(SAME, "全文相同")
+    lines = whole.split("\n")
+    if "\n".join(lines[:2]) in text and "Output too large" not in text and "truncated" not in text:
+        if load.whole:
+            return _version(DIFFERENT, "用命令读的全文，里面找不到和被查目录相同的一份")
+        if load.asked and "\n".join(lines[:load.asked]).rstrip() not in text:
+            return _version(DIFFERENT, "用命令读的前 %d 行，和被查目录的前 %d 行有出入" % (load.asked, load.asked))
     return _version(UNKNOWN, "用命令读的，输出不完整或混了别的内容")
 
 

@@ -22,6 +22,9 @@ LIST_KEYS = ("evals", "cases", "tests", "test_cases", "queries", "examples")
 PROMPT_KEYS = ("prompt", "query", "input", "question")
 NAME_KEYS = ("name", "id")
 
+# 判断一个评分器松不松、查不查触发，要看的字段。
+GRADER_KEYS = ("type", "tool", "min", "max", "arm", "match", "pattern", "flags", "target", "exists")
+
 PASSES, FAILS, UNKNOWN = "能过", "过不了", "看不出"
 # 什么也没做，只说一句做完了。
 IDLE_REPLY = "好的，做完了。\nDone."
@@ -100,17 +103,21 @@ def _plain(field):
     return field.value
 
 
-def _read_markdown(text):
-    """返回 ({字段: 值}, 正文, 正文起始行号, 读不懂的原因)。没有 frontmatter 的，全文都是正文。"""
+def _read_markdown(text, needed=()):
+    """返回 ({字段: 值}, 正文, 正文起始行号, 读不懂的原因)。没有 frontmatter 的，全文都是正文。
+    读不懂的字段跳过去。needed 里有读不懂的，别的字段也不给：缺一个，算出来的就可能是反的。"""
     try:
         lines, body, line = frontmatter.split_document(text)
     except frontmatter.Missing:
         return {}, text, 1, None
     try:
-        fields = frontmatter.parse(_spread_flow_maps(lines))
+        fields, skipped = frontmatter.parse_known(_spread_flow_maps(lines))
     except frontmatter.FrontmatterError as exc:
         return {}, body, line, "开头的字段读不懂：%s" % exc.reason
-    return {key: _plain(value) for key, value in fields.items()}, body, line, None
+    if any(key in needed for key in skipped):
+        fields = {}
+    problem = "；".join("开头的 %s 读不懂：%s" % (key, item.reason) for key, item in skipped.items())
+    return {key: _plain(value) for key, value in fields.items()}, body, line, problem or None
 
 
 def _read_native(files, folder, names):
@@ -127,7 +134,7 @@ def _read_native(files, folder, names):
         _read_case_yaml(case, files.text(folder + "case.yaml") or "")
     for path in sorted(names):
         if path.startswith(folder + "graders/") and path.endswith(".md"):
-            fields, body, _, problem = _read_markdown(files.text(path) or "")
+            fields, body, _, problem = _read_markdown(files.text(path) or "", GRADER_KEYS)
             name = path[len(folder + "graders/"):-len(".md")]
             case.graders.append(Grader(name, fields, body, problem))
     skill_graders = [grader for grader in case.graders if grader.about_skill()]
@@ -147,7 +154,7 @@ def _read_case_yaml(case, text):
     if case.prompt:
         return
     try:
-        fields = {key: _plain(value) for key, value in frontmatter.parse(text.splitlines(), 1).items()}
+        fields = {key: _plain(value) for key, value in frontmatter.parse_known(text.splitlines(), 1)[0].items()}
     except frontmatter.FrontmatterError:
         fields = {}
     execution = fields.get("execution")
