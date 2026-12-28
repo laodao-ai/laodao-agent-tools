@@ -3,7 +3,7 @@ name: laodao-skill-checkup
 description: 评估 Agent Skill 现在的状态：哪些做得好，哪些做得不好，先改什么。读 SKILL.md 和自带文件，有运行记录时再看用时、token 和模型实际怎么用它。用户要「检查这个 Skill」「评估这些 Skill」、问一个 Skill「写得怎么样」「为什么慢」「为什么效果不好」时用。
 license: Apache-2.0
 metadata:
-  version: "0.3.0"
+  version: "0.3.1"
 ---
 
 # laodao-skill-checkup

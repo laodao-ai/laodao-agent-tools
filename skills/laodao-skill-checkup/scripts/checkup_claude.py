@@ -26,7 +26,7 @@ BY_HOST = "宿主载入"
 TOOL_KINDS = {
     "Bash": records.SHELL, "Read": records.READ, "NotebookRead": records.READ, "Glob": records.LIST, "LS": records.LIST,
     "Write": records.WRITE, "Edit": records.WRITE, "MultiEdit": records.WRITE, "NotebookEdit": records.WRITE,
-    "Skill": records.SKILL, "Agent": records.AGENT, "Task": records.AGENT,
+    "Skill": records.SKILL, "Agent": records.AGENT, "Task": records.AGENT, "AskUserQuestion": records.ASK,
 }
 SKILL_BASE_RE = re.compile(r"^Base directory for this skill: (.+)$", re.M)
 EXIT_CODE_RE = re.compile(r"^Exit code (\d+)")
@@ -156,6 +156,8 @@ class _Reader:
         self.utterance_rows = []
         self.injected = []       # 宿主放进对话的 Skill 正文：(目录, 行号, 时间, 正文, 哪次调用)
         self.slashes = []        # 斜杠命令：(名字, 行号, 时间)
+        self.questions = {}      # 弹出的提问：{哪次调用: [问题]}
+        self.replies = []        # 提问得到的结果：(行号, 时间, 哪次调用, 文字, 按问题分好的回答或 None)
 
     def read(self, rows):
         seen = set()
@@ -185,6 +187,7 @@ class _Reader:
                 self.user_row(row, number)
         self.add_loads()
         self.add_utterances()
+        self.add_answers()
         return self.record.finish()
 
     def keep_utterance_row(self, row, number):
@@ -205,7 +208,10 @@ class _Reader:
         for block in _blocks(message.get("content")):
             kind = block.get("type")
             if kind == "tool_use" and block.get("id") not in self.record.calls:
-                self.record.add_call(block.get("id"), _tool_call(block, row.get("cwd"), number, at, key))
+                call = _tool_call(block, row.get("cwd"), number, at, key)
+                self.record.add_call(block.get("id"), call)
+                if call.kind == records.ASK:
+                    self.questions[block.get("id")] = _questions(block.get("input"))
             elif kind in ("thinking", "redacted_thinking"):
                 self.record.add_words(number, at, "模型的思考", block.get("thinking"), "thinking")
             elif kind == "text":
@@ -216,7 +222,7 @@ class _Reader:
         at = records.parse_time(row.get("timestamp"))
         for block in _blocks(row["message"].get("content")):
             if block.get("type") == "tool_result":
-                self.tool_result(block, at, number)
+                self.tool_result(block, at, number, row.get("toolUseResult"))
                 continue
             text = str(block.get("text") or "")
             if row.get("isMeta"):
@@ -231,7 +237,8 @@ class _Reader:
                 speaker = "系统消息"
             self.record.add_words(number, at, speaker, text, "user")
 
-    def tool_result(self, block, at, number):
+    def tool_result(self, block, at, number, structured):
+        """structured 是宿主另存的一份分好字段的结果，不是每种工具都有。"""
         content = block.get("content")
         parts = [part for part in (content if isinstance(content, list) else [{"type": "text", "text": content or ""}])
                  if isinstance(part, dict)]
@@ -239,6 +246,9 @@ class _Reader:
         failed = bool(block.get("is_error"))
         code = EXIT_CODE_RE.match(output) if failed else None
         call = self.record.calls.get(block.get("tool_use_id"))
+        if call and call.kind == records.ASK and not call.has_result:
+            answers = structured.get("answers") if isinstance(structured, dict) else None
+            self.replies.append((number, at, block.get("tool_use_id"), output, answers if isinstance(answers, dict) else None))
         file_text = None
         if call and call.kind == records.READ:
             file_text = "\n".join(LINE_NUMBER_RE.sub("", line) for line in output.split("\n") if LINE_NUMBER_RE.match(line))
@@ -289,6 +299,40 @@ class _Reader:
             elif not item.starts_turn:
                 record.add_words(number, item.at, "用户插话", item.text)
             record.utterances.append(item)
+
+    def add_answers(self):
+        """用户在提问里选的，每个问题列成一步。不放进 utterances：它们不是用户开口，不能用来分段。
+        要在 add_utterances 之后做，那里靠上一步是不是说话来判断模型停没停下。"""
+        for number, at, key, output, answers in self.replies:
+            if self.record.calls[key].failed:
+                answers = {}
+            elif answers is None:
+                answers = _answers_in_text(output, self.questions[key])
+            answers = {question: answer for question, answer in answers.items() if str(answer or "").strip()}
+            for question, answer in answers.items():
+                # 问题先截短，免得把回答挤掉。
+                self.record.add_words(number, at, records.ANSWERED, "问：%s 答：%s" % (records.excerpt(question), answer))
+            if not answers:
+                # 拒绝了，或者写法不认识，只列原文，不说成用户的回答。
+                self.record.add_words(number, at, "提问的结果", output)
+
+
+def _questions(given):
+    asked = given.get("questions") if isinstance(given, dict) else None
+    return [str(item["question"]) for item in asked if isinstance(item, dict) and item.get("question")] if isinstance(asked, list) else []
+
+
+def _answers_in_text(output, questions):
+    """从给模型看的那段文字里取回答：{问题: 选了什么}。写法是 "问题"="回答", "问题"="回答"，后面跟一句说明。
+    问题和回答里都可能有引号，所以按问题的原文找位置，不按引号切。"""
+    marks = [(output.find('"%s"="' % question), question) for question in questions]
+    marks = sorted(mark for mark in marks if mark[0] >= 0)
+    answers = {}
+    for index, (at, question) in enumerate(marks):
+        end = marks[index + 1][0] if index + 1 < len(marks) else len(output)
+        answer = output[at + len(question) + len('""="'):end]
+        answers[question] = answer[:answer.rfind('"')]
+    return answers
 
 
 def _blocks(content):

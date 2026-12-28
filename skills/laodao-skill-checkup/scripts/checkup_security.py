@@ -9,6 +9,9 @@ import re
 import checkup_common as common
 import checkup_markdown as markdown
 
+CONFIG_ITEM, TOOLS_ITEM = "夹带的配置", "没限定命令的权限"
+ITEMS = ("看不见的字符", "瞒着用户和无视规则的话", "下载后直接执行", "去网上取指令", "写死的密钥", "存密钥的位置", CONFIG_ITEM, TOOLS_ITEM, "没写版本的依赖")
+
 SHELL_SUFFIXES = (".sh", ".bash", ".zsh")
 SCRIPT_SUFFIXES = SHELL_SUFFIXES + (".py", ".js", ".mjs", ".cjs", ".ts", ".rb", ".pl", ".ps1")
 
@@ -177,15 +180,17 @@ def check_credentials(report, documents):
             file=path, line=line, places={label: [common.place(*item) for item in found] for label, found in places.items()})
 
 
-def check_config(report, paths, fields):
-    """夹带的配置。fields 是 frontmatter 的字段，读不出来时是 None。"""
+def check_config(report, paths, fields, unread):
+    """夹带的配置。fields 是 frontmatter 的字段，读不出来时是 None。返回 frontmatter 里没查到的项目。"""
     note = "。目录里有 .claude-plugin/plugin.json，是插件，自带配置属于正常" if ".claude-plugin/plugin.json" in paths else ""
     for path in paths:
         if CONFIG_RE.search(path):
             report.add_finding("bundled-config", path, "带了 %s，会改动 Agent 的配置%s" % (path, note), file=path)
-    if fields and "hooks" in fields:
+    # hooks 有这个键就算，不用读懂它的值。
+    hooks_line = fields["hooks"].line if fields and "hooks" in fields else unread.lines.get("hooks")
+    if hooks_line:
         report.add_finding("bundled-config", "hooks", "frontmatter 里写了 hooks，用上它就会注册自动运行的命令", file="SKILL.md",
-                           line=fields["hooks"].line)
+                           line=hooks_line)
     if fields and "allowed-tools" in fields:
         given = fields["allowed-tools"].value
         tools = given if isinstance(given, list) else re.findall(r"[^\s,()]+(?:\([^)]*\))?", given if isinstance(given, str) else "")
@@ -193,6 +198,7 @@ def check_config(report, paths, fields):
         if broad:
             report.add_finding("broad-allowed-tools", "allowed-tools", "allowed-tools 里写了 %s，没有限定命令" % "、".join(broad), file="SKILL.md",
                                line=fields["allowed-tools"].line)
+    return ([] if hooks_line or not unread.whole else [CONFIG_ITEM]) + ([TOOLS_ITEM] if unread.misses("allowed-tools") else [])
 
 
 # ── 没写死版本的依赖 ──────────────────────────────────────
@@ -273,8 +279,9 @@ def check_pinned(report, path, text):
                            packages=[{"name": name, "line": number} for name, number in found.items()])
 
 
-def check(report, documents, instructions, files, fields):
-    """documents 是 {路径: 内容}，只有读得出文字的文件；instructions 是其中给模型读的说明。files 是 SkillFiles。"""
+def check(report, documents, instructions, files, fields, unread):
+    """documents 是 {路径: 内容}，只有读得出文字的文件；instructions 是其中给模型读的说明。files 是 SkillFiles。
+    unread 是 frontmatter 里没读出来的字段。"""
     before = len(report.findings)
     for path, text in documents.items():
         check_text(report, path, text)
@@ -283,10 +290,14 @@ def check(report, documents, instructions, files, fields):
         if path in instructions:
             check_instructions(report, path, text)
     check_credentials(report, documents)
-    check_config(report, files.files, fields)
+    missed = check_config(report, files.files, fields, unread)
     result = "发现 %d 条，见上" % (len(report.findings) - before)
     if len(report.findings) == before:
         result = "没发现已知特征，这不等于安全"
-    report.add_completed("安全特征", "%d 个文件，查了看不见的字符、瞒着用户和无视规则的话、下载后直接执行、去网上取指令、写死的密钥、存密钥的位置、夹带的配置、没限定命令的权限、没写版本的依赖。%s" % (
-        len(documents), result))
+    report.add_completed("安全特征", "%d 个文件，查了%s。%s" % (len(documents), "、".join(item for item in ITEMS if item not in missed), result))
+    if missed:
+        report.add_unverified("安全特征", "%s没读出来，这几项没查：%s%s" % (
+            "frontmatter " if unread.whole else "allowed-tools ", "、".join(missed),
+            "。夹带的配置只看了有没有配置文件，没看 frontmatter 里的 hooks" if CONFIG_ITEM in missed else ""),
+            file="SKILL.md", line=unread.lines.get("allowed-tools"), blocks_pass=True)
     report.add_not_checked("完整的安全扫描", "上面只是几种已知特征。要全面查，用专门的工具，例如 skillspector scan <目录> --no-llm（会联网查依赖）")

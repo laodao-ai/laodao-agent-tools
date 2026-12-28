@@ -54,7 +54,7 @@ class SkillFiles:
         self.root = root
         self.files = []
         self.artifacts = []
-        self.outside_links = []
+        self.outside_links = []     # SKILL.md 不算在内：各家 Agent 都会顺着链接读它，要照常查
         self.secrets = []
         self.unreadable = []
         self.written_secrets = {}   # {路径: [(行号, 是哪一种密钥)]}，读过内容的文件才有
@@ -73,7 +73,7 @@ class SkillFiles:
                 path = os.path.join(folder, name)
                 if name in ARTIFACT_FILES or name.endswith(ARTIFACT_SUFFIXES):
                     self.artifacts.append(self.relative(path))
-                elif os.path.islink(path) and not self.contains(os.path.realpath(path)):
+                elif os.path.islink(path) and not self.contains(os.path.realpath(path)) and self.relative(path) != "SKILL.md":
                     self.outside_links.append(self.relative(path))
                 elif security.is_secret_file(name):
                     self.secrets.append(self.relative(path))
@@ -131,48 +131,62 @@ def suffix_of(path):
 
 # ── 开放规范 ───────────────────────────────────────────
 
+SPEC_FIELDS_CHECKED = ("name", "description", "compatibility", "metadata", "allowed-tools")
+
+
 def check_spec(report, files, folder_name):
-    """返回 {字段名: 字段}。读不出来时返回 None。"""
+    """返回 ({字段名: 字段}, 没读出来的字段)。没有 frontmatter，或整个没读出来时，前一项是 None。"""
     names = os.listdir(files.root)
     if "SKILL.md" not in names:
         similar = [name for name in names if name.lower() == "skill.md"]
         message = "文件名是 %s，要改成 SKILL.md，大小写要一致" % similar[0] if similar else "目录里没有 SKILL.md"
         report.add_finding("skill-md-missing", "SKILL.md", message, file=similar[0] if similar else None)
         report.add_completed("开放规范", "没有 SKILL.md，其余条款不适用")
-        return None
+        return None, frontmatter.Unread()
     text = files.text("SKILL.md")
-    if text is None:
-        report.add_unverified("开放规范", "SKILL.md 读不了，或不是 UTF-8", file="SKILL.md", blocks_pass=True)
-        return None
+    if text is None or "\0" in text:
+        reason = "SKILL.md 读不了，或不是 UTF-8" if text is None else "SKILL.md 里有 NUL 字符，不是正常的文本，没有往下查"
+        report.add_unverified("开放规范", reason, file="SKILL.md", blocks_pass=True)
+        return None, frontmatter.Unread(whole=True)
     try:
         lines, body, body_line = frontmatter.split_document(text)
     except frontmatter.Missing as exc:
         report.add_finding("frontmatter-missing", "frontmatter", exc.reason, file="SKILL.md", line=exc.line)
         report.add_completed("开放规范", "没有 frontmatter，字段的条款不适用")
-        return None
+        return None, frontmatter.Unread()
     if not body.strip():
         report.add_finding("body-missing", "正文", "frontmatter 后面没有正文", file="SKILL.md")
     text_check.check_body_length(report, body, body_line)
     try:
-        fields = frontmatter.parse(lines)
+        fields, skipped = frontmatter.parse_known(lines)
     except frontmatter.InvalidYaml as exc:
         report.add_finding("frontmatter-invalid", "frontmatter", exc.reason, file="SKILL.md", line=exc.line)
         report.add_unverified("开放规范", "frontmatter 不是合法的 YAML，字段的条款没法查，改好后重跑",
                               file="SKILL.md", line=exc.line, blocks_pass=True)
-        return None
+        return None, frontmatter.Unread(frontmatter.top_level_keys(lines), whole=True)
     except frontmatter.Unsupported as exc:
         report.add_unverified("开放规范", "frontmatter 解析不了：%s。字段的条款没查" % exc.reason,
                               file="SKILL.md", line=exc.line, blocks_pass=True)
-        return None
-    check_name(report, fields.get("name"), folder_name)
-    check_description(report, fields.get("description"))
+        return None, frontmatter.Unread(frontmatter.top_level_keys(lines), whole=True)
+    for key, item in skipped.items():
+        report.add_unverified("开放规范", "字段 %s 的值没读懂（第 %d 行：%s），只跳过了这一个字段" % (key, item.reason_line, item.reason),
+                              file="SKILL.md", line=item.line, blocks_pass=True)
+    if "name" not in skipped:
+        check_name(report, fields.get("name"), folder_name)
+    if "description" not in skipped:
+        check_description(report, fields.get("description"))
     check_optional_fields(report, fields)
-    report.add_completed("开放规范", "SKILL.md、frontmatter、name、description、compatibility、metadata、allowed-tools")
-    return fields
+    checked = ["SKILL.md"] + ([] if skipped else ["frontmatter"]) + [name for name in SPEC_FIELDS_CHECKED if name not in skipped]
+    report.add_completed("开放规范", "、".join(checked))
+    return fields, frontmatter.Unread({key: item.line for key, item in skipped.items()})
+
+
+def has_text(field):
+    return field is not None and field.kind not in ("null", "map", "list") and bool(field.value.strip())
 
 
 def check_name(report, field, folder_name):
-    if field is None or field.kind in ("null", "map", "list") or not field.value:
+    if not has_text(field):
         report.add_finding("name-missing", "name", "没有写 name，或不是文字", file="SKILL.md",
                            line=field.line if field else 1)
         return
@@ -196,7 +210,7 @@ def check_name(report, field, folder_name):
 
 
 def check_description(report, field):
-    if field is None or field.kind in ("null", "map", "list") or not field.value.strip():
+    if not has_text(field):
         report.add_finding("description-missing", "description", "没有写 description，或是空的，或不是文字",
                            file="SKILL.md", line=field.line if field else 1)
     elif len(field.value) > 1024:
@@ -518,7 +532,7 @@ def has_cases(files):
     return any(CASE_RE.search(path) for path in eval_files(files))
 
 
-def check_evals(report, files, fields):
+def check_evals(report, files, fields, unread):
     """有没有题，题出得好不好。返回放进输出的内容。"""
     inside = eval_files(files)
     if not has_cases(files):
@@ -528,6 +542,11 @@ def check_evals(report, files, fields):
     name = fields["name"].value if fields and fields.get("name") and isinstance(fields["name"].value, str) else os.path.basename(files.root)
     manual_only = bool(fields and fields.get("disable-model-invocation")
                        and str(fields["disable-model-invocation"].value).lower() == "true")
+    if "disable-model-invocation" in unread.lines and has_cases(files):
+        # 只许手动调用的 Skill，题面点名是对的。看不出是不是这一种，就不能说点名点错了。
+        manual_only = True
+        report.add_unverified("题库", "disable-model-invocation 没读出来，没查题面该不该点它的名字、有没有不该用它的题",
+                              file="SKILL.md", line=unread.lines["disable-model-invocation"], blocks_pass=True)
     return evals_check.check(report, files, name, manual_only)
 
 
@@ -537,7 +556,8 @@ def skill_folders(directory):
     """目录自己不是 Skill、下一层有 Skill 时，返回那些子目录的名字。"""
     if os.path.lexists(os.path.join(directory, "SKILL.md")):
         return []
-    return sorted(name for name in os.listdir(directory) if os.path.isfile(os.path.join(directory, name, "SKILL.md")))
+    # 用 lexists：指向的文件没了的软链接也算，后面会写明它读不出来。
+    return sorted(name for name in os.listdir(directory) if os.path.lexists(os.path.join(directory, name, "SKILL.md")))
 
 
 def check_collection(directory, names):
@@ -547,12 +567,14 @@ def check_collection(directory, names):
         place = name + "/SKILL.md"
         try:
             with open(os.path.join(directory, name, "SKILL.md"), encoding="utf-8") as handle:
-                field = frontmatter.parse(frontmatter.split_document(handle.read())[0]).get("description")
+                fields, _ = frontmatter.parse_known(frontmatter.split_document(handle.read())[0])
         except (OSError, UnicodeDecodeError, frontmatter.FrontmatterError):
-            report.add_unverified("描述重叠", "描述读不出来，没有比", file=place)
-            continue
-        if field is not None and isinstance(field.value, str):
+            fields = {}
+        field = fields.get("description")
+        if has_text(field):
             descriptions.append((name, field.value, field.line))
+        else:
+            report.add_unverified("描述重叠", "描述读不出来，或者没有写，没有比", file=place, blocks_pass=True)
     text_check.check_overlap(report, descriptions)
     report.add_not_checked("每个 Skill 自己的问题", "这里只比了描述。每个 Skill 要单独跑一次 check.py")
     return report.as_dict(collection={"directory": directory, "skills": names})
@@ -576,7 +598,7 @@ def check(directory):
         report.add_unverified("目录", "软链接，没有跟进去查", file=path)
     for path in files.secrets:
         report.add_unverified("目录", "名字像存密钥的文件，没有读内容。看它该不该放在这里", file=path)
-    fields = check_spec(report, files, os.path.basename(directory))
+    fields, unread = check_spec(report, files, os.path.basename(directory))
     outside = check_links(report, files)
     check_artifacts(report, files)
     facts = read_python_scripts(report, files)
@@ -593,9 +615,9 @@ def check(directory):
     text_check.check_repeats(report, instructions)
     text_check.check_extra_docs(report, [path for path in files.files if top_folder(path) not in NON_RUNTIME_FOLDERS + ("assets",)],
                                 instructions)
-    evals = check_evals(report, files, fields)
-    security.check(report, documents, instructions, files, fields)
-    hosts.check(report, documents, instructions, fields, documents.get(hosts.CODEX_CONFIG))
+    evals = check_evals(report, files, fields, unread)
+    security.check(report, documents, instructions, files, fields, unread)
+    hosts.check(report, documents, instructions, fields, unread, documents.get(hosts.CODEX_CONFIG))
     if any(top_folder(path) in NON_RUNTIME_FOLDERS for path in files.files):
         report.add_not_checked("评测和测试目录里的安全特征", "干活时不读，也常放着反例，没查")
     report.add_not_checked("要读懂才能判断的", "目标还是做法、是不是空话、该不该交给脚本，由模型判断")
@@ -619,6 +641,10 @@ def main():
     directory = os.path.abspath(args.directory)
     if not os.path.isdir(directory):
         parser.error("目录不存在：%s" % args.directory)
+    try:
+        os.listdir(directory)
+    except OSError as exc:
+        parser.error("目录读不了：%s（%s）" % (args.directory, "没有读权限" if isinstance(exc, PermissionError) else exc.strerror))
     names = skill_folders(directory)
     if names:
         result = check_collection(directory, names)
@@ -641,4 +667,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(common.run(main))

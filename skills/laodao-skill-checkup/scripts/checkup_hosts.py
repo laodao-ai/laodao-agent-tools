@@ -14,6 +14,9 @@ PRIVATE_FIELDS = {
     "Grok Build（原 Cursor）": ("paths", "disable-model-invocation", "icon", "color", "globs"),
     "VS Code": ("argument-hint", "user-invocable", "disable-model-invocation", "context"),
 }
+CUT_ITEM, LIMIT_ITEM = "描述截断", "手动调用的限制"
+# 要看 frontmatter 才能查的几项。
+FIELD_ITEMS = ("私有字段", CUT_ITEM, LIMIT_ITEM, "正文里会被换掉的 $ 加数字")
 CLAUDE_LISTING_CHARS = 1536
 CODEX_CONFIG = "agents/openai.yaml"
 CODEX_LIMIT_RE = re.compile(r"^\s*allow_implicit_invocation\s*:\s*false\b", re.M | re.I)
@@ -29,13 +32,14 @@ FEATURES = (
 ARGUMENT_MARK_RE = re.compile(r"(?<![\\A-Z])\$\d(?!\d)")
 
 
-def check_fields(report, fields):
+def check_fields(report, lines):
+    """lines 是 {字段名: 行号}。只看写了哪些字段，值没读出来的也算。"""
     known, unknown = [], []
-    for key, field in fields.items():
+    for key, line in sorted(lines.items(), key=lambda item: item[1]):
         if key in SPEC_FIELDS:
             continue
         hosts = [host for host, names in PRIVATE_FIELDS.items() if key in names]
-        (known if hosts else unknown).append((key, field.line, hosts))
+        (known if hosts else unknown).append((key, line, hosts))
     if known:
         report.add_finding(
             "private-field", "私有字段", "用了规范以外的字段：%s。只在这几家用就可以留" % "；".join(
@@ -82,9 +86,9 @@ def check_features(report, documents, instructions):
                 file=path, line=int(line), places=places)
 
 
-def check_argument_marks(report, fields, skill_md):
-    """正文里会被当成参数换掉的 $ 加数字。frontmatter 声明了参数的，是有意这样写。"""
-    if "argument-hint" in fields or "arguments" in fields:
+def check_argument_marks(report, lines, skill_md):
+    """正文里会被当成参数换掉的 $ 加数字。frontmatter 声明了参数的，是有意这样写。lines 是 {字段名: 行号}。"""
+    if "argument-hint" in lines or "arguments" in lines:
         return
     _, body, first_line = frontmatter.split_document(skill_md)
     found = [(number, mark) for number, line in enumerate(body.split("\n"), first_line) for mark in ARGUMENT_MARK_RE.findall(line)]
@@ -95,13 +99,25 @@ def check_argument_marks(report, fields, skill_md):
             file="SKILL.md", line=found[0][0], lines=sorted({number for number, _ in found}))
 
 
-def check(report, documents, instructions, fields, codex_config):
-    """fields 读不出来时是 None，这时只查正文和脚本。"""
+def check(report, documents, instructions, fields, unread, codex_config):
+    """fields 读不出来时是 None，这时只查正文和脚本。unread 是没读出来的字段。"""
+    missed = list(FIELD_ITEMS) if unread.whole else []
     if fields is not None:
-        check_fields(report, fields)
-        check_description_cut(report, fields)
-        check_invocation(report, fields, codex_config)
-        check_argument_marks(report, fields, documents["SKILL.md"])
+        lines = {key: field.line for key, field in fields.items()}
+        lines.update(unread.lines)
+        check_fields(report, lines)
+        check_argument_marks(report, lines, documents["SKILL.md"])
+        if unread.misses("description", "when_to_use"):
+            missed.append(CUT_ITEM)
+        else:
+            check_description_cut(report, fields)
+        if unread.misses("disable-model-invocation"):
+            missed.append(LIMIT_ITEM)
+        else:
+            check_invocation(report, fields, codex_config)
     check_features(report, documents, instructions)
+    completed = [item for item in FIELD_ITEMS if item not in missed] if fields is not None else []
     report.add_completed("换一家 Agent", "%s %d 个文件里只有某一家认的写法" % (
-        "私有字段、描述截断、手动调用的限制、正文里会被换掉的 $ 加数字，以及" if fields is not None else "", len(documents)))
+        "、".join(completed) + "，以及" if completed else "", len(documents)))
+    if missed:
+        report.add_unverified("换一家 Agent", "要用的字段没读出来，这几项没查：%s" % "、".join(missed), file="SKILL.md", blocks_pass=True)

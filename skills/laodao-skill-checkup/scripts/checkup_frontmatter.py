@@ -36,10 +36,38 @@ class Field:
         self.line = line
 
 
+class Skipped:
+    """值没读懂、跳过去的字段。line 是键所在的行，reason_line 是读不懂的那一行。"""
+
+    def __init__(self, line, reason_line, reason):
+        self.line = line
+        self.reason_line = reason_line
+        self.reason = reason
+
+
+class Unread:
+    """哪些字段没读出来。whole 为真时一个都没读出来。
+
+    lines 是 {字段名: 行号}，只知道写了这个键，不知道值。
+    """
+
+    def __init__(self, lines=None, whole=False):
+        self.lines = lines or {}
+        self.whole = whole
+
+    def misses(self, *names):
+        """要用这些字段的检查能不能做。有一个没读出来就返回真。"""
+        return self.whole or any(name in self.lines for name in names)
+
+
 KEY_RE = re.compile(r"""^(?P<key>"[^"]*"|'[^']*'|[^\s"'#&*!|>%@`\[\]{},?:-][^:#]*?|[-?:][^\s:#][^:#]*?)\s*:(?:[ \t]+(?P<rest>.*))?$""")
 BLOCK_RE = re.compile(r"^([|>])([+-]?)\s*(?:#.*)?$")
 NUMBER_RE = re.compile(r"^[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$")
 DATE_RE = re.compile(r"^\d{4}-\d{1,2}-\d{1,2}(?:[Tt ].*)?$")
+# 合法、但 KEY_RE 不认的键：? 开头的，带引号又有转义的，名字里有 # 或冒号的。
+ODD_KEY_RE = re.compile(r"""^(?:[?:](?:\s|$)|"(?:[^"\\]|\\.)*"\s*:(?:\s|$)|'(?:[^']|'')*'\s*:(?:\s|$)|[^"'].*?:(?:\s|$))""")
+# 值前面的锚点和类型标记。
+PROPERTIES_RE = re.compile(r"^(?:[&!]\S*(?:\s+|$))+")
 SIMPLE_ESCAPES = {"0": "\0", "a": "\a", "b": "\b", "t": "\t", "n": "\n", "v": "\v", "f": "\f", "r": "\r",
                   "e": "\x1b", " ": " ", '"': '"', "/": "/", "\\": "\\", "N": "\x85", "_": "\xa0",
                   "L": "\u2028", "P": "\u2029"}
@@ -58,12 +86,39 @@ def split_document(text):
 
 
 def parse(lines, first_line=2):
-    """返回 {键: Field}。first_line 是这些行在文件里的起始行号。"""
-    parser = _Parser(lines, first_line)
+    """返回 {键: Field}。first_line 是这些行在文件里的起始行号。有一处读不懂就整个不读，抛 Unsupported。"""
+    return _parse(_Parser(lines, first_line))
+
+
+def parse_known(lines, first_line=2):
+    """返回 ({键: Field}, {键: Skipped})。读不懂的顶层字段跳过去，其余照读。
+
+    看不出那个字段到哪里结束时，仍抛 Unsupported。
+    """
+    skipped = {}
+    return _parse(_Parser(lines, first_line, skipped)), skipped
+
+
+def _parse(parser):
     fields = parser.mapping(0)
     if parser.skip_blank():
         raise InvalidYaml(parser.line_number(), "缩进对不上")
     return fields
+
+
+def top_level_keys(lines, first_line=2):
+    """返回 {键: 行号}。只看顶格写的键，不解析。整个读不出来时，用它看写了哪些字段。"""
+    found = {}
+    for number, line in enumerate(lines, first_line):
+        match = KEY_RE.match(line.rstrip())
+        if match:
+            found.setdefault(_key_name(match), number)
+    return found
+
+
+def _key_name(match):
+    key = match.group("key")
+    return key[1:-1] if key[0] in "\"'" else key
 
 
 def plain_kind(text):
@@ -79,9 +134,11 @@ def plain_kind(text):
 
 
 class _Parser:
-    def __init__(self, lines, first_line):
+    def __init__(self, lines, first_line, skipped=None):
+        """skipped 是用来记跳过的顶层字段的字典。不给时不跳，直接抛错。"""
         self.lines = lines
         self.first_line = first_line
+        self.skipped = skipped
         self.index = 0
 
     def line_number(self, index=None):
@@ -121,13 +178,69 @@ class _Parser:
                 if content[0] in "&*!?{[":
                     raise Unsupported(line, "用了本解析器不支持的写法")
                 raise InvalidYaml(line, "这一行不是「键: 值」")
-            key = match.group("key")
-            key = key[1:-1] if key[0] in "\"'" else key
-            if key in fields:
+            key = _key_name(match)
+            if key in fields or indent == 0 and key in (self.skipped or ()):
                 raise InvalidYaml(line, "键 %s 重复" % key)
             self.index += 1
-            fields[key] = self.value((match.group("rest") or "").strip(), indent, line)
+            start, rest = self.index, (match.group("rest") or "").strip()
+            try:
+                fields[key] = self.value(rest, indent, line)
+            except Unsupported as exc:
+                # 里层的键读不懂时，跳过的是它所在的整个顶层字段。
+                if indent > 0 or self.skipped is None:
+                    raise
+                self.index = start
+                if not self.skip_value(rest):
+                    raise
+                self.skipped[key] = Skipped(line, exc.line, exc.reason)
         return fields
+
+    def skip_value(self, rest):
+        """跳过一个顶层字段的值，停在下一个字段前面。看不出到哪里结束时返回假。"""
+        text = PROPERTIES_RE.sub("", rest)
+        if (not text or text.startswith("#")) and self.skip_blank() and self.lines[self.index][:1] in (" ", "\t"):
+            text = PROPERTIES_RE.sub("", self.lines[self.index].strip())
+            self.index += 1
+        # 引号和括号里的内容可以顶格写，要找到闭合的地方，不能只看缩进。
+        if text and text[0] in "[{\"'" and not self.skip_to_close(text):
+            return False
+        while self.skip_blank():
+            line = self.lines[self.index]
+            # 顶层字段下面的列表可以不缩进。顶格的右括号也不会是下一个字段。
+            if line[0] not in " \t]}" and not re.match(r"-(\s|$)", line):
+                break
+            self.index += 1
+        return True
+
+    def skip_to_close(self, text):
+        """从 text 开头的引号或括号往后找，停在闭合处的下一行。到最后都没闭合时返回假。"""
+        depth, quote, before = 0, "", ""
+        while True:
+            at = 0
+            while at < len(text):
+                char = text[at]
+                if quote:
+                    if char == "\\" and quote == '"' or char == quote == "'" == text[at + 1:at + 2]:
+                        at += 1     # 转义的字符，和单引号里连写的两个单引号
+                    elif char == quote:
+                        quote = ""
+                elif char in "\"'" and before in ("", "[", "{", ",", ":"):
+                    quote = char    # 别的位置上的引号是文字的一部分，例如 it's
+                elif char == "#" and (at == 0 or text[at - 1].isspace()):
+                    break
+                elif char in "[{":
+                    depth += 1
+                elif char in "]}":
+                    depth -= 1
+                if not char.isspace():
+                    before = char
+                at += 1
+            if not quote and depth <= 0:
+                return True
+            if self.index >= len(self.lines):
+                return False
+            text = self.lines[self.index].strip()
+            self.index += 1
 
     def value(self, rest, indent, line):
         if not rest or rest.startswith("#"):
@@ -160,9 +273,14 @@ class _Parser:
             return Field(self.block_list(current), "list", line)
         if current <= indent:
             return Field(None, "null", line)
-        if not KEY_RE.match(self.lines[self.index].strip()):
-            raise Unsupported(self.line_number(), "值从下一行开始写")
-        return Field(self.mapping(current), "map", line)
+        content = self.lines[self.index].strip()
+        if KEY_RE.match(content):
+            return Field(self.mapping(current), "map", line)
+        if ODD_KEY_RE.match(content):
+            raise Unsupported(self.line_number(), "下面缩进的键写法不认识")
+        self.index += 1
+        found = self.value(content, indent, self.line_number(self.index - 1))
+        return Field(found.value, found.kind, line)
 
     def block_list(self, indent):
         items = []

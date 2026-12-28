@@ -13,11 +13,17 @@ NO_NAME = "本机目录"
 
 # 路径写到这些字符为止。
 REST = r"[^\s`\"'<>(){}\[\]*|,;，。；：、！？（）「」《》【】…]+"
-# 系统里放个人文件和临时文件的几个地方，盘符开头的，以及 Claude Code 把工作目录写进名字的记录目录。
 # 前面紧跟着字母、点、斜杠的是网址或相对路径的一部分，不算。
-LOCAL_RE = re.compile(
-    r"(?:(?<![A-Za-z0-9_.$}~\\/-])|(?<=file://))(?:/(?:Users|home|root|Volumes|private|var/folders)/|[A-Za-z]:\\|[A-Za-z]:/(?!/))" + REST
-    + r"|(?:~/\.claude/)?projects/-(?:Users|home)-" + REST)
+ALONE = r"(?<![A-Za-z0-9_.$}~\\/-])"
+LOCAL_RE = re.compile("|".join((
+    # 系统里放个人文件和临时文件的几个地方。编译参数会和路径连着写，如 -I/Users/…。
+    r"(?:%s|(?<=file://)|(?<=://file)|(?<=[\s`\"'(]-[A-Z]))/(?:Users|home|root|Volumes|private|var/folders)/" % ALONE + REST,
+    ALONE + r"(?:[A-Za-z]:\\|[A-Za-z]:/(?!/))" + REST,
+    # Claude Code 把工作目录写进名字的记录目录，里面有用户名。
+    r"(?:~/\.claude/)?projects/-(?:Users|home)-" + REST,
+    r"(?<![A-Za-z0-9_.-])-(?:Users|home)-" + REST,
+    # 主目录下的项目目录。点开头的是各家工具的公用目录，不算。
+    ALONE + r"(?:~|\$HOME|\$\{HOME\})/(?!\.)" + REST)))
 ABSOLUTE_RE = re.compile(r"`?(?:/|\\\\|[A-Za-z]:[\\/])")
 
 

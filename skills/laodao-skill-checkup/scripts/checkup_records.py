@@ -17,13 +17,15 @@ CODE_SUFFIXES = (".py", ".js", ".mjs", ".cjs", ".ts", ".tsx", ".jsx", ".css", ".
                  ".rb", ".pl", ".go", ".rs", ".java", ".swift", ".ps1", ".lua", ".r")
 
 # 工具调用的种类。各家的工具名不同，分析时只看种类。
-SHELL, READ, SEARCH, LIST, WRITE, SKILL, AGENT, OTHER = (
-    "shell", "read", "search", "list", "write", "skill", "agent", "other")
+# ASK 是弹出问题让用户选，从发出到返回都在等用户。
+SHELL, READ, SEARCH, LIST, WRITE, SKILL, AGENT, ASK, OTHER = (
+    "shell", "read", "search", "list", "write", "skill", "agent", "ask", "other")
 
 EXCERPT_LENGTH = 200
 # 人说的话和模型的回复是判断效果的依据，留得比命令长。
 WORDS_LENGTH = 600
-SPOKEN = ("用户说", "用户插话", "派活方", "任务说明", "程序传入", "模型说")
+ANSWERED = "用户回答提问"
+SPOKEN = ("用户说", "用户插话", ANSWERED, "派活方", "任务说明", "程序传入", "模型说")
 # 引用命令和对话时，把像密钥的部分盖住。
 SECRET_RES = (
     re.compile(r"(?i)([\w-]*(?:token|secret|passw(?:or)?d|(?:api|access|private|encryption)[_-]?key|credential)[\w-]*[\"']?\s*[=:]\s*[\"']?)[^\s\"';,]+"),
@@ -212,6 +214,8 @@ class ToolCall:
         """模型写出这次调用所花的时间，算哪一类。"""
         if self.kind == SHELL and self.analysis and self.analysis.writes_something and not self.has_image:
             return "writing"
+        if self.kind == ASK:
+            return "other_tools"    # 写出问题的是模型，还没开始等
         return self.run_activity()
 
     def run_activity(self):
@@ -224,7 +228,7 @@ class ToolCall:
             return "reading" if self.only_reads() else "commands"
         if self.kind in (READ, SEARCH, LIST, SKILL):
             return "reading"
-        return {WRITE: "writing", AGENT: "agents"}.get(self.kind, "other_tools")
+        return {WRITE: "writing", AGENT: "agents", ASK: "waiting"}.get(self.kind, "other_tools")
 
     def only_reads(self):
         return bool(self.analysis and self.analysis.only_reads

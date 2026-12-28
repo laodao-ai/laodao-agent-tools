@@ -98,7 +98,8 @@ def time_breakdown(record):
             timing.setdefault(id(event.call), [0.0, 0.0])[0] += gap
         elif event.kind == "result":
             activity = event.call.run_activity()
-            timing.setdefault(id(event.call), [0.0, 0.0])[1] += gap
+            if activity != "waiting":   # 等用户的时间不算这一步慢
+                timing.setdefault(id(event.call), [0.0, 0.0])[1] += gap
         else:
             activity = {"thinking": "thinking", "reply": "reply"}.get(event.kind, "waiting")
         seconds[activity] += gap
@@ -163,7 +164,7 @@ def shorten(steps, limit):
 # ── 汇总 ─────────────────────────────────────────────
 
 def describe_rounds(record, part, span):
-    """每一轮各花了多少。等待单独算，不进任何一轮。"""
+    """每一轮各花了多少。两轮之间的等待单独算，不进任何一轮。一轮中间等用户回答提问的，记在 waiting_seconds。"""
     described = []
     for piece, said, waited in uses_of.find_rounds(record, part, span):
         total, activities, _ = time_breakdown(piece)
@@ -171,7 +172,7 @@ def describe_rounds(record, part, span):
         described.append({
             "record_line": piece.events[0].line, "waited_before_seconds": round(waited, 1),
             "seconds": round(total, 1), "active_seconds": round(total - inner, 1),
-            "tool_calls": len(piece.calls), "tokens": token_totals(piece),
+            "waiting_seconds": round(inner, 1), "tool_calls": len(piece.calls), "tokens": token_totals(piece),
             "images_read": sum(call.is_image_read() for call in piece.calls.values()),
             "said": spoken(said) if said else None,
         })
@@ -316,6 +317,26 @@ def count_records(places):
     return "%d 份记录里" % len({record.path for record, _ in places})
 
 
+def bad_lines_of(record):
+    """解析不了的行：[(查什么, 原因, 第几行)]，没有时是空的。逐段分析和汇总都用。"""
+    if not record.bad_lines:
+        return []
+    return [("运行记录", "有 %d 行解析不了，数字可能偏小" % len(record.bad_lines), record.bad_lines[0])]
+
+
+def no_use_of(target, part, other):
+    """这份记录里没用到它：[(查什么, 原因, None)]，用到了时是空的。"""
+    if other and not part.use.touched() and not part.loads:
+        reason = "这里用的是同名的另一个 Skill，在 %s。没找到被查的这个" % "、".join(sorted(other.verdicts))
+    elif not part.use.used() and not part.loads:
+        reason = "记录里没找到 %s" % target.name
+    elif not part.spans:
+        reason = "碰过它的文件，但没有载入 SKILL.md，也没有执行自带脚本，分不出哪一段在用它"
+    else:
+        return []
+    return [("Skill 的使用", reason, None)]
+
+
 def analyze(target, paths, show_all=False):
     report = common.Report("runs.py")
     others = common.Report("runs.py")
@@ -334,23 +355,14 @@ def analyze(target, paths, show_all=False):
             report.add_unverified("运行记录", "认不出是哪家 Agent 的记录，或里面没有会话内容。支持 %s"
                                   % "、".join(item.NAME for item in agents.READERS), file=path, blocks_pass=True)
             continue
-        if record.bad_lines:
-            report.add_unverified("运行记录", "有 %d 行解析不了，数字可能偏小" % len(record.bad_lines),
-                                  file=path, line=record.bad_lines[0], blocks_pass=True)
         part, other = uses_of.split(record, target)
-        whole_use, loads, spans = part.use, part.loads, part.spans
+        for check, reason, line in bad_lines_of(record) + no_use_of(target, part, other):
+            report.add_unverified(check, reason, file=path, line=line, blocks_pass=True)
+        whole_use, spans = part.use, part.spans
         summary = describe_record(record, whole_use, spans)
         summaries.append(summary)
         if other:
             other_skill += describe_other_skill(record, other)
-        if other and not whole_use.touched() and not loads:
-            report.add_unverified("Skill 的使用", "这里用的是同名的另一个 Skill，在 %s。没找到被查的这个" % "、".join(sorted(other.verdicts)),
-                                  file=path, blocks_pass=True)
-        elif not whole_use.used() and not loads:
-            report.add_unverified("Skill 的使用", "记录里没找到 %s" % target.name, file=path, blocks_pass=True)
-        elif not spans:
-            report.add_unverified("Skill 的使用", "碰过它的文件，但没有载入 SKILL.md，也没有执行自带脚本，分不出哪一段在用它",
-                                  file=path, blocks_pass=True)
         for span in spans:
             use, run = describe_span(record, span, whole_use, target, show_all, part.verdicts)
             runs.append(run)
@@ -402,39 +414,43 @@ def add_same_name(report, another, maybe):
 
 
 def _facts_one(task):
-    """一份记录里每次使用的事实。返回 ([(归到哪一类, 事实)], 同名的另一个用了几次, 拿不准的几次)，和读不了的原因。"""
-    path, target, documented = task
+    """一份记录里每次使用的事实。返回 ([(归到哪一类, 事实)], 同名的另一个用了几次, 拿不准的几次, 没查完的几处)，和读不了的原因。"""
+    path, target, documented, given = task
     try:
         reader = agents.reader_of(path)
         record = reader.read(path) if reader else None
     except OSError as exc:
-        return ([], 0, 0), exc.strerror or str(exc)
+        return ([], 0, 0, []), exc.strerror or str(exc)
     if record is None or not record.events:
-        return ([], 0, 0), "认不出是哪家 Agent 的记录，或里面没有会话内容"
+        return ([], 0, 0, []), "认不出是哪家 Agent 的记录，或里面没有会话内容"
     part, other = uses_of.split(record, target)
     found, maybe = [], 0
     for span in part.spans:
         use, run = describe_span(record, span, part.use, target, False, part.verdicts)
         found.append((run["version_group"], summary_of.facts_of(run, use, documented)))
         maybe += run["maybe_another_skill"] is not None
-    return (found, len(other.spans) if other else 0, maybe), None
+    # 自己在本机找来的记录，没用到它不算没查完。
+    incomplete = bad_lines_of(record) + (no_use_of(target, part, other) if given else [])
+    return (found, len(other.spans) if other else 0, maybe, incomplete), None
 
 
-def summarize_uses(target, paths, report):
-    """只要合起来的数，不逐段报。记录多时分几个进程读。"""
+def summarize_uses(target, paths, report, given):
+    """只要合起来的数，不逐段报。记录多时分几个进程读。given 说明这些记录是不是用户给的。"""
     documented = summary_of.documented_commands(target) if target.directory else {}
     groups = {name: [] for name in uses_of.GROUPS}
     tasks, sizes = [], []
     for path in paths:
         try:
             sizes.append(os.path.getsize(path) * (3 if path.endswith(files.ZST) else 1))
-            tasks.append((path, target, documented))
+            tasks.append((path, target, documented, given))
         except OSError as exc:
             report.add_unverified("运行记录", "记录读不了：%s" % exc.strerror, file=path, blocks_pass=True)
     another = maybe = 0
-    for task, ((found, others, unsure), problem) in zip(tasks, files.map_files(_facts_one, tasks, sizes)):
+    for task, ((found, others, unsure, incomplete), problem) in zip(tasks, files.map_files(_facts_one, tasks, sizes)):
         if problem:
             report.add_unverified("运行记录", "记录读不了：%s" % problem, file=task[0], blocks_pass=True)
+        for check, reason, line in incomplete:
+            report.add_unverified(check, reason, file=task[0], line=line, blocks_pass=True)
         another, maybe = another + others, maybe + unsure
         for group, facts in found:
             groups[group].append(facts)
@@ -456,7 +472,7 @@ def summarize_found(target, directories):
     maybe = sum(entry["category"] == find.MAYBE for entry in found["records"])
     if maybe:
         report.add_not_checked("可能在用的 %d 份记录" % maybe, "只读了 SKILL.md，看不出是照着做还是只看看，没算进来。--find 会列出它们")
-    return summarize_uses(target, paths, report)
+    return summarize_uses(target, paths, report, given=False)
 
 
 def group_counts_text(result):
@@ -515,7 +531,7 @@ def tables_text(runs):
             "%d 秒（%d%%）" % (round(items[name]["seconds"]), round(items[name]["share"] * 100)) if name in items else "0 秒"
             for name, _ in shown])
     return (["", "用时和用量", ""] + find.table(cost)
-            + ["", "用时不含等用户、派活方和后台消息的时间，等待单独一列。连着看图算一批，中间一有别的工具调用就算下一批。",
+            + ["", "用时不含等用户、派活方和后台消息的时间，也不含等用户回答提问的时间，等待单独一列。连着看图算一批，中间一有别的工具调用就算下一批。",
                "", "时间花在哪", ""] + find.table(activity))
 
 
@@ -536,8 +552,9 @@ def rounds_text(run):
     for number, item in enumerate(run["rounds"], 1):
         said = "%s：%s" % (item["said"]["who"], records.excerpt(item["said"]["text"], length=40).replace("|", "/")) \
             if item["said"] else "载入 Skill" if number == 1 else "后台消息"
+        inner = "（中间等了 %s）" % duration(item["waiting_seconds"]) if item["waiting_seconds"] >= 1 else ""
         rows.append(["第 %d 轮" % number, "%d" % item["record_line"], duration(item["waited_before_seconds"]),
-                     duration(item["active_seconds"]), "%d 次" % item["tool_calls"], tokens_text(item["tokens"], "output"),
+                     duration(item["active_seconds"]) + inner, "%d 次" % item["tool_calls"], tokens_text(item["tokens"], "output"),
                      tokens_text(item["tokens"], "input"), "%d 张" % item["images_read"], said])
     return ["  按轮拆开（用户或派活方每说一次话起一轮，等后台消息超过 %d 秒也另起一轮）" % uses_of.LONG_WAIT, ""] + find.table(rows) + [""]
 
@@ -812,7 +829,7 @@ def main():
             del hit["full"]
         lines = drafts_text(result["drafts"]) if args.drafts else find.missed_text(result)
     elif args.summary:
-        result = summarize_uses(target, args.records, common.Report("runs.py")) if args.records else summarize_found(target, directories)
+        result = summarize_uses(target, args.records, common.Report("runs.py"), given=True) if args.records else summarize_found(target, directories)
         lines = ["%s：%s" % (target.name, result["status"])]
         lines += together_text(result)
         lines += common.findings_text(result) + common.scope_text(result)
@@ -827,4 +844,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(common.run(main))

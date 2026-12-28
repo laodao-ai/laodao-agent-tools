@@ -2,6 +2,7 @@
 import json
 import os
 import sys
+import traceback
 
 EXIT_OK = 0
 EXIT_MUST_FIX = 1
@@ -28,6 +29,17 @@ STATUS_TEXT = {
     EXIT_MUST_FIX: "查完，有严重问题",
     EXIT_INCOMPLETE: "没查完，不能算通过",
 }
+
+
+def run(main):
+    """没料到的错误也要返回 2。Python 缺省返回 1，和「有严重问题」分不开。"""
+    try:
+        return main()
+    except Exception as exc:
+        where = traceback.extract_tb(exc.__traceback__)[-1]
+        print("没查完：出了没料到的错误，%s：%s（%s 第 %d 行）" % (
+            type(exc).__name__, " ".join(str(exc).split()), os.path.basename(where.filename), where.lineno), file=sys.stderr)
+        return EXIT_INCOMPLETE
 
 
 def _load(name):
