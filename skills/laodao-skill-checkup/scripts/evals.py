@@ -7,6 +7,7 @@
 结果目录里要有 aggregate-result.json。给上一层目录时，读它下面每个子目录里的那一份。
 每道题报：有它、没它各多少分，触发了几次，用时、花费、轮数各差多少，差别来自哪几个评分器。
 还报哪些题的分数不能用：两组都零分、两组都满分、几次结果不一致、没跑完的。
+裁判几票不一致的评分逐个列出来，要自己对着原回复看判得对不对。
 只读这些文件，不跑评测，不联网，不写文件，不花用量。
 
 退出码：0 读完了 | 2 没读完（文件读不了、评测没跑完、有的运行没评分），或参数错误（原因写在 stderr）
@@ -114,6 +115,7 @@ def read_case(report, case, path):
         "triggered": trigger_counts(have, trigger) if trigger else None,
         "only_checks_trigger": only_trigger,
         "graders": compare_graders(have, lack) if lack else [],
+        "split_votes": split_votes(have, WITH) + (split_votes(lack, WITHOUT) if lack else []),
         "reading": [], "usable": False,
     }
     report_unfinished(report, described, [have] + ([lack] if lack else []), path)
@@ -135,6 +137,18 @@ def compare_graders(have, lack):
         if runs and other_runs and passed * other_runs != other * runs:
             rows.append({"name": name, "with": [passed, runs], "without": [other, other_runs]})
     return sorted(rows, key=lambda row: -abs(row["with"][0] / row["with"][1] - row["without"][0] / row["without"][1]))
+
+
+def split_votes(arm, name):
+    """裁判几票不一致的评分。多半要人看一眼：判错在没它的那组，会把它的用处算大。"""
+    found = []
+    for number, run in enumerate(arm.runs, 1):
+        for grader in run.get("graders") or []:
+            votes = grader.get("judgeVotes") or []
+            if run in arm.graded and len(set(votes)) > 1:
+                found.append({"name": grader.get("name"), "arm": name, "run": number, "yes": sum(map(bool, votes)),
+                              "votes": len(votes), "passed": bool(grader.get("passed"))})
+    return found
 
 
 def report_unfinished(report, described, arms, path):
@@ -313,6 +327,10 @@ def result_text(result):
         if case["graders"] and case["usable"]:
             lines.append("  差别来自：" + "；".join("%s 有它过 %d/%d，没它过 %d/%d" % tuple(
                 [row["name"]] + row["with"] + row["without"]) for row in case["graders"]))
+        if case["split_votes"]:
+            lines.append("  裁判几票不一致的 %d 处，对着原回复看判得对不对：%s" % (len(case["split_votes"]), "，".join(
+                "%s %s第 %d 次（%d 票里 %d 票过，判%s）" % (item["name"], "有它" if item["arm"] == WITH else "没它", item["run"],
+                                                 item["votes"], item["yes"], "过" if item["passed"] else "没过") for item in case["split_votes"])))
     return lines + overall_text(result)
 
 

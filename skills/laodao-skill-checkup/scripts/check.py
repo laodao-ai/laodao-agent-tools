@@ -333,7 +333,7 @@ def check_paths_in_code(report, files, path, text):
     """反引号里的裸路径和命令里的路径，可能是运行时才生成的产物，也可能在用户的项目里，找不到不能算断链。"""
     seen = set()
     for found, where, maybe in ((markdown.bare_paths(text), "反引号里", "是运行时才生成"),
-                                (markdown.command_paths(text), "命令里", "指用户项目里的文件，或者运行时才生成")):
+                                (markdown.command_paths(text, os.path.basename(os.path.realpath(files.root))), "命令里", "指用户项目里的文件，或者运行时才生成")):
         for line, target in found:
             if target in seen or any(files.exact_case(option) for option in candidates(path, target.rstrip("/"))):
                 continue

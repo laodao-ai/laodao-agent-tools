@@ -24,8 +24,8 @@ Codex 没调用的按版本分开列：0.176.0 起缺省只给模型看名字，
 指定了位置又没写 --agent 的，只找指定了的那几家。
 
 记录里的 Skill 路径按 Skill 名认，和传进来的目录不必是同一处。
-给的是目录时，会比较载入的 SKILL.md 是不是这一版。不是这一版的段，问题单独列、不计入条数，
-缺省只给摘要，用 --expand 写上段号展开。
+给的是目录时，会比较载入的 SKILL.md 是不是这一版。不是这一版的段，问题单独列、不计入条数。
+不是这一版的、看不出版本的，缺省只给摘要，用 --expand 写上段号展开。
 名字一样、看位置和内容是另一个 Skill 的，单独列出来，不算它的使用。拿不准的照常算，写明原因。
 引用的命令和对话都截短，像密钥的部分会盖住。
 只读记录和 Skill 目录，除了 --drafts 不写文件，不联网，不执行 Skill 的脚本。
@@ -58,7 +58,7 @@ import checkup_uses as uses_of  # noqa: E402
 STEPS_IN_TEXT = 40
 STEPS_IN_JSON = 300
 NOT_RECORDED = "记录里没有"
-SHORT_NOTE = "这一段用的不是被查的这一版，只给摘要。加 --expand %d 看全部。"
+SHORT_NOTE = "%s，只给摘要。加 --expand %d 看全部。"
 # 摘要里最多列几步报错的。
 FAILED_IN_SUMMARY = 3
 # 汇总里，不是这一版的记录每类列最近几份。
@@ -214,7 +214,8 @@ def describe_span(record, span, whole_use, target, expand, verdicts):
     missing = use.not_in_target()
     group = uses_of.group_of(version, missing)
     other_version = group == uses_of.OTHER_VERSION
-    folded = other_version and not expand
+    # 只给了名字时没有版本可比，都看不出，照常展开。
+    folded = bool(target.directory) and group != uses_of.THIS_VERSION and not expand
     failed = [step for step in steps if step.get("failed")]
     head, omitted, tail = ([], len(steps), []) if folded else shorten(steps, STEPS_IN_JSON)
     lines = [step.line for step in part.steps]
@@ -388,7 +389,7 @@ def analyze(target, paths, expand=(), report=None):
     add_same_name(report, len(other_skill), len(maybe_other))
     folded = sum(run["folded"] for run in runs)
     if folded:
-        report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，只能作旁证，只给了摘要。用 --expand 写上段号看全部" % folded)
+        report.add_unverified("Skill 的版本", "%d 段用的不是被查的这一版，或者看不出是哪一版，只能作旁证，只给了摘要。用 --expand 写上段号看全部" % folded)
     for number in expand:
         if not 1 <= number <= len(runs):
             report.add_unverified("要展开的段", "没有第 %d 段，一共 %d 段" % (number, len(runs)))
@@ -647,9 +648,10 @@ def outputs_text(run):
 
 
 def folded_text(number, run):
-    """不是这一版的段，只给摘要：谁说了什么、跑了哪些脚本、哪几步报错，够看出要不要展开。"""
+    """不是这一版的、看不出版本的段，只给摘要：谁说了什么、跑了哪些脚本、哪几步报错，够看出要不要展开。"""
     skill = run["skill"]
-    lines = ["  " + SHORT_NOTE % number, version_line(run)]
+    which = "这一段用的不是被查的这一版" if run["other_version"] else "看不出这一段用的是不是被查的这一版"
+    lines = ["  " + SHORT_NOTE % (which, number), version_line(run)]
     lines += maybe_another_text(run)
     if skill["not_in_target"]:
         lines.append("  被查目录里没有：" + "、".join(skill["not_in_target"]))
@@ -882,7 +884,7 @@ def main():
     parser.add_argument("--last", type=int, metavar="几份",
                         help="不给记录，自己在本机找最近几份在用它和开发时试跑的来逐段分析")
     parser.add_argument("--expand", type=int, nargs="+", default=[], metavar="段号",
-                        help="逐段分析时，把这几段展开。不是被查这一版的段缺省只给摘要")
+                        help="逐段分析时，把这几段展开。不是被查这一版的、看不出版本的段，缺省只给摘要")
     parser.add_argument("--agent", action="append", choices=[reader.KEY for reader in agents.READERS],
                         help="配合 --find、--last、--missed 或 --summary，只找这一家的记录，可以写几次。缺省都找")
     for reader in agents.READERS:

@@ -1,4 +1,4 @@
-"""找直接写在文件里的密钥，并把它遮住。只认开头固定的几种。
+"""找直接写在文件里的密钥，并把它遮住。只认开头固定的几种，和写明了名字的 AWS 访问密钥。
 
 读文件的地方先遮住，再把文字交给检查和报告，所以输出里不会出现密钥本身。
 """
@@ -13,6 +13,11 @@ KINDS = (
     ("Google 的 API 密钥", re.compile(r"\bAIza[\w-]{35}(?![\w-])")),
     ("Slack 的令牌", re.compile(r"\bxox[abeprs]-[\w-]{20,}")),
     ("Stripe 的密钥", re.compile(r"\b[rs]k_live_[A-Za-z0-9]{20,}")),
+    ("Hugging Face 的令牌", re.compile(r"\bhf_[A-Za-z0-9]{30,}")),
+    ("GitLab 的令牌", re.compile(r"\bglpat-[\w-]{20,}")),
+    ("npm 的令牌", re.compile(r"\bnpm_[A-Za-z0-9]{36}\b")),
+    # 这一种没有固定的开头，要靠前面的名字认。有分组的只遮分组里的。
+    ("AWS 的访问密钥", re.compile(r"aws_?secret_?access_?key[\"']?\s*[:=]\s*[\"']?([A-Za-z0-9/+]{40})(?![A-Za-z0-9/+=])", re.I)),
     # 只遮 BEGIN 后面的内容。单独提到这一行、后面没有内容的，不是密钥。
     ("私钥", re.compile(r"(?<=PRIVATE KEY-----)(?:\\[rn]|\s)+[A-Za-z0-9+/=]{40,}(?:(?:\\[rn]|\s)+[A-Za-z0-9+/=]+)*")),
 )
@@ -31,11 +36,12 @@ def hide(text):
     found = []
     for label, pattern in KINDS:
         def cover(match, label=label):
-            value = match.group(0)
+            group = match.re.groups
+            value = match.group(group)
             if looks_made_up(value):
-                return value
-            start = match.start() + len(value) - len(value.lstrip())
+                return match.group(0)
+            start = match.start(group) + len(value) - len(value.lstrip())
             found.append((match.string.count("\n", 0, start) + 1, label))
-            return re.sub(r"\S", MASK, value)
+            return match.string[match.start():match.start(group)] + re.sub(r"\S", MASK, value)
         text = pattern.sub(cover, text)
     return text, sorted(found)

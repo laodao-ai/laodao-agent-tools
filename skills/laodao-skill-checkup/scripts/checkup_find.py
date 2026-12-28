@@ -16,12 +16,13 @@ CATEGORIES = (
     (USING, "明确调用了它，或者执行了它的脚本。没有 Skill 工具的 Agent，读了 SKILL.md 全文也算，标「推断」"),
     (TRYING, "子代理用了它，派它的主会话在改它的文件"),
     (MAYBE, "读了 SKILL.md，但看不出是照着做还是只看看"),
-    (DEVELOPING, "改了它的文件，没有调用过它"),
+    (DEVELOPING, "没有调用过它，改了它的文件，或者读了它的源码又跑了它的测试"),
     (CHECKING, "在用 laodao-skill-checkup 检查它"),
     (READING, "只读了它的文件，没有调用，也没有执行脚本"),
     (ANOTHER, "名字一样，看位置和内容不是被查的这个。不算它的使用"),
 )
 CHECKUP_NAME = "laodao-skill-checkup"
+TEST_RE = re.compile(r"\b(?:unittest|pytest|jest|vitest)\b|\b(?:npm|pnpm|yarn|bun|go|cargo|make)\s+(?:run\s+)?test\b|\bnode\s+--test\b")
 MISSED_IN_TEXT = 60
 # Codex 里没调用它的地方，先看什么。各版本给模型看的不一样，不能一律怪描述。
 CODEX_ADVICE = (
@@ -132,7 +133,8 @@ def find_records(target, directories):
             mentioned_only.append({"agent": reader.NAME, "record": path})
         elif entry:
             entries.append(entry)
-    editing = {entry["session"] for entry in entries if entry["files_written"] and not entry["another_skill"]}
+    editing = {entry["session"] for entry in entries
+               if (entry["files_written"] or changed_unseen(entry)) and not entry["another_skill"]}
     for entry in entries:
         # used_as 是照怎么用它分的类。同名的另一个也分，汇总时要数它用了几次。
         entry["used_as"], entry["inferred"] = category(entry, target, entry["parent"] in editing)
@@ -212,6 +214,7 @@ def describe(reader, path, record, target):
         "files_read": others,
         "read_skill_md": "SKILL.md" in use.reads,
         "files_written": written,
+        "tested": bool(use.source_calls) and tested(record, target),
         "another_skill": doubts[identity.ANOTHER_SKILL],
         "maybe_another_skill": doubts[identity.NOT_SURE],
         "checking": any(action.op == "exec" and "/%s/scripts/" % CHECKUP_NAME in action.path
@@ -220,9 +223,32 @@ def describe(reader, path, record, target):
     }
 
 
+def tested(record, target):
+    """跑过它自己的测试没有。测试命令里，或者先 cd 去的目录里，要有它的名字，不然是在测别的项目。"""
+    for call in record.calls.values():
+        here = ""
+        for piece in re.split(r"&&|\|\||[;|\n]", call.command or ""):
+            if piece.split()[:1] == ["cd"]:
+                here = piece
+            elif TEST_RE.search(piece) and any(name in here + piece for name in target.names):
+                return True
+    return False
+
+
+def invoked_it(entry):
+    return any(not load["inferred"] for load in entry["loads"])
+
+
+def changed_unseen(entry):
+    """多半是在改它，只是看不出改了哪些文件：用 Python 之类的脚本改，记录里没有写文件的那一笔。"""
+    return entry["tested"] and not invoked_it(entry)
+
+
 def category(entry, target, parent_is_editing):
     """返回 (类别, 是不是推断)。"""
-    invoked = any(not load["inferred"] for load in entry["loads"])
+    if changed_unseen(entry):
+        return DEVELOPING, True
+    invoked = invoked_it(entry)
     ran = entry["scripts_run"] and not entry["files_written"]
     using = TRYING if entry["is_subagent"] and parent_is_editing else USING
     if invoked or ran:

@@ -12,9 +12,10 @@ PLACEHOLDER_RE = re.compile(r"[<>{}$*\u2026]|\.\.\.")
 # 包内约定的几个目录。以它们开头的路径，说的多半是包里的文件。
 PACKAGE_FOLDERS = r"(?:scripts|references|assets|templates)/"
 BARE_PATH_RE = re.compile(r"^(?:\./)?(%s[^\s`]+)$" % PACKAGE_FOLDERS)
-# 命令里的写法，前面可以有代表 Skill 目录的占位或变量，例如 <skill-dir>/ 和 $SKILL_DIR/。
+# 命令里的写法，前面可以有代表 Skill 目录的占位或变量，例如 <skill-dir>/、<本目录>/ 和 $SKILL_DIR/。
+# 插件里还会写成 ${CLAUDE_PLUGIN_ROOT}/skills/<名字>/，名字在第一组。
 # 只认脚本和文字类的后缀：命令里的图片、音频、视频，多半是用户自己的文件。
-COMMAND_PATH_RE = re.compile(r"""(?<![^\s"'=(])(?:\./|(?:<[^<>\s/]{0,60}skill[^<>\s/]{0,60}>|\$\{?\w*skill\w*\}?|\{\w*(?:skill|base)\w*\})/)?"""
+COMMAND_PATH_RE = re.compile(r"""(?<![^\s"'=(])(?:\./|\$\{?\w*PLUGIN_ROOT\}?/skills/([^\s/]+)/|(?:<[^<>\s/]{0,60}skill[^<>\s/]{0,60}>|<(?:本|此|所在|当前)目录>|\$\{?\w*skill\w*\}?|\{\w*(?:skill|base)\w*\})/)?"""
                              r"""(%s[^\s`"',;:|&()?#]*\.(?:py|sh|bash|zsh|[cm]?[jt]s|rb|pl|ps1|md|txt|json|ya?ml|toml|html?|css|xml|tmpl|tpl))"""
                              r"""(?![\w./<{$*])""" % PACKAGE_FOLDERS, re.I)
 
@@ -92,10 +93,10 @@ def bare_paths(text):
     return found
 
 
-def command_paths(text):
-    """返回 [(行号, 路径)]：命令里以 PACKAGE_FOLDERS 开头的脚本和文字类文件。"""
-    return [(number, match.group(1)) for number, line in code_lines(text) for match in COMMAND_PATH_RE.finditer(line)
-            if not is_placeholder(match.group(1))]
+def command_paths(text, folder):
+    """返回 [(行号, 路径)]：命令里以 PACKAGE_FOLDERS 开头的脚本和文字类文件。写明是别的 Skill 的不算，folder 是这个 Skill 的目录名。"""
+    return [(number, match.group(2)) for number, line in code_lines(text) for match in COMMAND_PATH_RE.finditer(line)
+            if match.group(1) in (None, folder) and not is_placeholder(match.group(2))]
 
 
 OUTSIDE_PATH_RE = re.compile(r"^(?:~|\.{1,2}|/?[^\s/`:!]+)(?:/[^\s/`:]+)*/?$")

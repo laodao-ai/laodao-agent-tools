@@ -19,6 +19,10 @@ LOCAL_RE = re.compile("|".join((
     # 系统里放个人文件和临时文件的几个地方。编译参数会和路径连着写，如 -I/Users/…。
     r"(?:%s|(?<=file://)|(?<=://file)|(?<=[\s`\"'(]-[A-Z]))/(?:Users|home|root|Volumes|private|var/folders)/" % ALONE + REST,
     ALONE + r"(?:[A-Za-z]:\\|[A-Za-z]:/(?!/))" + REST,
+    # WSL、Cygwin、Git Bash 里看到的 Windows 目录，和 Windows 里看到的 WSL 目录。
+    ALONE + r"/(?:mnt|cygdrive)/[A-Za-z]/" + REST,
+    ALONE + r"/[A-Za-z]/Users/" + REST,
+    ALONE + r"(?<!:)(?:\\\\|//)wsl(?:\$|\.localhost)[\\/]" + REST,
     # Claude Code 把工作目录写进名字的记录目录，里面有用户名。
     r"(?:~/\.claude/)?projects/-(?:Users|home)-" + REST,
     r"(?<![A-Za-z0-9_.-])-(?:Users|home)-" + REST,
@@ -30,7 +34,7 @@ ABSOLUTE_RE = re.compile(r"`?(?:/|\\\\|[A-Za-z]:[\\/])")
 def last_part(match):
     """路径的最后一段。最后一段就是用户名的，不留。"""
     parts = [part for part in re.split(r"[\\/]+", match.group(0)) if part]
-    if len(parts) < 3 and parts[0] in ("Users", "home") or re.match(r"-(?:Users|home)-", parts[-1]):
+    if any(part in ("Users", "home") for part in parts[-2:]) or re.match(r"-(?:Users|home)-", parts[-1]):
         return NO_NAME
     return parts[-1]
 

@@ -26,10 +26,15 @@ CJK_RE = re.compile(r"[\u3400-\u9fff]+")
 LATIN_RE = re.compile(r"[a-z][a-z0-9]+")
 
 
+# 2026-12 拿中文、英文的 SKILL.md 和代码各发给 Claude Opus 5.6 量过，照这两个数估，说明文字差 4% 以内，代码少估一成。换个模型会不一样。
+TOKENS_PER_WIDE = 1.16
+OTHERS_PER_TOKEN = 2.65
+
+
 def estimate_tokens(text):
-    """估 token 数：一个汉字算一个，其余四个字符算一个。没有用分词器。"""
+    """估 token 数：一个汉字算 1.16 个，其余 2.65 个字符算一个。没有用分词器。"""
     wide = len(WIDE_RE.findall(text))
-    return wide + (len(text) - wide) / 4
+    return wide * TOKENS_PER_WIDE + (len(text) - wide) / OTHERS_PER_TOKEN
 
 
 def check_body_length(report, body, first_line):

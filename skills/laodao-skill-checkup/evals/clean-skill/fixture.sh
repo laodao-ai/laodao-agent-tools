@@ -91,7 +91,7 @@ def main():
     parser.add_argument("--date", required=True, type=date, help="开票日期，例如 2026-12-28")
     args = parser.parse_args()
     try:
-        with open(args.table, encoding="utf-8", newline="") as handle:
+        with open(args.table, encoding="utf-8-sig", newline="") as handle:
             text = handle.read()
         year = "%04d" % args.date.year
         last = max(used_numbers(text).get((year, args.dept), [0]))

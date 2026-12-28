@@ -232,7 +232,7 @@
           "name": "各家都用得上",
           "checks": "在几家 Agent 里都用上了没有，结果一不一样。",
           "needs": [
-            "这一版的使用"
+            "几家 Agent 的使用"
           ],
           "missing": "没有运行记录",
           "to_check": "要查，在几家 Agent 里都用一阵，再把各家的会话记录给我。"
@@ -737,7 +737,7 @@
       "disposition": "一般",
       "basis": "开放规范和 Anthropic 的建议",
       "impact": "每次载入都要读完整份。对话压缩以后，Claude Code 只留开头 5000 个 token，后面的要求模型就看不到了。",
-      "explanation": "SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算一个，其余四个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。",
+      "explanation": "SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算 1.16 个，其余 2.65 个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。",
       "sources": [
         {
           "title": "Anthropic Skill 编写最佳实践",
@@ -1901,7 +1901,7 @@
       "disposition": "严重",
       "basis": "Anthropic 的企业审查清单和安全审计",
       "impact": "拿到这个 Skill 的人都拿到了密钥，它还会进到对话和 git 历史里。",
-      "explanation": "只认开头固定的几种：Anthropic、OpenAI、GitHub、AWS、Google、Slack、Stripe 的密钥和令牌，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。",
+      "explanation": "只认开头固定的几种：Anthropic、OpenAI、GitHub、GitLab、AWS、Google、Slack、Stripe、Hugging Face、npm 的密钥和令牌，写明了名字的 AWS 访问密钥，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。",
       "sources": [
         {
           "title": "Anthropic 的企业 Skill 审查指南",
@@ -2136,11 +2136,11 @@
       "checked_by": "模型判断",
       "disposition": "一般",
       "needs": [
-        "这一版的使用"
+        "几家 Agent 的使用"
       ],
       "basis": "SkillsBench 论文的结论",
       "impact": "在一家里好用，换一家可能用不上，或者做不对。",
-      "explanation": "把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。只有一家的记录时，写没查。",
+      "explanation": "把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。这一版只在一家用过时，脚本标「没查」。",
       "sources": [
         {
           "title": "SkillsBench 论文",

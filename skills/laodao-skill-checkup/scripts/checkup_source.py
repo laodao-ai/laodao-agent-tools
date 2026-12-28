@@ -18,10 +18,13 @@ RECORDS, RESULTS = "运行记录", "评测结果"
 CASES, NEIGHBOURS = "题库", "同目录的别的 Skill"
 # 有记录，而且至少一次写着是这一版。别的版本用得好不好，说明不了这一版。
 OWN_USES = "这一版的使用"
+# 这一版在两家以上的 Agent 里用过。只在一家用过，说明不了别家。
+SEVERAL_AGENTS = "几家 Agent 的使用"
+ONLY_ONE_AGENT = "这一版只在 %s 里用过"
 ONLY_OTHERS = "运行记录里没有一次确定用的是这一版，要等这一版用过"
 # 规则和要点的 needs 里能写的材料。运行记录和评测结果看源文件开头，题库看被查的目录。
 # 一份报告只讲一个 Skill，最后一样总是没有。
-MATERIALS = (RECORDS, OWN_USES, RESULTS, CASES, NEIGHBOURS)
+MATERIALS = (RECORDS, OWN_USES, SEVERAL_AGENTS, RESULTS, CASES, NEIGHBOURS)
 HEAD_FIELDS = ("档次", "总评", "做什么", "目录", "版本", "规模", RECORDS, RESULTS, "评估日期")
 HEAD_OPTIONAL = (RESULTS,)
 # 开头这两栏先写有或没有，后面跟标点再写细节。
@@ -452,15 +455,21 @@ class Reader:
         report = self.report
         have = self.given()
         own = RECORDS in have and bool(report.runs_by_version(YES))
-        report.materials = have + ([OWN_USES] if own else []) + ([CASES] if self.has_cases else [])
+        used_in = list(dict.fromkeys(run.fields["Agent"].strip() for run in report.runs_by_version(YES)))
+        report.materials = (have + ([OWN_USES] if own else []) + ([SEVERAL_AGENTS] if own and len(used_in) > 1 else [])
+                            + ([CASES] if self.has_cases else []))
         for block in self.catalog.blocks:
             for point in block["points"]:
                 name = point["name"]
                 if "needs" not in point:
                     continue
                 if not report.has_material(point) and not report.counts(name):
-                    others = RECORDS in have and OWN_USES in point["needs"]
-                    report.unchecked.setdefault(name, ONLY_OTHERS if others else point["missing"])
+                    of_this_version = {OWN_USES, SEVERAL_AGENTS} & set(point["needs"])
+                    if own and of_this_version:
+                        why = ONLY_ONE_AGENT % used_in[0]
+                    else:
+                        why = ONLY_OTHERS if RECORDS in have and of_this_version else point["missing"]
+                    report.unchecked.setdefault(name, why)
                 if name in report.unchecked:
                     report.unchecked[name] = "%s。%s" % (report.unchecked[name].rstrip("。"), point["to_check"])
                 elif "only_records" in point and have == [RECORDS]:

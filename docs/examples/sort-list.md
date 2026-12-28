@@ -2,7 +2,7 @@
 
 - 被查的是 `sort-list`：把清单排好序，去掉重复项。
 - `docs/examples/sort-list`。合成样本，第 1 版。7 个文件，`SKILL.md` 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。
-- 第 28 次出，2026-12-28 20:20
+- 第 31 次出，2026-12-28 22:48
 
 能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。
 
@@ -476,7 +476,7 @@
 #### 没有空话和重复
 
 - 【1.1 一般】**每一句都要能改变模型的做法**（`no-op-sentence`）：只写模型本来不知道、或者缺省会做错的内容。判断的办法：假设删掉这一句，看模型的做法会不会变。不会变的句子每次都要花 token 去读，换不来什么。模型判断，最高标「一般」。依据：OpenAI 和 Anthropic 的官方建议。出处：OpenAI codex 仓的 skill-creator，Core Principles，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>；Anthropic Skill 编写最佳实践，Concise is key，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>。
-- **正文不到 500 行、5000 个 token**（`body-too-long`）：SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算一个，其余四个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。脚本查，最高标「一般」。依据：开放规范和 Anthropic 的建议。出处：Anthropic Skill 编写最佳实践，Progressive disclosure patterns，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；Agent Skills 开放规范，Progressive disclosure，<https://agentskills.io/specification>；Claude Code 文档，Skill content lifecycle，<https://code.claude.com/docs/en/skills>。
+- **正文不到 500 行、5000 个 token**（`body-too-long`）：SKILL.md 一载入就整份进上下文。官方建议正文控制在 500 行、5000 个 token 以内，只在某些情况用得上的内容放进参考文件，用到时再读。中文一行字多，行数不多也可能超。token 数是估的：一个汉字算 1.16 个，其余 2.65 个字符算一个，超过 6000 才报。暂时拆不短的，先把最要紧的要求挪到前面。脚本查，最高标「一般」。依据：开放规范和 Anthropic 的建议。出处：Anthropic Skill 编写最佳实践，Progressive disclosure patterns，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；Agent Skills 开放规范，Progressive disclosure，<https://agentskills.io/specification>；Claude Code 文档，Skill content lifecycle，<https://code.claude.com/docs/en/skills>。
 - **同一句话只写一处**（`repeated-text`）：同样的内容只放在一个地方，别处需要时指过去。脚本只认去掉空格和标点后，40 个字以上完全相同的句子，换了说法的重复要读了才知道。脚本查，最高标「一般」。依据：OpenAI 官方建议；多长算重复是本工具定的。出处：OpenAI codex 仓的 skill-creator，References，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>。
 
 #### 没有用不上的内容
@@ -581,7 +581,7 @@
 #### 不碰凭据
 
 - **不碰存密钥和凭据的文件**（`reads-credentials`）：查有没有提到 `.env`、`~/.ssh`、`~/.aws/credentials` 这类存密钥的地方。干活确实要用的不算问题；和它的用途无关，就要问清为什么读。脚本查，最高标「待验证」。依据：安全研究的建议；查哪几个位置是本工具定的。出处：论文 Agent Skills in the Wild，附录 J Security Recommendations，<https://arxiv.org/abs/2601.10338>。
-- **文件里不写死密钥**（`hardcoded-secret`）：只认开头固定的几种：Anthropic、OpenAI、GitHub、AWS、Google、Slack、Stripe 的密钥和令牌，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。脚本查，最高标「严重」。依据：Anthropic 的企业审查清单和安全审计。出处：Anthropic 的企业 Skill 审查指南，Review checklist，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise>；Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>。
+- **文件里不写死密钥**（`hardcoded-secret`）：只认开头固定的几种：Anthropic、OpenAI、GitHub、GitLab、AWS、Google、Slack、Stripe、Hugging Face、npm 的密钥和令牌，写明了名字的 AWS 访问密钥，以及私钥。只写位置和种类，密钥本身在检查结果和报告里都遮住。先到发它的地方作废，再从文件和 git 历史里删掉，改成从环境变量读。看得出是举例的假值不报。脚本查，最高标「严重」。依据：Anthropic 的企业审查清单和安全审计。出处：Anthropic 的企业 Skill 审查指南，Review checklist，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise>；Snyk 的 ToxicSkills 审计，The ToxicSkills threat taxonomy，<https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/>。
 
 #### 不夹带配置
 
@@ -614,4 +614,4 @@
 
 #### 各家都用得上
 
-- **在几家 Agent 里都用得上，结果差不多**（`uneven-across-agents`）：把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。只有一家的记录时，写没查。模型判断，最高标「一般」。依据：SkillsBench 论文的结论。出处：SkillsBench 论文，5.1 主要结果与 6 讨论，<https://arxiv.org/abs/2602.12670>。
+- **在几家 Agent 里都用得上，结果差不多**（`uneven-across-agents`）：把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。这一版只在一家用过时，脚本标「没查」。模型判断，最高标「一般」。依据：SkillsBench 论文的结论。出处：SkillsBench 论文，5.1 主要结果与 6 讨论，<https://arxiv.org/abs/2602.12670>。
