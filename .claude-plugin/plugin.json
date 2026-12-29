@@ -1,6 +1,6 @@
 {
   "name": "laodao-agent-tools",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "检查 Agent 工程做得怎么样的一组工具。现在有 laodao-skill-checkup：评估一个 Agent Skill，出一份带原文和依据的报告。",
   "author": {
     "name": "laodao-ai",

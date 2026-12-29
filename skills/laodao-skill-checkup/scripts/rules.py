@@ -5,7 +5,7 @@
   rules.py                 列出全部规则，按报告的六块和要点分
   rules.py <编号> [<编号> ...]  输出这几条的解释和出处
 
-编号就是检查结果和 SKILL.md 里写的规则编号，例如 name-length。
+编号就是检查结果和 SKILL.md 里写的规则编号，例如 name-invalid。
 只读规则数据，不查任何 Skill，不写文件，不联网。
 
 退出码：0 输出了 | 2 有不认识的编号，或参数错误（原因写在 stderr，什么也不输出）
@@ -51,7 +51,7 @@ def rule_text(rule):
 def main():
     parser = argparse.ArgumentParser(description="把检查用到的规则讲出来。不带编号时列出全部；带编号时输出这几条的解释和出处。",
                                      epilog="退出码：0 输出了；2 有不认识的编号或参数错误。")
-    parser.add_argument("ids", nargs="*", metavar="编号", help="规则编号，例如 name-length。可以给多个")
+    parser.add_argument("ids", nargs="*", metavar="编号", help="规则编号，例如 name-invalid。可以给多个")
     args = parser.parse_args()
     catalog = catalogs.Catalog()
     unknown = [rule_id for rule_id in args.ids if rule_id not in catalog.rules]

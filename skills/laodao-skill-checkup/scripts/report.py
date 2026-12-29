@@ -2,13 +2,13 @@
 """report.py — 把评估的内容排成 Markdown 报告和 HTML 页面。
 
 用法：
-  report.py <名字>.source.md --skill <被查的 Skill 目录> [--out <目录>] [--no-intro] [--share]
+  report.py <名字>.source.md --skill <被查的 Skill 目录> [--out <目录>] [--open] [--no-intro] [--share]
   report.py <名字>.source.md --skill <被查的 Skill 目录> --check
 
 源文件只写内容，写法见 assets/report-template.md。脚本负责编号、取原文、画概览图、算参考分、排版、列规则。
 输出 <名字>.md 和 <名字>.html，缺省和源文件放在一起。改了源文件就重跑，替换上一次的，接着记第几次出。
 输出目录名叫 skill-checkup 时，在里面放一个 .gitignore，报告不会跟着 git add . 提交。已经有就不动。
-页面是单个文件，断网能打开，可以划选文字写意见、复制意见。
+页面是单个文件，断网能打开，可以划选文字写意见、复制意见。--open 出完就在浏览器里打开它。
 页面打开时先放一段开场动画，点一下跳过，--no-intro 不放。地址后面加 ?intro=wait 会停在第一帧，按空格才开始，录屏用。
 页面里记着源文件的绝对路径，复制意见时带上。报告要给别人看就加 --share：源文件和页面只写文件名，被查的目录只写目录名。
 意见和引用的原文里的本机路径不改，列在输出最后。
@@ -20,7 +20,9 @@
 import argparse
 import datetime
 import os
+import pathlib
 import sys
+import webbrowser
 
 # 本脚本会导入同目录的模块。先关掉字节码缓存，才不会在 Skill 目录里生成文件。
 sys.dont_write_bytecode = True
@@ -73,6 +75,13 @@ def next_run(markdown_path, page_path):
     return (run or 0) + 1
 
 
+def open_page(path):
+    """在缺省浏览器里打开页面。返回要告诉用户的话。打不开不算出错，报告已经写好了。"""
+    if webbrowser.open(pathlib.Path(path).as_uri()):
+        return "已经在浏览器里打开页面"
+    return "浏览器打不开，要用户自己打开上面的页面"
+
+
 def summary(report):
     kinds = ["%s %d 条" % (name, sum(item.kind.name == name for item in report.items)) for name in source.KINDS]
     return ["参考分 %d" % scoring.score(report).value, "意见 %d 条：%s" % (len(report.items), "，".join(kinds))] + [
@@ -89,6 +98,7 @@ def main():
     parser.add_argument("--skill", required=True, metavar="目录", help="被查的 Skill 目录，原文从这里取。要和评估时是同一版")
     parser.add_argument("--out", metavar="目录", help="输出放哪，缺省和源文件放在一起")
     parser.add_argument("--check", action="store_true", help="只核对源文件，列出编号，不写文件")
+    parser.add_argument("--open", action="store_true", help="出完在浏览器里打开页面。和 --check 一起用时不起作用")
     parser.add_argument("--no-intro", action="store_true", help="页面里不放开场动画")
     parser.add_argument("--share", action="store_true", help="报告要给别人看：不写本机的绝对路径，换不了的列出来")
     args = parser.parse_args()
@@ -124,6 +134,8 @@ def main():
         write_text(page_path, page)
         lines = [to_markdown.stamp_text(run, at), "Markdown：%s" % markdown_path,
                  "页面：%s，%d KB" % (page_path, round(os.path.getsize(page_path) / 1024))] + ignored
+        if args.open:
+            lines.append(open_page(page_path))
     except (source.SourceError, cite.CiteError) as error:
         parser.error(str(error))
     except (OSError, UnicodeDecodeError) as error:

@@ -1,6 +1,6 @@
 # laodao-agent-tools
 
-检查 Agent 工程做得怎么样的一组工具。现在有一个：`laodao-skill-checkup`，评估一个 Agent Skill 的质量，出一份报告。
+检查 Agent 工程做得怎么样的一组工具。现在有一个：`laodao-skill-checkup`，评估一个 Agent Skill 的质量，出一份报告。另有 `laodao-agent-tools-upgrade`，用来升级。
 
 报告说清三件事：哪些做得不好、怎么改、先改什么；哪些做得好；哪些没查。每条意见都指到原文的行号，写明依据哪条规则。
 
@@ -29,7 +29,20 @@
 
 ## 安装
 
-要有 Python 3.9 以上，只用标准库，不用装别的包。两种装法选一种。
+要有 Python 3.9 以上，只用标准库，不用装别的包。三种装法选一种。
+
+### 克隆仓库，跑 setup.sh
+
+Claude Code 和 Codex 一次装好，以后能用一句话升级：
+
+```sh
+git clone https://github.com/laodao-ai/laodao-agent-tools.git ~/.skills/laodao-agent-tools
+bash ~/.skills/laodao-agent-tools/setup.sh
+```
+
+它在 `~/.claude/skills` 和 `~/.agents/skills` 里建软链接，指回这个仓库。Windows 上在 Git Bash 里跑，改为复制。已经有同名的 Skill 时不覆盖，会列出来。
+
+升级时对 Agent 说「升级 laodao-agent-tools」。它更新这个仓库，重新装一遍，告诉你这次改了什么。仓库里有你自己的改动时，它停下来，不动你的东西。
 
 ### 拷贝一个目录
 
@@ -65,7 +78,7 @@ Codex，先在终端里加上这个来源，再到插件目录里选它安装：
 codex plugin marketplace add laodao-ai/laodao-agent-tools
 ```
 
-Codex 的插件装法照官方文档写，还没实际装过。装不上就用拷贝目录的办法。
+Codex 0.180.0 上装得上，还没在会话里实际用过。有问题就换成前两种办法。
 
 ## 怎么用
 

@@ -3,7 +3,7 @@ name: laodao-skill-checkup
 description: 评估 Agent Skill 现在的状态：哪些做得好，哪些做得不好，先改什么。读 SKILL.md 和自带文件，有运行记录时再看用时、token 和模型实际怎么用它。用户要「检查这个 Skill」「评估这些 Skill」、问一个 Skill「写得怎么样」「为什么慢」「为什么效果不好」时用。
 license: Apache-2.0
 metadata:
-  version: "0.5.0"
+  version: "0.6.0"
 ---
 
 # laodao-skill-checkup
@@ -36,12 +36,12 @@ python3 <skill-dir>/scripts/runs.py <被查的 Skill 目录> [--last <几份> | 
 python3 <skill-dir>/scripts/runs.py <被查的 Skill 目录> --missed <词>... --format text
 python3 <skill-dir>/scripts/evals.py <评测结果目录>... --format text
 python3 <skill-dir>/scripts/rules.py <规则编号>...
-python3 <skill-dir>/scripts/report.py <名字>.source.md --skill <被查的 Skill 目录> [--check]
+python3 <skill-dir>/scripts/report.py <名字>.source.md --skill <被查的 Skill 目录> (--check | --open)
 ```
 
 - `check.py` 只查你看不见、数不准的，和开放规范的硬性条款。查了什么、没查什么写在输出最后。
 - `runs.py` 读 Claude Code、Codex、Antigravity 的会话记录。不给记录时，在本机找最近 3 份用过它的。每次使用给出用时、token、读了哪些文件、跑了哪些脚本、做了哪几步，和用户接着说的那句话。一次也没找到，报告里写明运行记录没查。
-- 载入的不是这一版的，只能作旁证。
+- 载入的不是这一版的，只能作旁证，不列步骤。
 - `--missed` 在用户原话里找含这些词的地方，看那一轮有没有用它。词从描述里的使用时机取。没找过，「该用时用上了」写进「没查的」。
 - `evals.py` 读 `claude plugin eval` 跑完的结果，不跑评测。
 - `rules.py` 输出这几条规则的解释和级别上限，拿不准怎么判时用。
@@ -118,7 +118,7 @@ python3 <skill-dir>/scripts/report.py <名字>.source.md --skill <被查的 Skil
 
 ### 出报告
 
-用 `report.py` 出 `<名字>.md` 和 `<名字>.html`。
+用 `report.py --open` 出 `<名字>.md` 和 `<名字>.html`，出完自动在浏览器里打开页面。
 
 - 页面开头有一段动画，`--no-intro` 不放。用户要录屏，让他在页面地址后面加 `?intro=wait`，按空格开始。
 - 报告要给别人看时加 `--share`：被查的目录只写目录名，源文件、页面和运行记录只写文件名。意见和引用的原文里的本机路径脚本不改，列在输出最后：你写进意见的，改掉再出一次；原文里的，告诉用户。报告会引用会话里的命令和对话，先看一遍有没有不该外传的。

@@ -46,6 +46,15 @@ def reader_of(path):
     return next((reader for reader in READERS if reader.recognizes(row)), None)
 
 
+def is_event_stream(path):
+    """是不是 Claude Code 的 stream-json 输出，评测的 tracePath 就是这种。样子和会话记录很像，第一行是 init。"""
+    try:
+        row = json.loads(files.first_line(path))
+    except ValueError:
+        return False
+    return isinstance(row, dict) and row.get("type") == "system" and row.get("subtype") == "init"
+
+
 def unsupported_here(home="~"):
     """本机有记录但读不了的 Agent：[(名字, 目录, 份数)]。"""
     found = []

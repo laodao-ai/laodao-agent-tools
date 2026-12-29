@@ -200,6 +200,10 @@ def analyze(report, target, paths):
     runs, sources = [], {}
     for path in paths:
         try:
+            if agents.is_event_stream(path):
+                report.add_unverified("运行记录", "这是命令行输出的过程文件，不是会话记录，用量不全，没有读。"
+                                      "评测的会话记录在同一个保留目录的 config/projects/ 下", file=path, blocks_pass=True)
+                continue
             reader = agents.reader_of(path)
             record = reader.read(path) if reader else None
         except OSError as exc:
@@ -293,6 +297,8 @@ def run_text(number, run):
     lines.append("- 执行它的脚本：%s" % ("、".join("%s %d 次%s" % (
         item["path"], item["times"], "，非 0 退出 %d 次" % item["exit_nonzero"] if item["exit_nonzero"] else "") for item in run["scripts_run"]) or "没有"))
     lines.append("- 往它的目录里写：%s" % ("、".join(sorted({item["path"] for item in run["writes"]})) or "没有"))
+    if run["this_version"] == NO:
+        return lines + ["- 步骤，共 %d 步：不是这一版，没有列。--format json 有全部" % len(run["steps"])]
     head, omitted, tail = shorten(run["steps"], STEPS_IN_TEXT)
     lines.append("- 步骤，共 %d 步：" % len(run["steps"]))
     return lines + step_lines(head) + (["    …… 省略 %d 步，--format json 有全部" % omitted] if omitted else []) + step_lines(tail)

@@ -45,7 +45,7 @@ python3 skills/laodao-skill-checkup/scripts/rules.py no-op-sentence
 
 ## 报告里有什么
 
-Markdown 和 HTML 的内容、顺序一样。HTML 是单个文件，断网能打开。
+Markdown 和 HTML 的内容、顺序一样。HTML 是单个文件，断网能打开。查完会自动在浏览器里打开它；一次查好几个时不打开，路径写在汇总里。
 
 没指定位置时，放在当前目录的 `skill-checkup/` 里。报告会引用会话原话，所以里面放了一个 `.gitignore`，这个目录不会提交。想提交报告，删掉它。
 
