@@ -30,7 +30,9 @@ def uses_in(record, use, target):
     found = [load for load in record.skill_loads
              if is_target(load.name, target) or load.base and os.path.basename(load.base.rstrip("/")) in target.names]
     if record.agent != claude.NAME:
-        found += [records.SkillLoad(BY_READING, target.name, call.line, call.at, text=call.file_text or call.output, with_frontmatter=True)
+        # 记录里只出现过一个 Skill 目录时，才说得准读的是哪一份。
+        base = next(iter(use.roots)) if len(use.roots) == 1 else None
+        found += [records.SkillLoad(BY_READING, target.name, call.line, call.at, base, call.file_text or call.output, with_frontmatter=True)
                   for call, _ in use.skill_md_calls]
     return sorted(found, key=lambda load: load.line)
 

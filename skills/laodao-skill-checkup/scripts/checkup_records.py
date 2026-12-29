@@ -69,6 +69,45 @@ def excerpt(text, focus=None, length=EXCERPT_LENGTH):
     return ("…" if start else "") + text[start:start + length] + ("…" if start + length < len(text) else "")
 
 
+# 这几个目录干活时不用，比版本时不看。
+NOT_AT_WORK = ("evals", "tests", "test")
+
+
+def working_files(folder):
+    """干活时用得上的文件：{相对路径: 完整路径}。运行产物、评测和测试用的不算。"""
+    found = {}
+    for base, folders, names in os.walk(folder):
+        folders[:] = [name for name in folders if name not in (".git", "node_modules", "__pycache__")
+                      and (base != folder or name not in NOT_AT_WORK)]
+        for name in names:
+            if name != ".DS_Store" and not name.endswith((".pyc", ".pyo")):
+                path = os.path.join(base, name)
+                found[os.path.relpath(path, folder).replace(os.sep, "/")] = path
+    return found
+
+
+def touched_after(folder, paths, moment):
+    """这些文件，或通到 folder 的软链接，在 moment 之后动过没有。
+    cp -p 和 rsync 会保留旧的修改时间，所以也看状态变更时间，取晚的。"""
+    links, here = [], os.path.abspath(folder)
+    while here != os.path.dirname(here):
+        if os.path.islink(here):
+            links.append(here)
+        here = os.path.dirname(here)
+    stats = [os.lstat(path) for path in links + list(paths)] + [os.stat(path) for path in paths]
+    return any(max(info.st_mtime, info.st_ctime) > moment.timestamp() for info in stats)
+
+
+def different_files(one, other):
+    """两份 working_files 里，只有一边有的和内容不同的，按名字排。"""
+    def content(path):
+        with open(path, "rb") as handle:
+            return handle.read()
+
+    return sorted(path for path in set(one) | set(other)
+                  if path not in one or path not in other or content(one[path]) != content(other[path]))
+
+
 class SkillTarget:
     """被查的 Skill。只给了名字时没有目录，files 和 documented 为空。"""
 
@@ -282,6 +321,7 @@ class Record:
         self.usage = {}
         self.message_lines = {}
         self.models = set()
+        self.interrupted = []           # 用户打断模型的那几行
         self.missing = []               # 这份记录里没有的信息，照实写给人看
         self.steps_by_time = False      # 一行写的是做完的事时，行的先后不是开始的先后，步骤要按时间排
 

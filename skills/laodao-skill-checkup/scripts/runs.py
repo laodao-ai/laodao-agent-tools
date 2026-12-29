@@ -141,8 +141,33 @@ def shorten(steps, limit):
 # ── 每一次使用 ─────────────────────────────────────────
 
 def is_this_version(load, target):
+    """返回 (是不是这一版, 凭什么这么说)。
+
+    正文不同就不是。正文相同也可能只改了脚本，记录里又没有脚本的内容，所以去看当时载入的那个目录：
+    里面的文件从那以后都没动过，它就是当时用的那一份，和被查目录逐个文件比。"""
+    if load is None or target.directory is None:
+        return UNKNOWN, ""
+    body = same_body(load, target)
+    if body == NO:
+        return NO, "正文不同"
+    said = "正文相同，" if body == YES else ""
+    loaded = records.working_files(load.base) if load.base else {}
+    if "SKILL.md" not in loaded or load.at is None:
+        return UNKNOWN, said + "当时载入的目录找不到，别的文件改没改过不知道"
+    try:
+        if records.touched_after(load.base, loaded.values(), load.at):
+            return UNKNOWN, said + "当时载入的目录后来动过，别的文件改没改过不知道"
+        changed = records.different_files(loaded, records.working_files(target.directory))
+    except OSError:
+        return UNKNOWN, said + "当时载入的目录有文件读不了"
+    if changed:
+        return NO, "%s%d 个文件不同：%s%s" % (said, len(changed), "、".join(changed[:3]), " 等" if len(changed) > 3 else "")
+    return YES, "当时载入的文件没动过，和被查目录里的一样"
+
+
+def same_body(load, target):
     """载入的正文和被查目录里的比。记录里没有正文，或正文里有载入时会被换掉的变量，就看不出。"""
-    if load is None or not load.text or not target.skill_text:
+    if not load.text or not target.skill_text:
         return UNKNOWN
     try:
         body = frontmatter.split_document(target.skill_text)[1]
@@ -183,9 +208,11 @@ def describe(record, load, part, answer, whole_use, target):
     line = load.line if load else float("inf")
     said = next((item for item in reversed(record.utterances) if item.line <= line), None) if load else next(iter(record.utterances), None)
     steps = step_list(part, timing)
+    this_version, why = is_this_version(load, target)
+    interrupted = [line for line in record.interrupted if part is record or part.first <= line < part.last]
     return use, {
         "agent": record.agent, "record": record.path, "record_line": load.line if load else None, "started": find.local_time(part.start()),
-        "how": load.how if load else "没有明确调用，整份算一次", "this_version": is_this_version(load, target),
+        "how": load.how if load else "没有明确调用，整份算一次", "this_version": this_version, "version_reason": why, "interrupted": bool(interrupted),
         "said": spoken(said), "next_said": spoken(answer),
         "active_seconds": round(total - waiting, 1), "waiting_seconds": round(waiting, 1), "time_by_activity": activities,
         "tool_calls": len(part.calls), "tokens": token_totals(part), "models": sorted(record.models),
@@ -280,11 +307,13 @@ def run_text(number, run):
     where = ":%d" % run["record_line"] if run["record_line"] else ""
     lines = ["", "══ 第 %d 次：%s，%s，%s" % (number, run["started"] or "时间不明", run["agent"], run["how"]),
              "- 记录：%s%s" % (run["record"], where),
-             "- 是这一版：%s。Skill 在 %s" % (run["this_version"], "、".join(run["found_at"]) or "记录里没写"),
+             "- 是这一版：%s%s。Skill 在 %s" % (run["this_version"], "，" + run["version_reason"] if run["version_reason"] else "", "、".join(run["found_at"]) or "记录里没写"),
              "- 用时 %s，另外等用户 %s；工具调用 %d 次；输出 %s token，读入 %s token；看图 %d 张，分 %d 轮" % (
                  duration(run["active_seconds"]), duration(run["waiting_seconds"]), run["tool_calls"], wan(tokens["output"]), wan(tokens["input"]),
                  sum(item["images"] for item in images), len(images)),
              "- 时间花在：" + "、".join("%s %s" % (item["name"], duration(item["seconds"])) for item in run["time_by_activity"] if item["seconds"] >= 1)]
+    if run["interrupted"]:
+        lines.append("- 被用户打断，没做完。最后一条消息的用量可能没记全，输出 token 会偏小")
     if run["agents_sent"]:
         lines.append("- 派了 %d 次子代理，它们的用时和 token 在另外的记录里，没算进来" % run["agents_sent"])
     for title, said in (("要它做什么", run["said"]), ("做完以后，下一句话", run["next_said"])):

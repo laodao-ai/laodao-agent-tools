@@ -228,6 +228,9 @@ class _Reader:
             self.usage(payload.get("response_id") or number, number, payload.get("usage"))
         elif kind == "event_msg" and payload.get("type") == "item_completed":
             self.item(payload.get("item") or {}, payload, row, number)
+        elif kind == "event_msg" and payload.get("type") == "turn_aborted":
+            if payload.get("reason") == "interrupted":
+                self.record.interrupted.append(number)
         elif kind == "event_msg" and payload.get("type") == "token_count":
             info = payload.get("info") or {}
             total = json.dumps(info.get("total_token_usage"), sort_keys=True)

@@ -34,7 +34,8 @@ COMMAND_NAME_RE = re.compile(r"<command-name>/?([^<]+)</command-name>")
 LINE_NUMBER_RE = re.compile(r"^\s*\d+(?:\t|→)")
 COORDINATOR_PREFIX_RE = re.compile(r"^The coordinator sent a message while you were working:\s*")
 COORDINATOR_SUFFIX_RE = re.compile(r"\s*Address this before completing your current task\.\s*$")
-NOT_SPOKEN = ("<local-command", "<task-notification", "<system-reminder", "<bash-", "[Request interrupted")
+INTERRUPTED = "[Request interrupted"
+NOT_SPOKEN = ("<local-command", "<task-notification", "<system-reminder", "<bash-", INTERRUPTED)
 
 
 # ── 记录在哪 ───────────────────────────────────────────
@@ -246,6 +247,8 @@ class _Reader:
                 self.record.add_event(at, "note", number)
                 continue
             self.slashes += [(name.strip(), number, at) for name in COMMAND_NAME_RE.findall(text)[:1]]
+            if text.startswith(INTERRUPTED):
+                self.record.interrupted.append(number)
             speaker = "任务说明" if row.get("isSidechain") else "用户说"
             if _origin_kind(row) not in (None, "human") or text.lstrip().startswith(NOT_SPOKEN[:2]):
                 speaker = "系统消息"

@@ -14,7 +14,13 @@ license: Apache-2.0
 python3 <skill-dir>/scripts/upgrade.py [--repo <源码仓库>]
 ```
 
-- 仓库缺省是 `~/.skills/laodao-agent-tools`，没有就用这个 Skill 链接到的那一份。
+- 仓库缺省是 `~/.skills/laodao-agent-tools`，没有就用脚本自身所在的那一份。不看当前目录。
+- 仓库要过三项核对，`--repo` 指定的也一样：
+  - 有 `.git` 和 `setup.sh`。
+  - 有 `skills/laodao-agent-tools-upgrade/SKILL.md`。
+  - `origin` 是公开仓 `laodao-ai/laodao-agent-tools`。
+- `origin` 不符时脚本停下，不 fetch，不执行 `setup.sh`，也不再找别的仓库。开发仓会被拒绝，升级只针对公开仓。
+- 这时把脚本给出的 clone 命令转告用户。不替用户改远端地址，也不移走或删除原目录，那可能是用户的工作仓。
 - 仓库有没提交的改动、不在 `main` 上、或者和远端分叉时，脚本停下，什么也不改。把原因告诉用户，由用户处理。不替用户 stash、reset 或切分支，那可能丢掉改动。
 - 找不到仓库时，脚本会打印安装命令。用户同意了再装。
 - 有同名的 Skill 没装上时，脚本会列出来。那是别处装的，挪不挪由用户定。
