@@ -27,7 +27,7 @@ def point_numbers(report):
 
 
 def numbers_line(report):
-    """「建议修改 · 50 分｜严重 1（实际出现过 0）· 一般 8（实际出现过 2）· 待验证 1｜27 个要点：好 17，有问题 6，没查 4」，和页面首屏那排卡片是同一批数。"""
+    """「建议修改 · 50 分｜严重 1（实际出现过 0）· 一般 8（实际出现过 2）· 待验证 1｜19 个要点：好 10，有问题 6，没查 3」，和页面首屏那排卡片是同一批数。"""
     words = []
     for name, kind in source.KINDS.items():
         happened = report.happened_of_kind(kind)

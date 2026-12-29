@@ -168,10 +168,7 @@ def report_unfinished(report, described, arms, path):
 
 def read_scores(report, described, have, lack, path):
     """把分数变成人话，写进 reading。能拿来比有它没它的，usable 是真。"""
-    say, name = described["reading"].append, described["name"]
-
-    def finding(rule, message, disposition=None):
-        report.add_finding(rule, name, "题 %s：%s" % (name, message), file=described["place"], disposition=disposition, result=path)
+    say = described["reading"].append
 
     if have.score is None:
         say("装了它的那组一次有效的评分都没有")
@@ -187,7 +184,6 @@ def read_scores(report, described, have, lack, path):
         else:
             message = "有它、没它每次都是零分。先查环境和评分器，再看题是不是太难"
         say(message)
-        finding("eval-both-zero", message, None if threw else common.TO_VERIFY)
         return
     elif described["only_checks_trigger"]:
         say("只查了用没用它，没查做得对不对，分差没有意义")
@@ -195,17 +191,15 @@ def read_scores(report, described, have, lack, path):
         say("这道题考的是不该用它，两组分数一样是对的" if abs(described["delta"]) < CLOSE else "这道题考的是不该用它，两组分数却不一样")
     else:
         described["usable"] = True
-        read_difference(described, have, lack, say, finding)
+        read_difference(report, described, have, lack, path)
     if have.spread() > CLOSE:
-        message = "装了它的 %d 次，分数不一致：%s" % (len(have.scores), "、".join("%.2f" % score for score in have.scores))
-        say(message)
-        finding("eval-unstable", message)
+        say("装了它的 %d 次，分数不一致：%s" % (len(have.scores), "、".join("%.2f" % score for score in have.scores)))
     if lack is not None and lack.spread() > CLOSE:
         say("没装它的 %d 次，分数不一致：%s" % (len(lack.scores), "、".join("%.2f" % score for score in lack.scores)))
 
 
-def read_difference(described, have, lack, say, finding):
-    delta = described["delta"]
+def read_difference(report, described, have, lack, path):
+    delta, say, name = described["delta"], described["reading"].append, described["name"]
     if have.all_are(1) and lack.all_are(1):
         message = "有它、没它都是满分，分不出好坏。题太容易，或者这件事本来就不用它"
     elif abs(delta) < CLOSE:
@@ -214,12 +208,12 @@ def read_difference(described, have, lack, say, finding):
         message = None
     if message:
         say(message)
-        finding("eval-no-difference", message)
+        report.add_finding("eval-no-difference", name, "题 %s：%s" % (name, message), file=described["place"], result=path)
     elif delta > 0:
         say("有它高 %.2f 分" % delta)
     else:
         fired = described["triggered"] and described["triggered"]["times"]
-        say("有它反而低 %.2f 分。%s" % (-delta, "它被用上了，先怀疑裁判：换 --judge-model sonnet 重跑，把评分标准写清楚"
+        say("有它反而低 %.2f 分。%s" % (-delta, "它被用上了，先对着原回复核对两组的评分。判错得多，就换 --judge-model sonnet 重跑，把评分标准写清楚"
                                   if fired else "先看它有没有被用上"))
 
 

@@ -45,21 +45,6 @@ class Skipped:
         self.reason = reason
 
 
-class Unread:
-    """哪些字段没读出来。whole 为真时一个都没读出来。
-
-    lines 是 {字段名: 行号}，只知道写了这个键，不知道值。
-    """
-
-    def __init__(self, lines=None, whole=False):
-        self.lines = lines or {}
-        self.whole = whole
-
-    def misses(self, *names):
-        """要用这些字段的检查能不能做。有一个没读出来就返回真。"""
-        return self.whole or any(name in self.lines for name in names)
-
-
 KEY_RE = re.compile(r"""^(?P<key>"[^"]*"|'[^']*'|[^\s"'#&*!|>%@`\[\]{},?:-][^:#]*?|[-?:][^\s:#][^:#]*?)\s*:(?:[ \t]+(?P<rest>.*))?$""")
 BLOCK_RE = re.compile(r"^([|>])([+-]?)\s*(?:#.*)?$")
 NUMBER_RE = re.compile(r"^[-+]?(?:0x[0-9a-fA-F]+|0o[0-7]+|(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][-+]?\d+)?|\.(?:inf|Inf|INF)|\.(?:nan|NaN|NAN))$")
@@ -104,16 +89,6 @@ def _parse(parser):
     if parser.skip_blank():
         raise InvalidYaml(parser.line_number(), "缩进对不上")
     return fields
-
-
-def top_level_keys(lines, first_line=2):
-    """返回 {键: 行号}。只看顶格写的键，不解析。整个读不出来时，用它看写了哪些字段。"""
-    found = {}
-    for number, line in enumerate(lines, first_line):
-        match = KEY_RE.match(line.rstrip())
-        if match:
-            found.setdefault(_key_name(match), number)
-    return found
 
 
 def _key_name(match):

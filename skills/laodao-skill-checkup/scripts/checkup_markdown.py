@@ -99,25 +99,5 @@ def command_paths(text, folder):
             if match.group(1) in (None, folder) and not is_placeholder(match.group(2))]
 
 
-OUTSIDE_PATH_RE = re.compile(r"^(?:~|\.{1,2}|/?[^\s/`:!]+)(?:/[^\s/`:]+)*/?$")
-
-
-def mentioned_paths(text):
-    """返回 [(行号, 路径)]：反引号里带斜杠、以文件后缀或斜杠结尾的单个路径。
-    「feat/x」「text/html」这类没有后缀的不算，分不清是不是路径。"""
-    found = []
-    for number, line in prose_lines(text):
-        for match in CODE_SPAN_RE.finditer(line):
-            path = match.group(2).strip()
-            if "/" not in path.strip("/") and not path.startswith("~/") or is_placeholder(path) or not OUTSIDE_PATH_RE.match(path):
-                continue
-            first = path.split("/")[0]
-            if re.match(r"^[\w-]+(?:\.[\w-]+)+$", first):
-                continue  # 域名开头的是网址
-            if path.startswith(("~/", "../")) or path.endswith("/") or re.search(r"\.[A-Za-z][A-Za-z0-9]{0,7}$", path):
-                found.append((number, path))
-    return found
-
-
 def is_placeholder(target):
     return bool(PLACEHOLDER_RE.search(target))

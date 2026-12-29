@@ -6,7 +6,6 @@
   recognizes(row)           给一行解析好的 JSON，认不认得是自家的
   read(path, rows=None)     读成 checkup_records.Record
   speech(rows)              取出用户亲口说的话
-  RULE                      凭什么认定一个 Skill 被用上，写进输出
   USE_MARKS、CONTEXT_MARKS、SPEECH_MARKS、keep_speech、has_no_speech、READ_WHOLE_FILE、TIME_MARK
                             在大量记录里粗筛时用
   session_of、SESSION_VARIABLE  会话的标识，和标出当前会话的环境变量
@@ -32,10 +31,6 @@ UNSUPPORTED = (
 
 def by_key(key):
     return next(reader for reader in READERS if reader.KEY == key)
-
-
-def by_name(name):
-    return next(reader for reader in READERS if reader.NAME == name)
 
 
 def reader_of(path):

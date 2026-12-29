@@ -10,8 +10,6 @@ KEY = "claude-code"
 NAME = "Claude Code"
 DEFAULT_DIR = "~/.claude/projects"
 TIME_MARK = b'"timestamp"'
-RULE = ("Claude Code：Skill 工具、斜杠命令是确定的，记录里有载入的正文。"
-        "只读了 SKILL.md 或直接执行了脚本的，是推断。")
 # 含 Skill 名的行里，带这些标记的才可能是在用它。
 USE_MARKS = (b'"tool_use"', b"Base directory for this skill", b"<command-name>")
 CONTEXT_MARKS = ()

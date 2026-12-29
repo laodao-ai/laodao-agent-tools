@@ -6,7 +6,6 @@ UNSURE = "<看不出>"
 SOURCE_LOADERS = ("spec_from_file_location", "SourceFileLoader")
 PATH_METHODS_SAME = ("resolve", "absolute", "expanduser", "as_posix")
 WRITE_METHODS = ("write_text", "write_bytes", "mkdir", "touch")
-PROMPTS = ("input", "getpass", "getpass.getpass")
 # 函数名: 第几个参数是要写的位置
 WRITE_FUNCTIONS = {
     "os.mkdir": 0, "os.makedirs": 0, "os.rename": 1, "os.replace": 1,
@@ -21,13 +20,6 @@ class ScriptFacts:
         self.writes = []             # [(行号, 目标的绝对路径, 写法)]
         self.strings = []            # [(行号, 字符串)]，不含文档字符串
         self.has_main_guard = False
-        self.prompts = []            # 等键盘输入的行号
-        self.option_calls = []       # 每次 add_argument 的参数名是不是都直接写着
-        self.takes_unknown_options = False
-
-    def fixed_options(self):
-        """参数都由 argparse 定义，名字都直接写着，别的参数一概不收。"""
-        return bool(self.option_calls) and all(self.option_calls) and not self.takes_unknown_options
 
     def unprotected_imports(self):
         """会生成字节码缓存的本地导入。"""
@@ -59,14 +51,11 @@ def read_script(path, text, skill_root):
             _look_at_call(node, facts, paths, skill_root, top_level)
         elif isinstance(node, ast.If) and "__name__" in ast.dump(node.test):
             facts.has_main_guard = True
-        elif isinstance(node, ast.Attribute) and node.attr in ("parse_known_args", "parse_known_intermixed_args", "REMAINDER"):
-            facts.takes_unknown_options = True
         elif isinstance(node, ast.Constant) and isinstance(node.value, str) and id(node) not in docstrings:
             facts.strings.append((node.lineno, node.value))
     facts.local_imports.sort(key=lambda item: item[0])
     facts.writes.sort(key=lambda item: item[0])
     facts.strings.sort(key=lambda item: item[0])
-    facts.prompts.sort()
     return facts
 
 
@@ -153,10 +142,6 @@ def _module_file(folder, name):
 def _look_at_call(node, facts, paths, skill_root, top_level):
     name = _dotted(node.func) or ""
     short = node.func.attr if isinstance(node.func, ast.Attribute) else name
-    if name in PROMPTS:
-        facts.prompts.append(node.lineno)
-    elif short == "add_argument":
-        facts.option_calls.append(all(isinstance(arg, ast.Constant) for arg in node.args))
     if short in SOURCE_LOADERS and len(node.args) > 1:
         target = paths.read(node.args[1])
         if target is None or _inside(target, skill_root):

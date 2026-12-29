@@ -15,8 +15,6 @@ KEY = "antigravity"
 NAME = "Antigravity"
 DEFAULT_DIR = "~/.gemini"
 TIME_MARK = b'"created_at"'
-RULE = ("Antigravity：用户打斜杠命令是确定的，记录里有载入的正文。模型自己决定用的时候没有专门的工具，"
-        "只能从它读了 SKILL.md、执行了自带脚本推断。")
 USE_MARKS = (b'"tool_calls"', b"<SKILL>")
 CONTEXT_MARKS = ()
 SPEECH_MARKS = (b'"USER_INPUT"',)

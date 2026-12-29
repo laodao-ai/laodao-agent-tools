@@ -8,7 +8,6 @@ import re
 from datetime import datetime, timezone
 
 import checkup_frontmatter as frontmatter
-import checkup_identity as identity
 import checkup_markdown as markdown
 import checkup_shell as shell
 
@@ -70,25 +69,6 @@ def excerpt(text, focus=None, length=EXCERPT_LENGTH):
     return ("…" if start else "") + text[start:start + length] + ("…" if start + length < len(text) else "")
 
 
-OUTPUT_HEAD, OUTPUT_TAIL, OUTPUT_LINE = 1200, 500, 160
-
-
-def output_excerpt(text):
-    """截一段命令的输出，保留换行，留头尾，中间写明省略了几行。"""
-    lines = [excerpt(line, length=OUTPUT_LINE) for line in text.split("\n") if line.strip()]
-    if sum(len(line) for line in lines) <= OUTPUT_HEAD + OUTPUT_TAIL:
-        return lines
-    head, tail, used = [], [], 0
-    while lines and used + len(lines[0]) <= OUTPUT_HEAD:
-        used += len(lines[0])
-        head.append(lines.pop(0))
-    used = 0
-    while lines and used + len(lines[-1]) <= OUTPUT_TAIL:
-        used += len(lines[-1])
-        tail.insert(0, lines.pop())
-    return head + (["…… 省略 %d 行" % len(lines)] if lines else []) + tail
-
-
 class SkillTarget:
     """被查的 Skill。只给了名字时没有目录，files 和 documented 为空。"""
 
@@ -98,10 +78,8 @@ class SkillTarget:
         self.files = []
         self.documented = set()
         self.skill_text = None
-        self.place = identity.NOWHERE   # 是哪个插件的、哪一版
         if os.path.isdir(argument):
             self.directory = os.path.abspath(argument)
-            self.place = identity.place_of_directory(self.directory)
             self.names = {os.path.basename(self.directory)}
             self.read_directory()
         elif os.sep in argument:
@@ -366,13 +344,6 @@ class Record:
     def start(self):
         return self.events[0].at if self.events else None
 
-    def around(self, call):
-        """返回紧挨着一次调用的前一步和后一步。没有时是 None。"""
-        index = next(i for i, step in enumerate(self.steps) if step.call is call)
-        before = self.steps[index - 1] if index else None
-        after = self.steps[index + 1] if index + 1 < len(self.steps) else None
-        return before, after
-
 
 class Slice:
     """记录里的一段，从 first 行到 last 行（不含 last）。能当 Record 用来算用时和用量。"""
@@ -404,9 +375,6 @@ class Slice:
 
     def start(self):
         return self.events[0].at if self.events else None
-
-    def around(self, call):
-        return self.record.around(call)
 
 
 def reads_enough(extent):
@@ -457,13 +425,6 @@ def not_found(call, action):
             and bool(shell.exit_status(call.analysis.commands, action.command, not call.failed, call.exit_code, call.output)))
 
 
-def _sent_together(before, call):
-    """读的时候还没看到前一步的结果。没有消息标识的记录，看前一步那时返回了没有。"""
-    if call.message is not None:
-        return before.message == call.message
-    return bool(before.result_at and call.at and before.result_at > call.at)
-
-
 class SkillUse:
     def __init__(self, record, target, roots=None):
         """roots 是在整份记录里认出的 Skill 目录。只看其中一段时传进来，免得一段里线索不够认不出。"""
@@ -473,8 +434,6 @@ class SkillUse:
         self.source_calls = {}
         self.skill_md_calls = []
         self.scripts = {}
-        self.script_calls = {}
-        self.script_roots = {}          # {记录第几行: 执行的脚本在哪个 Skill 目录里}
         self.writes = []
         self.unclear = []
         self.roots = self.find_roots() if roots is None else roots
@@ -525,16 +484,6 @@ class SkillUse:
         """这个路径在哪个 Skill 目录里。都不在时返回 None。"""
         return next((root for root in sorted(self.roots, key=len, reverse=True)
                      if path == root or path.startswith(root + "/")), None)
-
-    def root_of_skill_md(self, call):
-        """这次调用读的 SKILL.md 在哪个 Skill 目录里。"""
-        paths = [self.normal(path) for path in call.paths if path]
-        paths += [action.path for action in call.analysis.actions] if call.analysis else []
-        return next((self.root_of(path) for path in paths if self.inside(path) == "SKILL.md"), None)
-
-    def only_root(self):
-        """记录里只认出一个 Skill 目录时返回它。"""
-        return next(iter(self.roots)) if len(self.roots) == 1 else None
 
     # 逐个看工具调用
 
@@ -623,8 +572,6 @@ class SkillUse:
         entry["help_only"] += "--help" in action.args or "-h" in action.args
         entry["exit_zero" if status == 0 else "exit_unknown" if status is None else "exit_nonzero"] += 1
         entry["runs"].append({"record_line": call.line, "exit_code": status, "not_found": not_found(call, action)})
-        self.script_calls.setdefault(id(call), (call, []))[1].append(path)
-        self.script_roots.setdefault(call.line, self.root_of(action.path))
 
     def kind(self, path):
         """source 是 scripts/、assets/ 下的源码；asset 是这两处的其他文件；doc 是其余文件。"""
@@ -646,43 +593,6 @@ class SkillUse:
         return bool(self.reads or self.scripts or self.roots)
 
     def source_places(self):
-        """读源码的每一处：在记录的哪一行，前后各做了什么。按先后排。"""
-        start = self.record.start()
-        places = []
-        for call, files in self.source_calls.values():
-            names = [os.path.basename(item["path"]) for item in files]
-            before, after = self.record.around(call)
-            places.append({
-                "record_line": call.line,
-                "at_seconds": round((call.at - start).total_seconds(), 1) if call.at and start else None,
-                "files": files,
-                "what": call.describe(names),
-                "before": before.as_dict(start) if before else None,
-                # 同一条消息里发出的调用，读的时候还没看到前一步的结果。
-                "before_result_unseen": bool(before and before.call and _sent_together(before.call, call)),
-                "after": after.as_dict(start) if after else None,
-            })
-        return sorted(places, key=lambda place: place["record_line"])
-
-    def script_outputs(self):
-        """每次执行自带脚本打印了什么。记录只存整条命令的输出，同一条命令里的几个脚本分不开。"""
-        start = self.record.start()
-        found = []
-        for call, paths in self.script_calls.values():
-            counts = {path: paths.count(path) for path in paths}
-            found.append({
-                "record_line": call.line,
-                "at_seconds": round((call.at - start).total_seconds(), 1) if call.at and start else None,
-                "scripts": [{"path": path, "times": times} for path, times in counts.items()],
-                "mixed": len(call.analysis.commands) > len(paths),
-                "output": output_excerpt(call.output) if call.has_result else None,
-            })
-        return sorted(found, key=lambda item: item["record_line"])
-
-    def not_in_target(self):
-        """用到了、但被查目录里没有的文件。这次运行自己写进去的、当时也没找到的脚本，不算。"""
-        written = {entry["path"] for entry in self.writes}
-        written |= {path for path, entry in self.scripts.items() if all(run["not_found"] for run in entry["runs"])}
-        return [entry["path"] for entry in sorted(list(self.reads.values()) + list(self.scripts.values()),
-                                                  key=lambda entry: entry["path"])
-                if entry["in_target"] is False and entry["path"] not in written]
+        """读源码的每一处，按先后排。"""
+        return sorted(({"record_line": call.line, "files": files} for call, files in self.source_calls.values()),
+                      key=lambda place: place["record_line"])

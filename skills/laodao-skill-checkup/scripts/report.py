@@ -26,7 +26,6 @@ import sys
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-import check  # noqa: E402
 import checkup_catalog as catalogs  # noqa: E402
 import checkup_cite as cite  # noqa: E402
 import checkup_common as common  # noqa: E402
@@ -109,7 +108,7 @@ def main():
         text = read_text(args.source)
         if text is None:
             parser.error("没有这个文件：%s" % args.source)
-        report = source.read(secrets.hide(text)[0], catalogs.Catalog(), cite.Files(skill), check.has_cases(check.SkillFiles(skill)))
+        report = source.read(secrets.hide(text)[0], catalogs.Catalog(), cite.Files(skill))
         left = share.warning(share.hide(report, skill)) if args.share else []
         if args.check:
             common.print_text(["源文件没有问题"] + summary(report) + left)

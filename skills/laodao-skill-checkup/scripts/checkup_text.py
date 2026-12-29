@@ -1,4 +1,4 @@
-"""查说明文字的篇幅和重复：正文长短、长参考文件的目录、重复的句子、几个 Skill 的描述是否相近。"""
+"""查说明文字的篇幅和重复：正文长短、长参考文件的目录、重复的句子。"""
 import re
 
 import checkup_common as common
@@ -17,13 +17,6 @@ ANCHOR_LINK_RE = re.compile(r"\]\(#")
 # 去掉空格和标点后，至少这么多个字完全相同才算重复。
 REPEAT_LENGTH = 40
 REPEATS_SHOWN = 3
-# 两段描述的用词，共有的占全部的比例到这么多就列出来。
-OVERLAP = 0.3
-
-DOC_NAME_RE = re.compile(r"^(?:readme|changelog|changes|history|install(?:ation)?(?:[-_]guide)?|quick[-_]?(?:start|reference))"
-                         r"(?:[._-][a-z]{2}(?:[-_][a-z]{2})?)?(?:\.(?:md|markdown|txt|rst))?$", re.I)
-CJK_RE = re.compile(r"[\u3400-\u9fff]+")
-LATIN_RE = re.compile(r"[a-z][a-z0-9]+")
 
 
 # 2026-12 拿中文、英文的 SKILL.md 和代码各发给 Claude Opus 5.6 量过，照这两个数估，说明文字差 4% 以内，代码少估一成。换个模型会不一样。
@@ -62,7 +55,7 @@ def check_references(report, documents):
     long_ones, missing = 0, []
     for path, text in documents.items():
         lines = text.rstrip().split("\n")
-        if path == "SKILL.md" or DOC_NAME_RE.match(path.split("/")[-1]) or len(lines) <= LONG_REFERENCE_LINES:
+        if path == "SKILL.md" or len(lines) <= LONG_REFERENCE_LINES:
             continue
         long_ones += 1
         if not has_contents(lines):
@@ -105,42 +98,3 @@ def check_repeats(report, documents):
             len(repeated), "，前 %d 句是" % REPEATS_SHOWN if len(repeated) > REPEATS_SHOWN else "", "；".join(listed)),
             file=path, line=int(line), repeated=[[where for where, _ in found] for found in repeated])
     report.add_completed("重复的句子", "%d 份说明" % len(documents))
-
-
-def check_extra_docs(report, paths, instructions):
-    """子目录里的 README，说明里提到了就是有用的，不报。"""
-    for path in paths:
-        if not DOC_NAME_RE.match(path.split("/")[-1]):
-            continue
-        used = "/" in path and any(path in text for other, text in instructions.items() if other != path)
-        if not used:
-            report.add_finding("extra-docs", path, "Skill 目录里有 %s" % path, file=path)
-    report.add_completed("多余的文档", "%d 个文件的名字" % len(paths))
-
-
-# ── 几个 Skill 的描述 ─────────────────────────────────────
-
-def words(text):
-    """中文按相邻两个字算，英文按单词算。"""
-    text = text.lower()
-    found = set(LATIN_RE.findall(text))
-    for run in CJK_RE.findall(text):
-        found.update(run[index:index + 2] for index in range(len(run) - 1))
-    return found
-
-
-def check_overlap(report, descriptions):
-    """descriptions 是 [(Skill 名, 描述, 行号)]。"""
-    known = [(name, words(text), line) for name, text, line in descriptions]
-    for index, (name, mine, line) in enumerate(known):
-        for other, theirs, other_line in known[index + 1:]:
-            shared, total = mine & theirs, mine | theirs
-            if not total or len(shared) / len(total) < OVERLAP:
-                continue
-            share = round(100 * len(shared) / len(total))
-            report.add_finding(
-                "description-overlap", other, "%s 和 %s 的描述，用词有 %d%% 相同。读两边的描述，看会不会抢同一个请求" % (
-                    name, other, share),
-                file=name + "/SKILL.md", line=line, evidence=common.INFERRED, other=common.place(other + "/SKILL.md", other_line),
-                shared_percent=share)
-    report.add_completed("描述重叠", "%d 个 Skill 两两比了用词，%d%% 以上相同才列出来" % (len(known), OVERLAP * 100))

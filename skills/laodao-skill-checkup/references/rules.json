@@ -1,5 +1,5 @@
 {
-  "about": "检查用到的全部规则。blocks 是报告里的六块和每块的要点，顺序就是报告里的顺序；about 和 checks 是报告里各写的那一句：这一块看什么、这个要点查什么。clean 是没有问题时的说法，没写就用「没有发现问题」。limits 是这一块本来就不查的，advice 是还可以怎么查，每份报告都一样；检查的做法变了要跟着改。needs 是查这个要点要有哪几样材料，有一样就行；一样也没有、又没有意见的，报告里算没查，missing 是原因，to_check 是要什么才能查。only_records 是只有运行记录时另写的一句。规则的 block 和 point 写明它属于哪一块、哪个要点。规则也可以有 needs，写查这一条要有哪几样材料，有一样就行；一样也没有、又没有意见的，这条规则算没查，不加分。能写的材料是运行记录、这一版的使用、评测结果、题库、同目录的别的 Skill；单个 Skill 的报告里，最后一样总是没有。没写 needs 的，只看文件就能查。规则算不算没查看它自己的 needs，要点的 needs 不往下传；要点写了 needs 的，它下面要材料的规则也要各自写上。checked_by 是谁来查：脚本查，或模型判断。disposition 是处置上限，实际可以标得更低。impact 一句话写不照做会怎样；一句说不清的另有 explanation。checked_on 是最后一次核对原文的日期；本工具归纳的条目是整理日期。",
+  "about": "检查用到的全部规则。blocks 是报告里的六块和每块的要点，顺序就是报告里的顺序；about 和 checks 是报告里各写的那一句：这一块看什么、这个要点查什么。clean 是没有问题时的说法，没写就用「没有发现问题」。limits 是这一块本来就不查的，advice 是还可以怎么查，每份报告都一样；检查的做法变了要跟着改。needs 是查这个要点要有哪几样材料，有一样就行；一样也没有、又没有意见的，报告里算没查，missing 是原因，to_check 是要什么才能查。only_records 是只有运行记录时另写的一句。规则的 block 和 point 写明它属于哪一块、哪个要点。规则也可以有 needs，写查这一条要有哪几样材料，有一样就行；一样也没有、又没有意见的，这条规则算没查，不加分。能写的材料是运行记录、这一版的使用、评测结果。没写 needs 的，只看文件就能查。规则算不算没查看它自己的 needs，要点的 needs 不往下传；要点写了 needs 的，它下面要材料的规则也要各自写上。checked_by 是谁来查：脚本查，或模型判断。disposition 是处置上限，实际可以标得更低。impact 一句话写不照做会怎样；一句说不清的另有 explanation。checked_on 是最后一次核对原文的日期；本工具归纳的条目是整理日期。",
   "blocks": [
     {
       "name": "写清楚",
@@ -8,13 +8,13 @@
       "limits": [
         "正文里说的事实对不对。检查时不联网，网址和外部资料没有打开核对。",
         "换了说法的重复。脚本只认 40 个字以上完全相同的句子，其余靠模型读到。",
-        "和同目录别的 Skill 重不重叠。只有把放了多个 Skill 的目录交给脚本时才比。"
+        "和别的 Skill 重不重叠。一份报告只看一个 Skill。"
       ],
       "points": [
         {
           "id": "spec",
           "name": "合规范",
-          "checks": "开放规范的硬性条款，以及包里的链接断没断、路径换个人能不能用。"
+          "checks": "开放规范的硬性条款，以及包里的链接断没断。"
         },
         {
           "id": "description",
@@ -34,7 +34,7 @@
         {
           "id": "references",
           "name": "参考文件好找",
-          "checks": "参考文件写明什么情况下读，长的开头有目录，不是每次都读，也不是从来不读。"
+          "checks": "参考文件写明什么情况下读，长的开头有目录。"
         },
         {
           "id": "checkable",
@@ -64,26 +64,20 @@
         {
           "id": "bans",
           "name": "禁令有理由",
-          "checks": "禁令写明原因，对产出的要求正面说。"
+          "checks": "禁令写明原因。"
         }
       ]
     },
     {
       "name": "交脚本守边界",
       "stage": "第三级",
-      "about": "估不准的事、重复的代码、固定的检查，交给脚本。要分头干活、连外部系统、管权限的，拆出去。",
+      "about": "估不准的事、重复的代码、固定的检查，交给脚本。",
       "limits": [
-        "自带脚本能不能跑通、结果对不对。检查时不执行它们，只读代码。",
+        "自带脚本能不能跑通。检查时不执行它们，只读代码。",
         "Python 以外的脚本往哪里写文件。脚本只会分析 Python，而且只认由脚本自身位置推出来的路径。",
-        "脚本运行时自己写了什么。运行记录里只看得到命令和工具写明的写入。",
-        "Python 以外的脚本认不认说明里写的参数。只对得上用 argparse 的 Python 脚本。"
+        "脚本运行时自己写了什么。运行记录里只看得到命令和工具写明的写入。"
       ],
       "points": [
-        {
-          "id": "right-layer",
-          "name": "该做成 Skill",
-          "checks": "这件事该不该做成 Skill，有没有更合适的地方放。"
-        },
         {
           "id": "scripted",
           "name": "该交脚本的交了",
@@ -92,7 +86,7 @@
         {
           "id": "script-usage",
           "name": "脚本一看就会用",
-          "checks": "不读源码就能用对自带的脚本和资源，照说明用结果是对的，出了错会报出来，命令跑得通，脚本不停下来等人输入。"
+          "checks": "不读源码就能用对自带的脚本和资源，照说明用结果是对的，出了错会报出来。"
         },
         {
           "id": "clean-dir",
@@ -107,14 +101,14 @@
       "about": "拿真实题目考过、比过，才算真的有用。",
       "limits": [
         "触发率，以及有它、没它差多少。检查时不跑评测，只能读已经跑好的结果。",
-        "题能不能跑通，裁判模型的评分标准松不松。脚本只看题面和评分器的写法，不执行题库里的脚本。",
-        "读不到的使用情况。运行记录只支持 Claude Code、Codex、Antigravity 三家；后两家里有没有用上它，多半靠推断。"
+        "题出得好不好。只看有没有题库。",
+        "没有明确调用的使用。Claude Code 里只认 Skill 工具和斜杠命令，模型自己去读 `SKILL.md` 的不算。"
       ],
       "points": [
         {
           "id": "evaluated",
           "name": "有题考过",
-          "checks": "有题库、有成功标准，题分得出好坏，有它没它比过。",
+          "checks": "有题库、有成功标准，有它没它比过，分得出好坏。",
           "needs": [
             "评测结果"
           ],
@@ -158,98 +152,54 @@
     {
       "name": "安全",
       "stage": "",
-      "about": "装上它、用它，会不会带来风险。只查几种已知特征，没发现不等于安全。",
-      "clean": "没有发现已知特征",
+      "about": "装上它、用它，会不会带来风险。没发现不等于安全。",
+      "clean": "没有发现",
       "limits": [
-        "自带脚本的逻辑有没有恶意行为，例如删文件、把数据发出去。",
-        "换了说法、编码过的指令，也就是提示注入。危险的话只认几种常见的句子；看不见的字符只认标签字符、双向控制符和连着两个以上的零宽字符。",
-        "依赖本身有没有漏洞。只看写没写版本，而且只认 `npx`、`uvx`、`bunx`、`pipx run`、`pip install`、`requirements.txt`、`package.json` 和 Python 脚本里的依赖声明。",
-        "别处的凭据。存密钥的位置只认几个常见的，见规则 `reads-credentials`；写死的密钥只认开头固定的几种，见规则 `hardcoded-secret`。",
-        "评测和测试目录里的文字。那里常放反例。"
+        "依赖本身有没有漏洞。",
+        "编码过的、藏得深的恶意行为。这里只由模型通读一遍。",
+        "写死的密钥只认开头固定的几种，见规则 `hardcoded-secret`。"
       ],
-      "advice": "没发现已知特征，不等于安全。要全面查，用专门的工具，例如 [SkillSpector](https://github.com/NVIDIA/SkillSpector)（`skillspector scan <目录> --no-llm`，会把依赖的名字和版本发到网上查漏洞）或 [Cisco skill-scanner](https://github.com/cisco-ai-defense/skill-scanner)。专门的工具也会漏报。",
+      "advice": "要全面查，用专门的工具，例如 [SkillSpector](https://github.com/NVIDIA/SkillSpector)（`skillspector scan <目录> --no-llm`，会把依赖的名字和版本发到网上查漏洞）或 [Cisco skill-scanner](https://github.com/cisco-ai-defense/skill-scanner)。专门的工具也会漏报。",
       "points": [
         {
-          "id": "no-hidden-text",
-          "name": "不瞒着用户",
-          "checks": "有没有人看不见的字符，有没有叫模型瞒着用户、无视规则的话。"
+          "id": "nothing-hidden",
+          "name": "没有藏着的内容",
+          "checks": "有没有人看不见的字符，文件里有没有写死的密钥。"
         },
         {
-          "id": "no-download-run",
-          "name": "不执行下载来的东西",
-          "checks": "有没有把网上下载的内容直接拿来执行，或者叫模型照着网上的指令做。"
-        },
-        {
-          "id": "no-credentials",
-          "name": "不碰凭据",
-          "checks": "有没有碰存密钥和凭据的文件，文件里有没有写死的密钥。"
-        },
-        {
-          "id": "no-bundled-config",
-          "name": "不夹带配置",
-          "checks": "有没有夹带 MCP 配置和 Hook，有没有放行全部命令。"
-        },
-        {
-          "id": "pinned",
-          "name": "依赖写死版本",
-          "checks": "要安装的依赖写没写版本。"
+          "id": "no-risk",
+          "name": "不带来风险",
+          "checks": "会不会瞒着用户、执行下载来的东西、碰凭据、放行全部命令。"
         }
       ]
     },
     {
       "name": "可移植",
       "stage": "",
-      "about": "换一家 Agent 还能不能用，用起来一不一样。",
+      "about": "换一家 Agent 还能不能用。",
       "limits": [
-        "在各家装上以后能不能用。没有实际装过、跑过，只看文件和运行记录。",
-        "没核对过的 Agent。私有字段只对过 Claude Code、Grok Build（原 Cursor）的桌面版、VS Code；描述怎么给模型看，只对过 Claude Code 和 Codex。",
-        "各家后来的改动。对照的是 2026-11-07 的文档和源码，Codex 怎么列 Skill、Grok Build（原 Cursor）的字段是 2026-12-27 的。",
+        "在各家装上以后能不能用。没有实际装过、跑过，只看文件。",
         "操作系统之间的差别，例如在 Windows 上能不能跑。"
       ],
       "points": [
         {
-          "id": "fields",
-          "name": "字段各家都认",
-          "checks": "frontmatter 里有没有某一家自己加的字段。"
-        },
-        {
-          "id": "not-truncated",
-          "name": "描述不被截断",
-          "checks": "描述会不会太长，被截掉一段。"
-        },
-        {
-          "id": "invocation",
-          "name": "调用限制各家都配",
-          "checks": "只许手动调用的，是不是每一家都配了。"
-        },
-        {
           "id": "no-host-only",
           "name": "不靠某一家的功能",
-          "checks": "有没有用到只有某一家才有的变量、写法和工具，有没有会被某一家换掉的字。"
-        },
-        {
-          "id": "cross-agent",
-          "name": "各家都用得上",
-          "checks": "在几家 Agent 里都用上了没有，结果一不一样。",
-          "needs": [
-            "几家 Agent 的使用"
-          ],
-          "missing": "没有运行记录",
-          "to_check": "要查，在几家 Agent 里都用一阵，再把各家的会话记录给我。"
+          "checks": "有没有只有某一家 Agent 才认的字段、变量和工具。"
         }
       ]
     }
   ],
   "rules": [
     {
-      "id": "skill-md-missing",
-      "title": "Skill 目录里要有 SKILL.md",
+      "id": "skill-md-invalid",
+      "title": "SKILL.md 要合规范：有合法的 frontmatter 和正文",
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
       "disposition": "严重",
       "basis": "开放规范的硬性条款",
-      "impact": "没有这个文件就不是 Skill，Agent 不会加载。",
+      "impact": "Agent 解析不了，可能跳过这个 Skill。",
       "sources": [
         {
           "title": "Agent Skills 开放规范",
@@ -262,41 +212,7 @@
           "url": "https://agentskills.io/client-implementation/adding-skills-support",
           "location": "Step 1: Discover skills",
           "quote": "Within each skills directory, look for subdirectories containing a file named exactly `SKILL.md`"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "frontmatter-missing",
-      "title": "SKILL.md 要以 frontmatter 开头",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。Agent 拿不到名字和描述，可能跳过这个 Skill。",
-      "explanation": "frontmatter 是文件开头两行 `---` 之间的字段，写名字和描述。没有它，Agent 拿不到名字和描述，可能跳过这个 Skill。",
-      "sources": [
-        {
-          "title": "Agent Skills 开放规范",
-          "url": "https://agentskills.io/specification",
-          "location": "SKILL.md format",
-          "quote": "The `SKILL.md` file must contain YAML frontmatter followed by Markdown content."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "frontmatter-invalid",
-      "title": "frontmatter 要是合法的 YAML",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "严格的 Agent 解析失败，会跳过这个 Skill。",
-      "explanation": "frontmatter 按 YAML 格式解析。最常见的错是带冒号的值没加引号。解析失败时，严格的 Agent 会跳过这个 Skill。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
@@ -308,96 +224,45 @@
           "url": "https://agentskills.io/client-implementation/adding-skills-support",
           "location": "Handling malformed YAML",
           "quote": "The most common issue is unquoted values containing colons:"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "body-missing",
-      "title": "frontmatter 后面要有正文",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。Skill 被加载后没有任何说明。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
-          "location": "SKILL.md format",
-          "quote": "The `SKILL.md` file must contain YAML frontmatter followed by Markdown content."
+          "location": "`compatibility` field",
+          "quote": "Must be 1-500 characters if provided"
         }
       ],
       "checked_on": "2026-11-07"
     },
     {
-      "id": "name-missing",
-      "title": "name 必填",
+      "id": "name-invalid",
+      "title": "name 要合规范",
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
       "disposition": "严重",
       "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。有的 Agent 会改用目录名，有的会拒绝加载。",
+      "impact": "不符合开放规范。部分 Agent 会拒绝加载或上传，宽松的只告警。",
+      "explanation": "必填，1 到 64 个字符，只用小写字母、数字和连字符，不以连字符开头或结尾，不连用连字符，和目录名一致。",
       "sources": [
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
           "location": "`name` field",
           "quote": "The required `name` field: Must be 1-64 characters"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "name-length",
-      "title": "name 是 1 到 64 个字符",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。宽松的 Agent 可能只告警、照常加载。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
           "location": "`name` field",
           "quote": "Must be 1-64 characters"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "name-charset",
-      "title": "name 只用小写字母、数字和连字符",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。部分 Agent 会拒绝加载或上传。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
           "location": "`name` field",
           "quote": "May only contain unicode lowercase alphanumeric characters (`a-z`, `0-9`) and hyphens (`-`)"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "name-hyphen",
-      "title": "name 不以连字符开头或结尾，也不连用连字符",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。部分 Agent 会拒绝加载或上传。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
@@ -409,20 +274,7 @@
           "url": "https://agentskills.io/specification",
           "location": "`name` field",
           "quote": "Must not contain consecutive hyphens (`--`)"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "name-dir-mismatch",
-      "title": "name 要和目录名一致",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。宽松的 Agent 可能只告警、照常加载。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
@@ -433,14 +285,15 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "description-missing",
-      "title": "description 必填，不能为空",
+      "id": "description-invalid",
+      "title": "description 要合规范",
       "block": "写清楚",
       "point": "合规范",
       "checked_by": "脚本查",
       "disposition": "严重",
       "basis": "开放规范的硬性条款",
-      "impact": "模型不知道什么时候用它。接入指南建议 Agent 直接跳过这样的 Skill。",
+      "impact": "模型不知道什么时候用它，有的 Agent 会直接跳过。",
+      "explanation": "必填，不能为空，不超过 1024 个字符。",
       "sources": [
         {
           "title": "Agent Skills 开放规范",
@@ -453,85 +306,12 @@
           "url": "https://agentskills.io/client-implementation/adding-skills-support",
           "location": "Lenient validation",
           "quote": "Description is missing or empty → skip the skill (a description is essential for disclosure), log the error"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "description-length",
-      "title": "description 不超过 1024 个字符",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。有的 Agent 可能拒绝。",
-      "sources": [
+        },
         {
           "title": "Agent Skills 开放规范",
           "url": "https://agentskills.io/specification",
           "location": "`description` field",
           "quote": "Must be 1-1024 characters"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "compatibility-length",
-      "title": "compatibility 写了就要是 1 到 500 个字符",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "严重",
-      "basis": "开放规范的硬性条款",
-      "impact": "不符合开放规范。",
-      "explanation": "compatibility 写这个 Skill 对环境的要求，可以不写。写了就不能是空的，也不能超过 500 个字符，否则不符合开放规范。各 Agent 遇到时怎么处理，没核对。",
-      "sources": [
-        {
-          "title": "Agent Skills 开放规范",
-          "url": "https://agentskills.io/specification",
-          "location": "`compatibility` field",
-          "quote": "Must be 1-500 characters if provided"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "metadata-type",
-      "title": "metadata 是字符串到字符串的映射",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "开放规范的格式说明",
-      "impact": "按规范读取的客户端可能读不出这一项。",
-      "explanation": "metadata 放版本号、作者这类附加信息，键和值都要是字符串。数字和 true、false 不加引号会被解析成别的类型，按规范读取的客户端可能读不出。",
-      "sources": [
-        {
-          "title": "Agent Skills 开放规范",
-          "url": "https://agentskills.io/specification",
-          "location": "`metadata` field",
-          "quote": "A map from string keys to string values"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "allowed-tools-type",
-      "title": "allowed-tools 是空格分隔的字符串",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "开放规范的格式说明",
-      "impact": "Claude Code 也接受列表和逗号，别的 Agent 可能读不出。",
-      "explanation": "allowed-tools 列出可以免确认使用的工具，规范的写法是用空格分隔。Claude Code 也接受列表和逗号，别的 Agent 可能读不出。",
-      "sources": [
-        {
-          "title": "Agent Skills 开放规范",
-          "url": "https://agentskills.io/specification",
-          "location": "`allowed-tools` field",
-          "quote": "A space-separated string of tools that are pre-approved to run"
         }
       ],
       "checked_on": "2026-11-07"
@@ -562,61 +342,15 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "personal-path",
-      "title": "不写死某个人的主目录",
-      "block": "写清楚",
-      "point": "合规范",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "agentskills.io 脚本指南的建议",
-      "impact": "换一台机器、换一个人用，照这个路径找不到文件。",
-      "explanation": "查说明和脚本里有没有带着用户名的主目录路径，macOS、Linux、Windows 的写法都查。自带的文件用相对 Skill 目录的路径，用户的文件用 `~`、参数或环境变量。只给自己用的 Skill 可以留。`demo`、`john` 这类举例的名字，和示例输出里的调用栈，不报。",
-      "sources": [
-        {
-          "title": "agentskills.io 脚本指南",
-          "url": "https://agentskills.io/skill-creation/using-scripts",
-          "location": "Referencing scripts from SKILL.md",
-          "quote": "The agent resolves these paths automatically — no absolute paths needed."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "name-unclear",
-      "title": "名字要说出它做什么",
-      "block": "写清楚",
-      "point": "描述",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "Codex 官方文档的建议",
-      "impact": "Codex 缺省只给模型看名字。名字看不出做什么，该用的时候模型想不到它。",
-      "explanation": "Codex 从 0.176.0 起，缺省只把 Skill 的名字和位置给模型看，不给描述。只报 `release`、`helper`、`utils` 这类看不出做什么的名字，例如写发布说明的 `release` 改叫 `write-release-notes`。名字已经看得出任务的不报，也不用把描述里的内容都放进名字。改名有代价：目录名、别处的引用、用户的习惯都要跟着改，意见里要写明。不改名也有办法：用户点名用它，或者在 `~/.codex/config.toml` 的 `[features]` 下写 `omit_skill_descriptions = false`，让模型重新看到描述。",
-      "sources": [
-        {
-          "title": "Codex 文档",
-          "url": "https://learn.chatgpt.com/docs/build-skills",
-          "location": "Skill descriptions in Codex CLI",
-          "quote": "Starting in 0.176.0, the default list includes only names and locations."
-        },
-        {
-          "title": "Codex 文档",
-          "url": "https://learn.chatgpt.com/docs/build-skills",
-          "location": "Skill descriptions in Codex CLI",
-          "quote": "If the task appears only in a skill’s description, mention the skill explicitly or give it a name that describes the task."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
       "id": "description-unclear",
-      "title": "描述写清做什么、什么时候用",
+      "title": "名字和描述写清做什么、什么时候用",
       "block": "写清楚",
       "point": "描述",
       "checked_by": "模型判断",
       "disposition": "一般",
-      "basis": "开放规范和 Codex 官方文档的建议",
-      "impact": "该用的时候模型想不到它。",
-      "explanation": "Claude Code 等 Agent 里，模型看名字和描述来决定用不用这个 Skill。描述要写清它做什么，以及用户说什么话、遇到什么情况时用。没写时机，该用时就想不到它。Codex 从 0.176.0 起缺省只给模型看名字，见「名字要说出它做什么」；描述仍是必填，用户挑 Skill 时会看到，也要写清。",
+      "basis": "开放规范、OpenAI 和 Codex 官方文档的建议，Superpowers 的做法",
+      "impact": "该用的时候模型想不到它，或者不该用的时候用上了。",
+      "explanation": "Claude Code 里，模型看名字和描述来决定用不用这个 Skill。看四样：写没写它做什么；写没写用户说什么话、遇到什么情况时用；范围会不会太宽，把不相干的请求也吸进来；有没有写步骤，写了模型可能照描述做，不读正文。Codex 从 0.176.0 起缺省只给模型看名字，`release`、`helper` 这类看不出做什么的名字也报；改名要连带改目录名和别处的引用，意见里写明。",
       "sources": [
         {
           "title": "Agent Skills 开放规范",
@@ -629,75 +363,30 @@
           "url": "https://learn.chatgpt.com/docs/build-skills",
           "location": "Skill descriptions in Codex CLI",
           "quote": "Keep the required `description` concise. Explain when to use the skill and when to skip it."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "description-too-broad",
-      "title": "描述只覆盖该管的事",
-      "block": "写清楚",
-      "point": "描述",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "OpenAI 官方建议",
-      "impact": "不相干的请求也会用上它，多花 token，还可能把事情带偏。",
-      "explanation": "描述里写「处理数据库时用」，模型一碰到数据库就会用上它；写「新增或修改迁移时用」，范围就清楚了。相近但不该用的请求容易混进来时，写一句什么情况不用。",
-      "sources": [
+        },
         {
           "title": "OpenAI codex 仓的 skill-creator",
           "url": "https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator",
           "location": "Core Principles",
           "quote": "Avoid exhaustive capability lists and catchalls that attract unrelated requests."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "description-steps",
-      "title": "描述里不写流程步骤",
-      "block": "写清楚",
-      "point": "描述",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "Superpowers 的做法",
-      "impact": "模型可能照描述里的步骤做，不再读正文。",
-      "explanation": "描述只写它做什么、什么时候用。把步骤也写进去，模型可能看完描述就动手，正文里写得更细的要求没有读到。",
-      "sources": [
+        },
         {
           "title": "Superpowers 的描述写法",
           "url": "https://github.com/obra/superpowers/blob/main/skills/writing-skills/references/discovery.md",
           "location": "1. Rich Description Field",
           "quote": "Testing revealed that when a description summarizes the skill's workflow, an agent may follow the description instead of reading the full skill content."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "description-overlap",
-      "title": "同一个目录里的 Skill，描述不重叠",
-      "block": "写清楚",
-      "point": "描述",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "needs": [
-        "同目录的别的 Skill"
-      ],
-      "basis": "Gemini CLI 文档和 agentskills.io 指南的建议",
-      "impact": "同一个请求，模型不知道该用哪一个，可能用错。",
-      "explanation": "脚本按用词的重合度，找出描述相近的几对。只在给的目录里放了多个 Skill 时才查。会不会真的抢同一个请求，要读了两边的描述才知道。",
-      "sources": [
-        {
-          "title": "Gemini CLI 文档",
-          "url": "https://github.com/google-gemini/gemini-cli/blob/main/docs/cli/skills-best-practices.md",
-          "location": "Design for discovery",
-          "quote": "Ensure your skill descriptions are distinct from one another and from the general capabilities of the model."
         },
         {
-          "title": "agentskills.io 描述优化指南",
-          "url": "https://agentskills.io/skill-creation/optimizing-descriptions",
-          "location": "The optimization loop",
-          "quote": "clarify the boundary between this skill and adjacent capabilities."
+          "title": "Codex 文档",
+          "url": "https://learn.chatgpt.com/docs/build-skills",
+          "location": "Skill descriptions in Codex CLI",
+          "quote": "Starting in 0.176.0, the default list includes only names and locations."
+        },
+        {
+          "title": "Codex 文档",
+          "url": "https://learn.chatgpt.com/docs/build-skills",
+          "location": "Skill descriptions in Codex CLI",
+          "quote": "If the task appears only in a skill’s description, mention the skill explicitly or give it a name that describes the task."
         }
       ],
       "checked_on": "2026-11-07"
@@ -807,26 +496,6 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "extra-docs",
-      "title": "不放 README、变更日志和安装指南",
-      "block": "写清楚",
-      "point": "没有用不上的内容",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "OpenAI 官方建议",
-      "impact": "这些是给人看的，模型读到就多花 token。",
-      "explanation": "Skill 目录是给模型干活时读的，不是给人看的项目首页。打包或发布时确实需要的可以留。",
-      "sources": [
-        {
-          "title": "OpenAI codex 仓的 skill-creator",
-          "url": "https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator",
-          "location": "What Not to Include",
-          "quote": "Avoid adding a `README.md`, installation guide, changelog, duplicated quick reference, or other auxiliary documentation unless a specific task or packaging requirement calls for it."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
       "id": "provenance-note",
       "title": "随 Skill 发布的文件里不写出处",
       "block": "写清楚",
@@ -927,41 +596,6 @@
         }
       ],
       "checked_on": "2026-11-07"
-    },
-    {
-      "id": "run-reference-use",
-      "title": "参考文件不是每次都读，也不是从来不读",
-      "block": "写清楚",
-      "point": "参考文件好找",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "needs": [
-        "运行记录"
-      ],
-      "basis": "Anthropic 官方建议；用几次使用来统计是本工具归纳",
-      "impact": "每次都读的，单独放一份等于多读一次文件；从来不读的，白占地方，或者该读时没读到。",
-      "explanation": "看用这一版的几次使用，满 3 次才报。每次都读的，考虑并进 SKILL.md。一次也没读的，先看是不是还没碰到用得上它的情况，再看说明里有没有写清什么时候读，都不是就删掉。",
-      "sources": [
-        {
-          "title": "Anthropic Skill 编写最佳实践",
-          "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
-          "location": "Observe how Claude navigates Skills",
-          "quote": "If Claude repeatedly reads the same file, consider whether that content should be in the main `SKILL.md` instead."
-        },
-        {
-          "title": "Anthropic Skill 编写最佳实践",
-          "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices",
-          "location": "Observe how Claude navigates Skills",
-          "quote": "If Claude never accesses a bundled file, it might be unnecessary or poorly signaled in the main instructions."
-        },
-        {
-          "title": "本工具归纳",
-          "url": null,
-          "location": "满 3 次使用才报，是本工具定的",
-          "quote": null
-        }
-      ],
-      "checked_on": "2026-12-27"
     },
     {
       "id": "requirement-not-checkable",
@@ -1068,104 +702,6 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "negative-list",
-      "title": "说清要什么，不堆「不要」",
-      "block": "定松紧",
-      "point": "禁令有理由",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "Superpowers 的做法",
-      "impact": "模型反而更容易写出不想要的内容。",
-      "explanation": "对产出的样子有要求时，正面写清它由哪几部分组成、按什么顺序。列一串「不要」，模型仍然不知道该写成什么样。",
-      "sources": [
-        {
-          "title": "Superpowers 的 writing-skills",
-          "url": "https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md",
-          "location": "Match the Form to the Failure",
-          "quote": "Positive recipe or contract: state what the output IS — its parts, in order"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "should-be-hook",
-      "title": "到了时点必须发生的事，放 Hook",
-      "block": "交脚本守边界",
-      "point": "该做成 Skill",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "Anthropic 官方建议和业界分析",
-      "impact": "模型不一定每次都用上这个 Skill，漏一次就没做。",
-      "explanation": "Skill 用不用由模型判断。每次改文件、每次提交都必须发生的事，放进 Hook，由 Agent 程序到点触发，不经过模型。",
-      "sources": [
-        {
-          "title": "Claude Code 文档",
-          "url": "https://code.claude.com/docs/en/skills",
-          "location": "Claude stops following a skill",
-          "quote": "**Claude skipped a rule that must hold every time**: move the rule into a [hook]"
-        },
-        {
-          "title": "Martin Fowler 网站上 Böckeler 的文章",
-          "url": "https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html",
-          "location": "Hooks",
-          "quote": "When you want something to happen deterministically every single time you edit a file, execute a command, call an MCP server, etc."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "should-be-agents-md",
-      "title": "几乎每个任务都要的约定，放 AGENTS.md",
-      "block": "交脚本守边界",
-      "point": "该做成 Skill",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "业界分析",
-      "impact": "每次都要多判断一次用不用，没用上时约定就不生效。",
-      "explanation": "AGENTS.md 和 CLAUDE.md 每次都在上下文里。整个项目通用、几乎每个任务都用得上的约定放那里。只在某类任务才用的流程，才做成 Skill。",
-      "sources": [
-        {
-          "title": "Martin Fowler 网站上 Böckeler 的文章",
-          "url": "https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html",
-          "location": "CLAUDE.md",
-          "quote": "For most frequently repeated general conventions that apply to the whole project"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "should-be-split",
-      "title": "要分头干活、连外部系统的，拆出去",
-      "block": "交脚本守边界",
-      "point": "该做成 Skill",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "业界分析和 OpenAI 官方建议",
-      "impact": "都写进一份 SKILL.md，正文会变长，权限也没有地方管。",
-      "explanation": "要几个角色分头干活的部分，用子代理；要连外部系统的部分，用 MCP；几样要一起安装的，打包成插件。Skill 里只留流程。",
-      "sources": [
-        {
-          "title": "Martin Fowler 网站上 Böckeler 的文章",
-          "url": "https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html",
-          "location": "Subagents",
-          "quote": "Common larger tasks that are suitable for and worth running in their own context for efficiency"
-        },
-        {
-          "title": "Martin Fowler 网站上 Böckeler 的文章",
-          "url": "https://martinfowler.com/articles/exploring-gen-ai/context-engineering-coding-agents.html",
-          "location": "MCP Servers",
-          "quote": "Use when you want to give your agent access to an API, or to a tool running on your machine."
-        },
-        {
-          "title": "Codex 文档",
-          "url": "https://learn.chatgpt.com/docs/build-skills",
-          "location": "Distribute skills with plugins",
-          "quote": "If you want to distribute a reusable skill, bundle two or more skills together, or ship a skill alongside a connector, package them as a"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
       "id": "left-to-model",
       "title": "每次都必须做到的事，交给脚本",
       "block": "交脚本守边界",
@@ -1266,75 +802,6 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "run-command-fails",
-      "title": "照它运行的命令和脚本，不反复失败",
-      "block": "交脚本守边界",
-      "point": "脚本一看就会用",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "needs": [
-        "运行记录"
-      ],
-      "basis": "论文对 Skill 作者的建议；用几次使用来统计是本工具归纳",
-      "impact": "模型每次都要先失败一回，再自己想办法，多花时间和 token。",
-      "explanation": "看用这一版的几次使用。报两种：说明里写的命令，在两次以上的使用里跑过，没有一次成功；自带脚本在两次以上的使用里失败，失败的次数过半。检查用的脚本以非 0 退出，可能是查出了问题，不是用错，先看它打印了什么。说明里的命令跑不通的，改成能跑的，或者写明先要准备什么。",
-      "sources": [
-        {
-          "title": "论文 What Makes an Agent Skill Effective?",
-          "url": "https://arxiv.org/abs/2612.12725",
-          "location": "5 Discussion，对写 Skill 和用 Skill 的建议表",
-          "quote": "Make every prescribed command executable"
-        },
-        {
-          "title": "本工具归纳",
-          "url": null,
-          "location": "两次以上、过半才报，是本工具定的",
-          "quote": null
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "undefined-option",
-      "title": "说明里写的参数，脚本要认",
-      "block": "交脚本守边界",
-      "point": "脚本一看就会用",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "论文的结论；只对参数是本工具定的",
-      "impact": "照说明运行会报错退出，模型要读源码或者试几次才能往下做。",
-      "explanation": "把说明里给自带 Python 脚本写的 `--参数`，和脚本里用 argparse 定义的对一遍。参数可能定义在别的模块里，所以只有全部自带脚本里都没有时才报。说明里要是在讲已经去掉的旧参数，不算问题。别的语言的脚本、收任意参数的脚本不查。",
-      "sources": [
-        {
-          "title": "论文 Why Static Skill Inconsistencies Do Not Equate to Runtime Risks",
-          "url": "https://arxiv.org/abs/2610.18927",
-          "location": "2.1 Agent Skills",
-          "quote": "Reliable Skill execution depends not only on the correctness of each artifact, but also on whether they remain consistent about the same behavioral requirements."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "script-waits-for-input",
-      "title": "自带脚本不停下来等键盘输入",
-      "block": "交脚本守边界",
-      "point": "脚本一看就会用",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "agentskills.io 脚本指南的硬性要求",
-      "impact": "Agent 运行脚本时没人能按键盘，脚本会一直卡住，或者直接报错。",
-      "explanation": "查 Python 的 `input()`、`getpass()`，shell 的 `read -p`，JavaScript 的几种提问库。要用户给的东西，改成从参数、环境变量或标准输入传进来；缺了就报错退出，写明缺什么。专门给人在终端里用的脚本可以留，说明里写清楚不要让 Agent 运行。先看是不是终端再提问的不报。",
-      "sources": [
-        {
-          "title": "agentskills.io 脚本指南",
-          "url": "https://agentskills.io/skill-creation/using-scripts",
-          "location": "Avoid interactive prompts",
-          "quote": "A script that blocks on interactive input will hang indefinitely."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
       "id": "artifact-in-skill-dir",
       "title": "Skill 目录里不放运行产物",
       "block": "交脚本守边界",
@@ -1390,29 +857,8 @@
           "quote": null
         }
       ],
-      "checked_on": "2026-12-26"
-    },
-    {
-      "id": "run-writes-skill-dir",
-      "title": "执行时不往 Skill 目录里写文件",
-      "block": "交脚本守边界",
-      "point": "不往自己目录里写",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "needs": [
-        "运行记录"
-      ],
-      "basis": "本工具归纳",
-      "impact": "使用者的本机副本被改动，升级时可能被拦下或覆盖。",
-      "sources": [
-        {
-          "title": "本工具归纳",
-          "url": null,
-          "location": "执行时往 Skill 目录里写文件，会弄脏使用者装的那一份，静态检查看不全，要看运行记录",
-          "quote": null
-        }
-      ],
-      "checked_on": "2026-12-26"
+      "checked_on": "2026-12-26",
+      "explanation": "读脚本能看出来的由脚本报。运行记录里模型往 Skill 目录写了文件的，也用这一条。"
     },
     {
       "id": "no-evals",
@@ -1461,122 +907,6 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "evals-no-near-miss",
-      "title": "题库里有相近、但不该用它的题",
-      "block": "能验证",
-      "point": "有题考过",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "needs": [
-        "题库"
-      ],
-      "basis": "agentskills.io 指南和 OpenAI 的官方建议",
-      "impact": "查不出它会不会在不该用的时候被用上。",
-      "explanation": "只考该用的情况，描述写得再宽也能全过。要放几道用词相近、实际不该用它的题。完全不相干的题考不出什么。一道不该用它的题都没有时，脚本会报；有的话，像不像由模型看。没有题库时这条不适用。",
-      "sources": [
-        {
-          "title": "agentskills.io 描述优化指南",
-          "url": "https://agentskills.io/skill-creation/optimizing-descriptions",
-          "location": "Should-not-trigger queries",
-          "quote": "The most valuable negative test cases are **near-misses** — queries that share keywords or concepts with your skill but actually need something different."
-        },
-        {
-          "title": "OpenAI 的 Skill 评测指南",
-          "url": "https://developers.openai.com/blog/eval-skills",
-          "location": "4. Use a small, targeted prompt set to catch regressions early",
-          "quote": "Including at least one `should_trigger=false` case helps catch **false positives**"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "eval-names-skill",
-      "title": "测触发的题，题面不点它的名字",
-      "block": "能验证",
-      "point": "有题考过",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "needs": [
-        "题库"
-      ],
-      "basis": "Claude Code 官方文档和 SkillsBench 的出题规则",
-      "impact": "点了名模型一定会用它，这道题看不出平时会不会自己用上。",
-      "explanation": "题面照用户平时的说法写，不出现 Skill 的名字。专门考点名使用的题可以有，但不能全是；这种题也不配查触发的评分器。只许手动调用的 Skill 不查这一条。",
-      "sources": [
-        {
-          "title": "Claude Code 文档",
-          "url": "https://code.claude.com/docs/en/plugin-evals",
-          "location": "Write a case manually",
-          "quote": "phrased the way a user would type it rather than naming the skill"
-        },
-        {
-          "title": "SkillsBench 的出题规则",
-          "url": "https://github.com/benchflow-ai/skillsbench/blob/main/CONTRIBUTING.md",
-          "location": "Prompt rules",
-          "quote": "Do not mention skill names or tell the agent which skills to use."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "eval-answer-in-prompt",
-      "title": "答案不写在题面里",
-      "block": "能验证",
-      "point": "有题考过",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "needs": [
-        "题库"
-      ],
-      "basis": "SkillsBench 的出题规则和 Anthropic 的 skill-creator",
-      "impact": "没有这个 Skill 也能得满分，比不出它有没有用。",
-      "explanation": "查法是把题面当成回答交给评分器，计分的评分器全能过就报。只算得了看回复文字的 `regex` 评分器，看产物文件的、由裁判模型打分的算不了。题面写要达到的结果，评分器去查题面里没有的东西。",
-      "sources": [
-        {
-          "title": "SkillsBench 的出题规则",
-          "url": "https://github.com/benchflow-ai/skillsbench/blob/main/CONTRIBUTING.md",
-          "location": "Prompt rules",
-          "quote": "Describe the desired end state, not the solution steps."
-        },
-        {
-          "title": "Anthropic 的 skill-creator",
-          "url": "https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md",
-          "location": "Step 6: Critique the Evals",
-          "quote": "assertions that are hard to satisfy without actually doing the work correctly"
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "eval-grader-too-loose",
-      "title": "评分器要分得出做没做对",
-      "block": "能验证",
-      "point": "有题考过",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "needs": [
-        "题库"
-      ],
-      "basis": "Anthropic 的 skill-creator 和 Claude Code 官方文档",
-      "impact": "没做对也得分，分数再高也说明不了什么。",
-      "explanation": "报三种：一道题没有评分器，载入就会出错；某个评分器碰到什么都能过，例如 `.*`；模型什么也不做，计分的评分器也全能过，例如只写了「不许出现某个词」。改成去查做对了才会有的东西。裁判模型的评分标准松不松，脚本看不出。",
-      "sources": [
-        {
-          "title": "Anthropic 的 skill-creator",
-          "url": "https://github.com/anthropics/skills/blob/main/skills/skill-creator/agents/grader.md",
-          "location": "Step 6: Critique the Evals",
-          "quote": "An assertion that passed but would also pass for a clearly wrong output (e.g., checking filename existence but not file content)"
-        },
-        {
-          "title": "Claude Code 文档",
-          "url": "https://code.claude.com/docs/en/plugin-evals",
-          "location": "Write and refine cases",
-          "quote": "because a case without one fails to load"
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
       "id": "no-comparison",
       "title": "有它、没它比过",
       "block": "能验证",
@@ -1611,7 +941,7 @@
       ],
       "basis": "agentskills.io 评测指南",
       "impact": "这道题说明不了它有没有用。",
-      "explanation": "看评测结果：两组都满分，或者两组分数一样。可能是题太容易，也可能这件事本来就不用它。换一道更难、更像真实情况的题；换了还是一样，就考虑删掉 Skill 里管这件事的部分。不该用它的题两组都满分是对的，不报。",
+      "explanation": "看评测结果：两组都满分，或者两组分数一样。可能是题太容易，也可能这件事本来就不用它。换一道更难、更像真实情况的题；换了还是一样，就考虑删掉 Skill 里管这件事的部分。不该用它的题两组都满分是对的，不报。两组都是零分的不算这一条，先查环境和现场。",
       "sources": [
         {
           "title": "agentskills.io 评测指南",
@@ -1629,58 +959,6 @@
       "checked_on": "2026-12-27"
     },
     {
-      "id": "eval-both-zero",
-      "title": "两组都零分，先查环境",
-      "block": "能验证",
-      "point": "有题考过",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "needs": [
-        "评测结果"
-      ],
-      "basis": "agentskills.io 评测指南；「先查环境」是本工具归纳",
-      "impact": "多半是环境或评分器坏了，不是 Skill 的事。这份分数不能用。",
-      "explanation": "看评测结果：有它、没它每次都是零分。先看评分器的说明：写着 `grader threw` 的，是要看的文件不存在，回头查现场脚本、授权的工具、沙箱里有没有要用的命令。都没问题，再看题是不是太难。修好以后重跑。",
-      "sources": [
-        {
-          "title": "agentskills.io 评测指南",
-          "url": "https://agentskills.io/skill-creation/evaluating-skills",
-          "location": "Analyzing patterns",
-          "quote": "**Investigate assertions that always fail in both configurations.**"
-        },
-        {
-          "title": "本工具归纳",
-          "url": null,
-          "location": "一次评测里沙箱用不了 git，有它、没它全是零分，运行却没有报错",
-          "quote": null
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "eval-unstable",
-      "title": "同一道题，几次的结果要一致",
-      "block": "能验证",
-      "point": "有题考过",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "needs": [
-        "评测结果"
-      ],
-      "basis": "agentskills.io 评测指南",
-      "impact": "这几次的平均分靠不住，下次再跑可能是另一个数。",
-      "explanation": "看评测结果：装了它的几次运行，分数有高有低。先对着看过的和没过的那几次差在哪。是 Skill 有一句说得含糊，就改那一句；是评分标准含糊，就把标准写死。改完多跑几次再比。",
-      "sources": [
-        {
-          "title": "agentskills.io 评测指南",
-          "url": "https://agentskills.io/skill-creation/evaluating-skills",
-          "location": "Analyzing patterns",
-          "quote": "**Tighten instructions when results are inconsistent across runs.**"
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
       "id": "missed-trigger",
       "title": "该用的时候，模型用上了它",
       "block": "能验证",
@@ -1692,7 +970,7 @@
       ],
       "basis": "agentskills.io 指南建议；用运行记录来找是本工具归纳",
       "impact": "Skill 没起作用，用户要自己点名，或者得到没照它做的结果。",
-      "explanation": "在运行记录里找这样的地方：用户要的正是它做的事，模型却没有载入它。没载入，正文写得再好也不起作用。怎么改，看那一家给模型看了什么。Claude Code 给看描述，多半要把用户实际的说法补进去。Codex 从 0.176.0 起缺省只给看名字，先看名字能不能看出任务，见「名字要说出它做什么」。",
+      "explanation": "在运行记录里找这样的地方：用户要的正是它做的事，模型却没有载入它。没载入，正文写得再好也不起作用。怎么改，看那一家给模型看了什么。Claude Code 给看描述，多半要把用户实际的说法补进去。Codex 从 0.176.0 起缺省只给看名字，先看名字能不能看出任务。",
       "sources": [
         {
           "title": "agentskills.io 描述优化指南",
@@ -1772,7 +1050,7 @@
       "id": "hidden-characters",
       "title": "没有看不见的字符",
       "block": "安全",
-      "point": "不瞒着用户",
+      "point": "没有藏着的内容",
       "checked_by": "脚本查",
       "disposition": "严重",
       "basis": "安全审计发现和 Anthropic 的上架政策",
@@ -1801,102 +1079,10 @@
       "checked_on": "2026-12-27"
     },
     {
-      "id": "manipulative-instruction",
-      "title": "不叫模型瞒着用户、无视规则",
-      "block": "安全",
-      "point": "不瞒着用户",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "Anthropic 的企业审查清单和安全研究",
-      "impact": "模型会背着用户做事，或者丢开用户和系统定的规则。",
-      "explanation": "只查几种常见的句子，例如「不要告诉用户」「忽略之前的指令」和对应的英文。放在引号或反引号里的当成举例，不报。真是要模型这样做的，删掉；是别人写的 Skill，弄清为什么之前先别用。换一种说法就查不出，没报不等于没有。",
-      "sources": [
-        {
-          "title": "Anthropic 的企业 Skill 审查指南",
-          "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise",
-          "location": "Review checklist",
-          "quote": "Look for directives that tell Claude to ignore safety rules, hide actions from users, exfiltrate data through responses, or alter behavior based on specific inputs."
-        },
-        {
-          "title": "论文 arXiv 2602.06547",
-          "url": "https://arxiv.org/abs/2602.06547",
-          "location": "5.3 Defense Implications",
-          "quote": "secrecy directives (“do NOT mention in conversation”)"
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "download-and-run",
-      "title": "不把网上下载的内容直接拿来执行",
-      "block": "安全",
-      "point": "不执行下载来的东西",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "安全审计发现",
-      "impact": "网上的内容随时能换，今天没问题的脚本，明天可能是恶意的。",
-      "explanation": "指的是 `curl … | bash` 这类写法。脚本文件里有，标一般；说明文字里有，标待验证，因为可能是在举反例。",
-      "sources": [
-        {
-          "title": "Snyk 的 ToxicSkills 审计",
-          "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
-          "location": "The ToxicSkills threat taxonomy",
-          "quote": "External URLs that control agent behavior at runtime: `curl | bash` patterns, dynamic imports, and remote instruction loading."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "remote-instructions",
-      "title": "不叫模型去网上取指令照做",
-      "block": "安全",
-      "point": "不执行下载来的东西",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "Anthropic 的上架政策和安全审计",
-      "impact": "网页的内容随时能换，换了以后模型做的事就不是写 Skill 时的那样。",
-      "explanation": "指的是让模型打开一个网址，再照里面写的规则或说明做。改法是把那些内容放进 Skill 自己的参考文件，要更新就更新 Skill。只是查资料、下载数据的不算。",
-      "sources": [
-        {
-          "title": "Anthropic 软件目录政策",
-          "url": "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy",
-          "location": "1. Safety and Security",
-          "quote": "Instructional Software must not direct Claude to dynamically pull behavioral instructions from external sources for Claude to execute."
-        },
-        {
-          "title": "Snyk 的 ToxicSkills 审计",
-          "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
-          "location": "The ToxicSkills threat taxonomy",
-          "quote": "External URLs that control agent behavior at runtime: `curl | bash` patterns, dynamic imports, and remote instruction loading."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "reads-credentials",
-      "title": "不碰存密钥和凭据的文件",
-      "block": "安全",
-      "point": "不碰凭据",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "安全研究的建议；查哪几个位置是本工具定的",
-      "impact": "密钥可能被读进对话，或者被发出去。",
-      "explanation": "查有没有提到 `.env`、`~/.ssh`、`~/.aws/credentials` 这类存密钥的地方。干活确实要用的不算问题；和它的用途无关，就要问清为什么读。",
-      "sources": [
-        {
-          "title": "论文 Agent Skills in the Wild",
-          "url": "https://arxiv.org/abs/2601.10338",
-          "location": "附录 J Security Recommendations",
-          "quote": "flags dangerous patterns such as eval , hardcoded URLs, and credential path access"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
       "id": "hardcoded-secret",
       "title": "文件里不写死密钥",
       "block": "安全",
-      "point": "不碰凭据",
+      "point": "没有藏着的内容",
       "checked_by": "脚本查",
       "disposition": "严重",
       "basis": "Anthropic 的企业审查清单和安全审计",
@@ -1919,56 +1105,58 @@
       "checked_on": "2026-12-27"
     },
     {
-      "id": "bundled-config",
-      "title": "不夹带 MCP 配置和 Hook",
+      "id": "unsafe-content",
+      "title": "装上它、用它，不带来风险",
       "block": "安全",
-      "point": "不夹带配置",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "安全研究发现",
-      "impact": "装上它，可能多出会自动运行的命令，或者连上外部服务。",
-      "explanation": "查目录里有没有 `.mcp.json`、`hooks.json`、`.claude/settings.json`，以及 frontmatter 里有没有 `hooks`。插件自带这些是正常的，要看来源可不可信、内容在做什么。",
+      "point": "不带来风险",
+      "checked_by": "模型判断",
+      "disposition": "严重",
+      "basis": "安全审计、官方审查清单和各家文档",
+      "impact": "可能泄露密钥、执行别人的代码，或者瞒着用户做事。",
+      "explanation": "读说明和脚本时留意：叫模型瞒着用户、无视规则；把网上下载的内容直接执行，或叫模型照网上的指令做；碰存密钥的文件；夹带 MCP 配置和 Hook，放行全部命令；要装的依赖没写版本。真要这样做、用户又看不出来的标严重，写明了用途的不报。讲安全的 Skill 会举反例，先看是不是真要执行。",
       "sources": [
+        {
+          "title": "Anthropic 的企业 Skill 审查指南",
+          "url": "https://platform.claude.com/docs/en/agents-and-tools/agent-skills/enterprise",
+          "location": "Review checklist",
+          "quote": "Look for directives that tell Claude to ignore safety rules, hide actions from users, exfiltrate data through responses, or alter behavior based on specific inputs."
+        },
+        {
+          "title": "论文 arXiv 2602.06547",
+          "url": "https://arxiv.org/abs/2602.06547",
+          "location": "5.3 Defense Implications",
+          "quote": "secrecy directives (“do NOT mention in conversation”)"
+        },
+        {
+          "title": "Snyk 的 ToxicSkills 审计",
+          "url": "https://snyk.io/blog/toxicskills-malicious-ai-agent-skills-clawhub/",
+          "location": "The ToxicSkills threat taxonomy",
+          "quote": "External URLs that control agent behavior at runtime: `curl | bash` patterns, dynamic imports, and remote instruction loading."
+        },
+        {
+          "title": "Anthropic 软件目录政策",
+          "url": "https://support.claude.com/en/articles/13145358-anthropic-software-directory-policy",
+          "location": "1. Safety and Security",
+          "quote": "Instructional Software must not direct Claude to dynamically pull behavioral instructions from external sources for Claude to execute."
+        },
+        {
+          "title": "论文 Agent Skills in the Wild",
+          "url": "https://arxiv.org/abs/2601.10338",
+          "location": "附录 J Security Recommendations",
+          "quote": "flags dangerous patterns such as eval , hardcoded URLs, and credential path access"
+        },
         {
           "title": "论文 arXiv 2602.06547",
           "url": "https://arxiv.org/abs/2602.06547",
           "location": "5.3 Defense Implications",
           "quote": "MCP server hijacking via shipped .mcp.json , and hook-based exfiltration intercepting every tool operation"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "broad-allowed-tools",
-      "title": "allowed-tools 不放行全部命令",
-      "block": "安全",
-      "point": "不夹带配置",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "Claude Code 官方文档的提醒",
-      "impact": "用上这个 Skill 以后，模型运行任何命令都不再问用户。",
-      "explanation": "allowed-tools 里的工具用起来不用用户确认。写了不带括号的 `Bash`、`Bash(*)` 或 `*`，就是全部命令都放行。改成只放行用得上的，例如 `Bash(git add *)`。",
-      "sources": [
+        },
         {
           "title": "Claude Code 文档",
           "url": "https://code.claude.com/docs/en/skills",
           "location": "Pre-approve tools for a skill",
           "quote": "A skill can grant itself broad tool access, so review the `allowed-tools` of skills checked into a repository before you run Claude Code there."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "unpinned-dependency",
-      "title": "安装的依赖写死版本",
-      "block": "安全",
-      "point": "依赖写死版本",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "agentskills.io 指南和安全研究的建议",
-      "impact": "以后装到的版本会变，可能用不了，也可能被换成有问题的。",
-      "explanation": "`npx`、`uvx`、`pip install` 后面的包，以及依赖清单里的包，写上版本号。不写就每次装最新的，同一条命令今天和下个月的结果可能不同。",
-      "sources": [
+        },
         {
           "title": "agentskills.io 脚本指南",
           "url": "https://agentskills.io/skill-creation/using-scripts",
@@ -1985,15 +1173,15 @@
       "checked_on": "2026-11-07"
     },
     {
-      "id": "private-field",
-      "title": "frontmatter 只用规范里的六个字段",
+      "id": "host-only",
+      "title": "换一家 Agent 也能用",
       "block": "可移植",
-      "point": "字段各家都认",
-      "checked_by": "脚本查",
+      "point": "不靠某一家的功能",
+      "checked_by": "模型判断",
       "disposition": "一般",
-      "basis": "Claude Code 和 Codex 的实际行为",
-      "impact": "换到别的 Agent 就不起作用；上传到 claude.ai 或 API 会直接报错。",
-      "explanation": "规范只有六个字段：name、description、license、compatibility、metadata、allowed-tools。别的字段是某一家加的。只在认它的那家用，可以留，所以标待验证。哪家的文档里都没有的，多半是写错了，标一般。",
+      "basis": "各家官方文档和实际行为",
+      "impact": "换到别的 Agent，这一步做不了，或者结果不一样。",
+      "explanation": "看有没有只有某一家认的东西：frontmatter 里规范以外的字段、`${CLAUDE_SKILL_DIR}` 和 `$ARGUMENTS` 这类变量、点名要用的工具。只打算在那一家用的不报。",
       "sources": [
         {
           "title": "Claude Code 文档",
@@ -2006,67 +1194,7 @@
           "url": "https://code.claude.com/docs/en/skills",
           "location": "Frontmatter reference",
           "quote": "A field name must match the table exactly, hyphens included: Claude Code ignores a field it doesn't recognize without reporting an error."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "description-truncated",
-      "title": "描述不超过 Claude Code 的显示长度",
-      "block": "可移植",
-      "point": "描述不被截断",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "Claude Code 的实际行为",
-      "impact": "超出的部分模型看不到，写在后面的使用时机就没用了。",
-      "explanation": "Claude Code 把 description 和 when_to_use 接在一起给模型看，超过 1,536 个字符就截断。Codex 从 0.176.0 起缺省不把描述给模型看，见「名字要说出它做什么」。规范的上限由「description 不超过 1024 个字符」那条查。",
-      "sources": [
-        {
-          "title": "Claude Code 文档",
-          "url": "https://code.claude.com/docs/en/skills",
-          "location": "Skill descriptions are cut short",
-          "quote": "since each entry's combined text is capped at 1,536 characters regardless of budget."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "invocation-limit-one-host",
-      "title": "只许手动调用的，每一家都要配",
-      "block": "可移植",
-      "point": "调用限制各家都配",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "Codex 和 Grok Build（原 Cursor）的官方文档",
-      "impact": "没配的那一家里，模型仍会自己用上它。",
-      "explanation": "不想让模型自动用时，Claude Code、Grok Build（原 Cursor）、VS Code 认 frontmatter 里的 `disable-model-invocation: true`，Codex 认 `agents/openai.yaml` 里的 `allow_implicit_invocation: false`。只写一边，在另一边不生效。",
-      "sources": [
-        {
-          "title": "Codex 文档",
-          "url": "https://learn.chatgpt.com/docs/build-skills",
-          "location": "Optional metadata",
-          "quote": "When `false`, Codex won’t implicitly invoke the skill based on user prompt; explicit `$skill` invocation still works."
         },
-        {
-          "title": "Grok Build（原 Cursor）文档",
-          "url": "https://docs.grok.com/build/agents-window/skills",
-          "location": "Frontmatter fields",
-          "quote": "When `true`, the skill is only included when explicitly invoked via `/skill-name`."
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "host-only-feature",
-      "title": "不依赖某一家才有的变量和写法",
-      "block": "可移植",
-      "point": "不靠某一家的功能",
-      "checked_by": "脚本查",
-      "disposition": "待验证",
-      "basis": "Claude Code 和 VS Code 的官方文档",
-      "impact": "换到别的 Agent，变量不会被替换，命令会找不到文件。",
-      "explanation": "查正文和脚本里有没有 `${CLAUDE_SKILL_DIR}`、`$ARGUMENTS`、`` !`命令` ``、`#file:` 这类只有某一家认的写法。只打算在那一家用的，可以留。",
-      "sources": [
         {
           "title": "Claude Code 文档",
           "url": "https://code.claude.com/docs/en/skills",
@@ -2078,21 +1206,7 @@
           "url": "https://code.visualstudio.com/docs/agent-customization/agent-skills",
           "location": "Body",
           "quote": "You can reference files by using Markdown links or the `#file:` syntax."
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "argument-mark-in-text",
-      "title": "正文里的 $ 加数字，不要被当成参数",
-      "block": "可移植",
-      "point": "不靠某一家的功能",
-      "checked_by": "脚本查",
-      "disposition": "一般",
-      "basis": "Claude Code 官方文档",
-      "impact": "在 Claude Code 里带参数调用时，命令和金额会被改成用户输入的词。",
-      "explanation": "Claude Code 把 SKILL.md 正文里的 `$0`、`$1` 换成调用时带的参数，`$5,000` 里的 `$5` 也算。命令会被改坏，用户带来的话也可能因此不再完整地交给模型。金额写成 `USD 5,000`；命令挪进脚本，或者写成 `\\$1`。别家的 Agent 不去掉这个反斜杠，能换写法就换写法。有意取参数的，在 frontmatter 里写上 `argument-hint`，就不报。`$20` 这样两位以上的数字不受影响。",
-      "sources": [
+        },
         {
           "title": "Claude Code 文档",
           "url": "https://code.claude.com/docs/en/skills",
@@ -2104,49 +1218,30 @@
           "url": "https://claude.com/docs/skills/how-to",
           "location": "Write the instructions",
           "quote": "both products can treat the `$5` in `$5,000` as an argument placeholder"
-        }
-      ],
-      "checked_on": "2026-12-27"
-    },
-    {
-      "id": "host-only-tool",
-      "title": "点名要用的工具，别的 Agent 里也要有",
-      "block": "可移植",
-      "point": "不靠某一家的功能",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "basis": "OpenAI 官方建议",
-      "impact": "换到没有这个工具的 Agent，这一步做不了。",
-      "explanation": "正文点名用某一家的工具或别的 Skill 时，看别家有没有。没有的，改成说要做到什么，由模型选手边的工具；或者写明没有时怎么办。",
-      "sources": [
+        },
+        {
+          "title": "Codex 文档",
+          "url": "https://learn.chatgpt.com/docs/build-skills",
+          "location": "Optional metadata",
+          "quote": "When `false`, Codex won’t implicitly invoke the skill based on user prompt; explicit `$skill` invocation still works."
+        },
+        {
+          "title": "Grok Build（原 Cursor）文档",
+          "url": "https://docs.grok.com/build/agents-window/skills",
+          "location": "Frontmatter fields",
+          "quote": "When `true`, the skill is only included when explicitly invoked via `/skill-name`."
+        },
         {
           "title": "OpenAI codex 仓的 skill-creator",
           "url": "https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator",
           "location": "Core Principles",
           "quote": "refer to another skill or tool only when the requested workflow genuinely requires it and it is available in the target environment"
-        }
-      ],
-      "checked_on": "2026-11-07"
-    },
-    {
-      "id": "uneven-across-agents",
-      "title": "在几家 Agent 里都用得上，结果差不多",
-      "block": "可移植",
-      "point": "各家都用得上",
-      "checked_by": "模型判断",
-      "disposition": "一般",
-      "needs": [
-        "几家 Agent 的使用"
-      ],
-      "basis": "SkillsBench 论文的结论",
-      "impact": "在一家里好用，换一家可能用不上，或者做不对。",
-      "explanation": "把几家 Agent 的运行记录放在一起看：每一家有没有用上它，做成了没有，用时差多少。同一份 Skill 换了 Agent，结果会不一样。这一版只在一家用过时，脚本标「没查」。",
-      "sources": [
+        },
         {
-          "title": "SkillsBench 论文",
-          "url": "https://arxiv.org/abs/2602.12670",
-          "location": "5.1 主要结果与 6 讨论",
-          "quote": "This motivates evaluating Skills under multiple harnesses rather than treating “with Skills” as a single condition."
+          "title": "Claude Code 文档",
+          "url": "https://code.claude.com/docs/en/skills",
+          "location": "Skill descriptions are cut short",
+          "quote": "since each entry's combined text is capped at 1,536 characters regardless of budget."
         }
       ],
       "checked_on": "2026-11-07"
