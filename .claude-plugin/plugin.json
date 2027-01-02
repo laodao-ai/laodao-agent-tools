@@ -1,6 +1,6 @@
 {
   "name": "laodao-agent-toolkit",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "一组给 AI 编程 Agent 用的 Skill：检查 Skill、文件和代码注释，记录问题，守住密钥文件，同时问几家模型，出审阅页，以及从需求到 roadmap 的多 Bot 工作流。",
   "author": {
     "name": "laodao-ai",
@@ -9,6 +9,6 @@
   "homepage": "https://github.com/laodao-ai/laodao-agent-toolkit",
   "repository": "https://github.com/laodao-ai/laodao-agent-toolkit",
   "license": "Apache-2.0",
-  "skills": ["./tools/", "./workflow/skills/"],
+  "skills": ["./tools/", "./orca-tools/", "./workflow/skills/"],
   "keywords": ["agent-skills", "skill", "review", "evaluation"]
 }

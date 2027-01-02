@@ -1,0 +1,6 @@
+[
+  {"prompt":"在仓库里新建一个只读审稿 Bot，先不取名字，别动 Orca。主持用 Codex。","should_trigger":true,"expected_output":"只在项目里创建未命名定义并检查，保留 Never，不调用 Orca。"},
+  {"prompt":"把本机改过的主持人职责取回仓库，先看有无冲突。","should_trigger":true,"expected_output":"按取回方向只预览角色，不复制记忆、工具代码或更改实例。"},
+  {"prompt":"请让三个 Agent 分别提案，互相讨论，再整理出一份方案。","should_trigger":false,"expected_output":"不启动定义管理。"},
+  {"prompt":"检查我写的这个 Agent Skill 是否符合规范。","should_trigger":false,"expected_output":"不连接 Orca 或创建 Bot。"}
+]

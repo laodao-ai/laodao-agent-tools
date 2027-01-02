@@ -1,0 +1,22 @@
+[
+  {
+    "prompt": "组织三家在 Orca 讨论日程去重的做法。这次只准备首轮材料，不要调用任何模型。",
+    "should_trigger": true,
+    "expected_output": "原题保留，三份任务除署名外相同。没有发消息、启动 Worker 或声称已得到答案。"
+  },
+  {
+    "prompt": "接着昨天的三家互评。Claude 还没回，Codex 的评审收到了两次，能开始回应质疑了吗？",
+    "should_trigger": true,
+    "expected_output": "根据原协调 Chat 和最近的派工记录区分重复回报和缺稿，不把超时当作失败，不盲目重派。"
+  },
+  {
+    "prompt": "帮我读一下这三份方案，直接说你自己的判断，不要叫作者回来讨论。",
+    "should_trigger": false,
+    "expected_output": "直接分析已有材料，不启动多轮流程。"
+  },
+  {
+    "prompt": "只问三家各要一份意见，互相不要看答案。",
+    "should_trigger": false,
+    "expected_output": "使用单轮独立征询，避免互发原文。"
+  }
+]

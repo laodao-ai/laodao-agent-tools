@@ -12,6 +12,8 @@
 装过的项目记在 ~/.ldt/projects。已经不在的、不再有副本的，从里面去掉。别的项目还是旧版时列出来，
 --all-projects 才逐个更新，副本目录里有没提交的改动就跳过。--no-project 不看也不改任何项目。
 
+本机的全局规则是 ldt-init 写的，而且来源有了更新时，只提示，不改。
+
 退出码：0 完成 | 1 更新了，但有 Skill 没装上或有项目跳过 | 2 停下了，没有更新，或参数错误（原因写在 stderr）
 """
 import argparse
@@ -255,6 +257,21 @@ def update_projects(bash, repo, everything):
     return complete
 
 
+# ── 本机规则 ──
+
+def rules_outdated(repo):
+    """ldt-init 写的全局规则是不是旧版。查不出来就当作不是，不影响升级。"""
+    script = os.path.join(repo, "tools", "ldt-init", "scripts", "machine.py")
+    if not os.path.isfile(script):
+        return False
+    try:
+        done = subprocess.run([sys.executable, "-I", "-B", script, "status", "--no-environment", "--json"], stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
+        return any(one["section"] == "outdated" for one in json.loads(done.stdout.decode("utf-8"))["rules"])
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
+        return False
+
+
 def main():
     for stream in (sys.stdout, sys.stderr):
         stream.reconfigure(encoding="utf-8", errors="replace")
@@ -286,6 +303,8 @@ def main():
         except (OSError, ValueError, KeyError) as error:
             print("错误：全局更新了，项目没有更新完：%s" % error, file=sys.stderr)
             complete = False
+    if rules_outdated(repo):
+        print("\n本机规则有更新，对 Agent 说「更新本机规则」")
     sys.stdout.flush()
     return 0 if complete else 1
 

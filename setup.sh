@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 把 tools/ 和 workflow/skills/ 下的 Skill 装给 Claude Code 和 Codex。用法见下面的 usage。
+# 把 tools/、orca-tools/ 和 workflow/skills/ 下的 Skill 装给 Claude Code 和 Codex。用法见下面的 usage。
 # 全局安装：macOS、Linux 建软链接，指回本仓库。Windows 复制。
 # 项目安装：都复制，因为软链接提交以后，别人克隆下来是断的。
 # 复制的目录里放一个标记文件，记着版本和内容摘要。下次靠它认出是本工具装的，看出用户改过没有。
@@ -51,7 +51,7 @@ has() {  # $1 名字  $2 名单
 
 source_of() {  # 打印 Skill 的源目录，没有就返回 1
   local folder
-  for folder in "$REPO/tools/$1" "$REPO/workflow/skills/$1"; do
+  for folder in "$REPO/tools/$1" "$REPO/orca-tools/$1" "$REPO/workflow/skills/$1"; do
     if [ -f "$folder/SKILL.md" ]; then echo "$folder"; return 0; fi
   done
   return 1
@@ -70,13 +70,13 @@ skills_used_by() {
 libraries_used_by() {
   case "$1" in
     ldt-lint|ldt-skill-checkup) echo "lint" ;;
-    ldt-agent-run|ldt-review-page) echo "usage" ;;
+    ldt-agent-run|ldt-discuss|ldt-review-page) echo "usage" ;;
     *) case "$(source_of "$1")" in "$REPO"/workflow/*) echo "usage mdtables" ;; esac ;;
   esac
 }
 
 ALL=""; FOR_PROJECT=""
-for skill in "$REPO"/tools/*/ "$REPO"/workflow/skills/*/; do
+for skill in "$REPO"/tools/*/ "$REPO"/orca-tools/*/ "$REPO"/workflow/skills/*/; do
   [ -f "${skill}SKILL.md" ] || continue
   name="$(basename "$skill")"
   ALL="$ALL $name"
@@ -216,7 +216,7 @@ not_removed() { echo "  没去掉 ${1}：$2"; skipped=1; }
 
 # 链接指向本仓库里的 Skill。skills/ 是 v0.6.1 和更早的布局。
 in_this_repo() {
-  case "$1" in "$REPO"/skills/*|"$REPO"/tools/*|"$REPO"/workflow/skills/*) return 0 ;; esac
+  case "$1" in "$REPO"/skills/*|"$REPO"/tools/*|"$REPO"/orca-tools/*|"$REPO"/workflow/skills/*) return 0 ;; esac
   return 1
 }
 
@@ -225,8 +225,8 @@ is_our_link() {
   local to root upgrade; to="$(readlink "$1")"
   if in_this_repo "$to"; then return 0; fi
   case "$to" in
-    */laodao-agent-toolkit/skills/*|*/laodao-agent-toolkit/tools/*|*/laodao-agent-toolkit/workflow/skills/*) return 0 ;;
-    */laodao-agent-tools/skills/*|*/laodao-agent-tools/tools/*|*/laodao-agent-tools/workflow/skills/*) return 0 ;;
+    */laodao-agent-toolkit/skills/*|*/laodao-agent-toolkit/tools/*|*/laodao-agent-toolkit/orca-tools/*|*/laodao-agent-toolkit/workflow/skills/*) return 0 ;;
+    */laodao-agent-tools/skills/*|*/laodao-agent-tools/tools/*|*/laodao-agent-tools/orca-tools/*|*/laodao-agent-tools/workflow/skills/*) return 0 ;;
   esac
   root="$(dirname "$(dirname "$to")")"
   case "$to" in */workflow/skills/*) root="$(dirname "$root")" ;; esac

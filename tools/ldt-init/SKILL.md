@@ -1,6 +1,6 @@
 ---
 name: ldt-init
-description: 给一个项目配置 laodao-agent-toolkit：按项目情况推荐要用的 ldt- Skill 并装进项目，写好 .gitignore、AGENTS.md 里的通用约定和模型档位。用户要「初始化这个项目」「给项目配上 ldt」，要在项目里加装、去掉或更新 ldt- Skill，或问这个项目装了哪些时用。生成 CLAUDE.md 说明代码结构、初始化 Git 仓库或脚手架时不用。
+description: 配置 laodao-agent-toolkit。给一个项目按情况推荐 ldt- Skill 并装进去，写好 .gitignore 和 AGENTS.md 里的通用约定；或给一台电脑配好 Claude Code、Codex、Antigravity 的全局规则和模型档位，并查环境。用户要「初始化这个项目」「给项目配上 ldt」「配置这台电脑」「同步全局规则」「更新本机规则」，要在项目里加装、去掉 ldt- Skill，或问装了哪些时用。生成 CLAUDE.md 说明代码结构、初始化 Git 仓库或脚手架时不用。
 license: Apache-2.0
 ---
 
@@ -9,6 +9,8 @@ license: Apache-2.0
 全局只装本 Skill 和 `ldt-upgrade`，其余的按项目需要装进项目。文件是复制的，随项目提交，别人克隆下来就能用。
 
 `<init.py>` 是本文件真实目录的 `scripts/init.py`，用绝对路径。保留用户的工作目录。
+
+用户说的是这个项目，照下面做。说的是这台电脑、全局规则或换电脑，照 [machine.md](references/machine.md) 做。分不清就问。
 
 ## 过程
 
@@ -40,7 +42,9 @@ license: Apache-2.0
 | 有代码，多人或多个 Agent 一起改 | `ldt-comment-check` |
 | 问题要跨会话跟踪，又没用 GitHub Issues 这类服务 | `ldt-issues` |
 | 常写方案、报告给人审 | `ldt-review-page` |
-| 常要几家模型比较意见 | `ldt-agent-run`。材料会发给这几家厂商，要说明 |
+| 常要几家模型独立给意见 | `ldt-agent-run`。材料会发给这几家厂商，要说明 |
+| 在 Orca 组织三家相互评审、回应和整合方案 | `ldt-discuss`。说明会跨厂商传递原稿并多轮调用 |
+| 在项目里维护和同步 Orca Bot 的角色、配置和 Skill | `ldt-bots`。定义保存在项目里，实际同步前先预览 |
 | 项目里放着 Agent Skill | `ldt-skill-checkup` |
 | 新项目从需求开始做，或已有 `.ldt/spec.md` | 工作流的四个：`ldt-requirements`、`ldt-top-design`、`ldt-roadmap`、`ldt-spike`。说明还在试用 |
 | 有 `.env` 这类文件 | `ldt-env-guard`。它改的是全局配置，装进项目只多了入口，守卫要另外安装，见它自己的说明 |

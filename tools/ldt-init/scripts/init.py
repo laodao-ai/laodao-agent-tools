@@ -12,21 +12,21 @@ status 只读。apply 只做写明的几项，不提交。装 Skill 由工具包
 
 退出码：0 完成 | 1 有跳过的 | 2 读写失败 | 64 参数不对，什么也没改
 """
-import argparse
-import hashlib
 import json
 import os
 import re
 import shutil
-import subprocess
 import sys
-import tempfile
 
-HERE = os.path.realpath(__file__)
-RULES = os.path.join(os.path.dirname(os.path.dirname(HERE)), "references", "project-rules.md")
-HOME = os.path.realpath(os.path.expanduser("~"))
-# 改名前的 clone 目录还在用，见 ldt-upgrade。
-USUAL = [os.path.join(HOME, ".skills", name) for name in ("laodao-agent-toolkit", "laodao-agent-tools")]
+# -I 去掉了脚本所在的目录，要自己加回来。不在 Skill 目录里留 __pycache__。
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
+from shared import HOME, SKILL, Failure, Parser, Usage, append, find_section, find_toolkit, is_toolkit, item, newline_of  # noqa: E402
+from shared import parents, plan_section, print_results, read, run, settle, text_of, tidy, write  # noqa: E402
+import shared  # noqa: E402
+
+RULES = os.path.join(SKILL, "references", "project-rules.md")
+ABOUT = "由 ldt-init 更新。这一段被改过以后，不再自动更新"
 # 下面两样和 setup.sh 里的一致。
 MARK = ".laodao-agent-tools"
 PLACES = (".claude/skills", ".agents/skills")
@@ -38,64 +38,6 @@ WALK_LIMIT = 20000
 ENV_NAME = re.compile(r"\.env|\.env\..+|\..+\.env", re.I)
 IMPORT = re.compile(r"(?:^|(?<=\s))@(?:\./)?AGENTS\.md(?![\w/-])", re.M)
 NOT_IMPORT = re.compile(r"<!--.*?-->|^ {0,3}(`{3,}|~{3,}).*?(?:^ {0,3}\1|\Z)|`[^`\n]+`", re.M | re.S)
-START = re.compile(r"^<!-- ldt-init 开始[^\n]*-->[ \t]*(?=\r?$)", re.M)
-END = re.compile(r"^<!-- ldt-init 结束 -->[ \t]*(?=\r?$)", re.M)
-
-
-class Usage(Exception):
-    """参数不对。这时还没有改任何东西。"""
-
-
-class Failure(Exception):
-    """读写失败，或调用的程序出错。"""
-
-
-# ── 读文件和调用程序 ──
-
-def run(command, cwd, data=None):
-    # GIT_DIR 这类变量会让 git 读写别的仓库。
-    env = {key: value for key, value in os.environ.items() if key not in ("GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE")}
-    source = {"stdin": subprocess.DEVNULL} if data is None else {"input": data}
-    try:
-        return subprocess.run(command, cwd=cwd, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE, **source)
-    except OSError as error:
-        raise Failure("运行不了 %s：%s" % (command[0], error))
-
-
-def text_of(data):
-    return data.decode("utf-8", "replace")
-
-
-def read(path):
-    """文件内容，没有就返回 None。保留换行符。"""
-    try:
-        with open(path, encoding="utf-8", newline="") as handle:
-            return handle.read()
-    except FileNotFoundError:
-        return None
-    except (OSError, UnicodeDecodeError) as error:
-        raise Failure("读不了 %s：%s" % (path, error))
-
-
-def write(path, text):
-    """先写到旁边再替换，中途出错时原文件还在。保留权限。"""
-    temporary = None
-    try:
-        handle, temporary = tempfile.mkstemp(dir=os.path.dirname(path), prefix=".ldt-init.")
-        with os.fdopen(handle, "w", encoding="utf-8", newline="") as stream:
-            stream.write(text)
-        if os.path.exists(path):
-            shutil.copymode(path, temporary)
-        else:
-            # mkstemp 建的文件只有自己能读，改成平常新建文件的权限。
-            umask = os.umask(0)
-            os.umask(umask)
-            os.chmod(temporary, 0o666 & ~umask)
-        os.replace(temporary, path)
-    except OSError as error:
-        if temporary and os.path.exists(temporary):
-            os.remove(temporary)
-        raise Failure("写不了 %s：%s" % (path, error))
 
 
 def find_bash():
@@ -116,31 +58,11 @@ def is_within(path, folder):
     return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
 
 
-def parents(path):
-    while True:
-        yield path
-        above = os.path.dirname(path)
-        if above == path:
-            return
-        path = above
-
-
 # ── 工具包 ──
-
-def is_toolkit(path):
-    return os.path.isfile(os.path.join(path, "setup.sh")) and os.path.isdir(os.path.join(path, "tools", "ldt-init"))
-
 
 class Toolkit:
     def __init__(self, given):
-        if given:
-            path = os.path.realpath(os.path.expanduser(given))
-            if not is_toolkit(path):
-                raise Usage("%s 不是 laodao-agent-toolkit 的仓库" % path)
-            self.path = path
-        else:
-            # Windows 上本脚本是复制出来的，往上找不到仓库。
-            self.path = next((os.path.realpath(path) for path in list(parents(os.path.dirname(HERE))) + USUAL if is_toolkit(path)), None)
+        self.path = find_toolkit(given)
         self.version, self.skills = None, {}
         if self.path:
             try:
@@ -302,18 +224,6 @@ def skill_status(name, project, toolkit):
 
 # ── .gitignore、AGENTS.md、CLAUDE.md。plan_ 开头的只算出新内容，不写 ──
 
-def newline_of(text):
-    return "\r\n" if "\r\n" in text else "\n"
-
-
-def append(text, addition):
-    """接在末尾。原来末尾没有换行时先补上。沿用原来的换行符。"""
-    newline = newline_of(text)
-    if text and not text.endswith("\n"):
-        text += newline
-    return text + addition.replace("\n", newline)
-
-
 def missing_ignores(text):
     lines = {line.strip() for line in (text or "").splitlines()}
     return [name for name in IGNORES if not lines & {prefix + name + suffix for prefix in ("", "/") for suffix in ("", "/")}]
@@ -329,45 +239,11 @@ def rules_body():
     text = read(RULES)
     if text is None:
         raise Failure("没有 %s" % RULES)
-    return text.replace("\r\n", "\n").strip()
-
-
-def short_digest(body):
-    return hashlib.sha256(body.encode("utf-8")).hexdigest()[:16]
-
-
-def rules_block(body):
-    return "<!-- ldt-init 开始 摘要=%s 由 ldt-init 更新。这一段被改过以后，不再自动更新 -->\n%s\n<!-- ldt-init 结束 -->\n" % (short_digest(body), body)
-
-
-def find_rules(text, body):
-    """AGENTS.md 里规则段的状态和位置。开始和结束标记配不上时，状态是 modified，没有位置。"""
-    text = text or ""
-    starts, ends = list(START.finditer(text)), list(END.finditer(text))
-    if not starts and not ends:
-        return "none", None
-    if len(starts) != 1 or len(ends) != 1 or ends[0].start() < starts[0].end():
-        return "modified", None
-    span = (starts[0].start(), ends[0].end())
-    now = text[starts[0].end():ends[0].start()].replace("\r\n", "\n").strip()
-    if now == body:
-        return "current", span
-    recorded = re.search(r"摘要=([0-9a-f]+)", starts[0].group())
-    return ("outdated" if recorded and recorded.group(1) == short_digest(now) else "modified"), span
+    return tidy(text)
 
 
 def plan_rules(project, force):
-    text, body = read(project.path("AGENTS.md")), rules_body()
-    state, span = find_rules(text, body)
-    if state == "none":
-        return "done", "", append(append(text, "\n") if text else "", rules_block(body))
-    if state == "current":
-        return "unchanged", "", None
-    if state == "modified" and span is None:
-        return "skipped", "规则段的开始和结束标记配不上，请先手工修好", None
-    if state == "modified" and not force:
-        return "skipped", "规则段被改过。要放弃那些改动就加 --force", None
-    return "done", "", text[:span[0]] + rules_block(body).rstrip("\n").replace("\n", newline_of(text)) + text[span[1]:]
+    return plan_section(read(project.path("AGENTS.md")), rules_body(), lambda marker: ABOUT, force)
 
 
 def imports_agents(project):
@@ -425,7 +301,7 @@ def status(project, toolkit):
         "gitignore": {"exists": gitignore is not None, "runs": ".runs" not in missing, "worktree": ".worktree" not in missing,
                       "ignored_copies": ignored},
         "rules": {"agents_md": agents is not None, "claude_md": os.path.lexists(project.path("CLAUDE.md")),
-                  "claude_imports_agents": imports_agents(project), "section": find_rules(agents, rules_body())[0],
+                  "claude_imports_agents": imports_agents(project), "section": find_section(agents, rules_body()).state,
                   # 全局安装在项目外，有的 Agent 读那里的文件要另外授权，所以把全文带出来。
                   "text": rules_body()},
         "issues": {"exists": os.path.isdir(project.path(".ldt", "issues")),
@@ -460,10 +336,6 @@ def print_status(result):
 
 
 # ── apply ──
-
-def item(action, name, state, reason="", paths=()):
-    return {"action": action, "name": name, "status": state, "reason": reason, "paths": list(paths)}
-
 
 def names_in(text, option):
     names = [name.strip() for name in (text or "").split(",")]
@@ -612,28 +484,15 @@ def apply(project, toolkit, args):
         notes.append("这些在改之前就有没提交的内容：%s" % "，".join(mixed))
     if args.claude_import and not args.rules and not os.path.exists(project.path("AGENTS.md")):
         notes.append("项目里没有 AGENTS.md，CLAUDE.md 导入的是一个不存在的文件")
-    states = {one["status"] for one in results}
-    if args.dry_run:
-        for one in results:
-            one["status"] = "planned" if one["status"] == "done" else one["status"]
-    return {"project": project.root, "dry_run": args.dry_run, "results": results, "notes": notes}, 2 if "failed" in states else 1 if "skipped" in states else 0
+    code = settle(results, args.dry_run)
+    return {"project": project.root, "dry_run": args.dry_run, "results": results, "notes": notes}, code
 
 
 def print_apply(result):
-    print("项目：%s%s" % (result["project"], "（只预演，没有改动）" if result["dry_run"] else ""))
-    shown = {"done": "改了", "planned": "会改", "unchanged": "没有变化", "skipped": "跳过", "failed": "失败"}
-    for one in result["results"]:
-        print("  %s %s：%s%s" % (one["action"], one["name"], shown[one["status"]], "。" + one["reason"] if one["reason"] else ""))
-    for note in result["notes"]:
-        print("  提醒：" + note)
+    print_results("项目：" + result["project"], result)
 
 
 # ── 入口 ──
-
-class Parser(argparse.ArgumentParser):
-    def error(self, message):
-        raise Usage(message)
-
 
 def parse(arguments):
     parser = Parser(description="查一个项目配了哪些 ldt- Skill 和约定，再按写明的几项配置它。",
@@ -655,28 +514,13 @@ def parse(arguments):
     return parser.parse_args(arguments)
 
 
-def main():
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")
-    try:
-        args = parse(sys.argv[1:])
-        toolkit = Toolkit(args.repo)
-        project = Project(find_project(args.project, toolkit))
-        result, code = (status(project, toolkit), 0) if args.command == "status" else apply(project, toolkit, args)
-    except Usage as error:
-        print("错误：%s" % error, file=sys.stderr)
-        return 64
-    except (Failure, OSError) as error:
-        print("错误：%s" % error, file=sys.stderr)
-        return 2
-    if args.json:
-        print(json.dumps(result, ensure_ascii=False, indent=2))
-    elif args.command == "status":
-        print_status(result)
-    else:
-        print_apply(result)
-    return code
+def work(args):
+    toolkit = Toolkit(args.repo)
+    project = Project(find_project(args.project, toolkit))
+    if args.command == "status":
+        return status(project, toolkit), 0, print_status
+    return (*apply(project, toolkit, args), print_apply)
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(shared.main(parse, work))
