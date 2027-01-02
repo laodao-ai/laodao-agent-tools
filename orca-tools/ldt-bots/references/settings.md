@@ -10,19 +10,27 @@
   "effort": null,
   "code_work": "workers",
   "questions": "needs-you",
+  "permissions": "ask",
+  "memory_upkeep": false,
+  "who_can_ask": "owner",
   "look_around": false,
   "workers": ["codex", "claude", "antigravity"],
-  "skills": {
-    "review-notes": ["SKILL.md", "checklist.md"]
-  }
+  "skills": ["review-notes"]
 }
 ```
 
-- `name` 是作者指定的 Orca 显示名。先在两端核对，脚本不会给实例改名。目录名用小写字母、数字和中间的短横线。
+- `name` 可为 null。已有本机绑定时优先按 Bot ID 找目标。旧定义仍可以按 `name` 匹配。绑定和上次同步摘要分别在项目 `.runs/bots/bindings/` 和 `.runs/bots/state/` 下，不提交。
 - `agent` 是主持者在 Orca 中的 Agent ID。`model` 和 `effort` 为 null 时不传。切换 Agent 会清除原有模型和选项。改模型前查本机 `orca agent models --agent <id>`。
-- `code_work` 可填 `self`、`workers`、`default`。`questions` 可填 `chat`、`needs-you`、`default`。default 表示跟随全机设置。Look around 填 null 保持原样，false 配合单独开关才会关闭。审批模式、记忆整理和访问范围在 Orca 里核对。
-- `workers` 列出依赖的 Agent ID，只用于配置时检查安装情况，不启动 Worker。没有依赖就留空列表。
-- `skills` 按名字逐一列出运行所需的相对路径，必须包括 SKILL.md。没有 Skill 时写空对象。依次找定义自己的 `skills/`、项目 `tools/`、`orca-tools/`、`workflow/skills/`、`.agents/skills/`、`.claude/skills/`。选定第一个源目录后不混用其他副本。Skill 缺少列出的 `lib/` 依赖时从项目根目录的 `lib/` 取。仅使用普通文件，不跟随软链接。自行检查清单不含凭据、身份和个人资料。
+- `code_work` 可填 `self`、`workers`、`default`，`questions` 可填 `chat`、`needs-you`、`default`，表示任务和问题展示在哪里。default 跟随全机设置，null 表示不管理。
+- `permissions` 的值是 `ask`、`accept-edits`、`approve-for-me` 或 `full`。单独核对并按授权从界面设置。`who_can_ask` 仅支持 owner 或 null。巡视与记忆维护用布尔值或 null。
+- `workers` 用列表仅检查安装。需要固定模型时改用以 Agent ID 为键的对象，每个值包含字符串字段 `model` 和 `effort`。打包与同步会在 Bot 主目录生成 `ldt-workers.json`。参与派工的 Skill 必须读取该文件，模型出现在可选目录中不保证能运行。
+- `skills` 按名字列出。依次查定义自己的 `skills/`、项目 `tools/`、`orca-tools/`、`workflow/skills/`、`.agents/skills/`、`.claude/skills/`。选定源目录后只读其 `runtime.json` 声明的普通文件，拒绝符号链接和循环依赖。示例：
+
+```json
+{"files":["SKILL.md","checklist.md"],"requires":[]}
+```
+
+`files` 必须包含 Skill 入口。`requires` 写所依赖的其他 Skill 名。公共库用 `lib/` 开头的文件路径，Skill 内没有时从项目根目录取。没有运行清单的 Skill 仍可用旧格式，例如 `"skills":{"review-notes":["SKILL.md","checklist.md"]}`。检查清单不含私人资料。
 
 ## 同步范围和恢复
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""把 env 文件守卫装进各 Agent 的用户级钩子配置，或查看、移除。
+"""把密钥守卫装进各 Agent 的用户级钩子配置，或查看、移除。
 
-守卫文件复制到 ~/.local/share/ldt-env-guard/，配置里的命令指向那里。只动自己的条目，写之前先备份。
+守卫文件复制到 ~/.local/share/ldt-secret-guard/，配置里的命令指向那里。只动自己的条目，写之前先备份。
 退出码：0 成功，1 至少一个 Agent 失败，2 参数错误。需兼容 macOS 自带的 Python 3.9。
 """
 import argparse
@@ -16,12 +16,12 @@ import sys
 import tempfile
 import time
 
-WRAPPER = "env-file-guard.sh"
-GUARD_FILES = {"env-file-guard.py": 0o644, WRAPPER: 0o755}
+WRAPPER = "ldt-secret-guard.sh"
+GUARD_FILES = {"ldt-secret-guard.py": 0o644, WRAPPER: 0o755}
 OPENCODE_PLUGIN = "opencode-plugin.js"
 SOURCE_DIR = os.path.dirname(os.path.realpath(__file__))
 # 命令里写 $HOME 而不是展开后的路径，配置复制到另一个账户也能用。
-HOME_RELATIVE_DIR = ".local/share/ldt-env-guard"
+HOME_RELATIVE_DIR = ".local/share/ldt-secret-guard"
 MANIFEST = "manifest.json"
 
 WRAPPER_MENTION = re.compile(r"(?<![\w.-])" + re.escape(WRAPPER) + r"(?![\w.-])")
@@ -39,7 +39,7 @@ def guard_path(name=""):
 def script_of(command):
     """命令只是「运行守卫」时返回脚本路径，否则返回 None。
 
-    还带有其他动作的命令（如 a.sh && env-file-guard.sh）不算，整条替换会丢掉别人的部分。
+    还带有其他动作的命令（如 a.sh && ldt-secret-guard.sh）不算，整条替换会丢掉别人的部分。
     """
     if not isinstance(command, str) or SHELL_OPERATOR.search(command):
         return None
@@ -385,7 +385,7 @@ AGENTS = {
         config=lambda: gemini_path("config/hooks.json"),
         # ~/.gemini 本身可能只属于 Gemini CLI，不能作为依据。
         markers=lambda: [gemini_path(name) for name in ("config", "antigravity", "antigravity-cli")],
-        section="env-file-guard",
+        section="ldt-secret-guard",
         wanted=[("PreToolUse", "*", {"timeout": 10})],
         hint="新开会话后生效。",
         named=True,
@@ -406,7 +406,7 @@ AGENTS = {
     "opencode": PluginFile(
         title="OpenCode",
         argument="opencode",
-        config=lambda: os.path.join(opencode_dir(), "plugins", "ldt-env-guard.js"),
+        config=lambda: os.path.join(opencode_dir(), "plugins", "ldt-secret-guard.js"),
         markers=lambda: [os.path.join(
             home_dir("XDG_DATA_HOME", "~/.local/share"), "opencode", "opencode.db")],
         program="opencode",
@@ -490,7 +490,7 @@ def find_layout(raw):
 
 
 def write_temp(directory, data, mode):
-    descriptor, temp = tempfile.mkstemp(dir=directory, prefix=".ldt-env-guard-")
+    descriptor, temp = tempfile.mkstemp(dir=directory, prefix=".ldt-secret-guard-")
     try:
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(data)
@@ -693,7 +693,7 @@ def entry_state(agent):
     notes = [f"指向 {path}" for path in scripts if path != guard_path(WRAPPER)]
     missing = [
         path for script in scripts
-        for path in (script, os.path.join(os.path.dirname(script), "env-file-guard.py"))
+        for path in (script, os.path.join(os.path.dirname(script), "ldt-secret-guard.py"))
         if not os.path.isfile(path)
     ]
     if missing:

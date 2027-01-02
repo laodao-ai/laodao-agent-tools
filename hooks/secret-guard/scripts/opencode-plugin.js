@@ -1,12 +1,12 @@
-// LDT Env Guard 的 OpenCode 插件。由 install.py 复制到 OpenCode 的插件目录，文件名 ldt-env-guard.js。
-// 这里只转发事件，判断都在 env-file-guard.py 的 decide_opencode，两边的字段要一起改。
+// Secret Guard 的 OpenCode 插件。由 install.py 复制到 OpenCode 的插件目录，文件名 ldt-secret-guard.js。
+// 这里只转发事件，判断都在 ldt-secret-guard.py 的 decide_opencode，两边的字段要一起改。
 // 守卫出错、超时或输出异常时放行，只写一行日志：守卫故障不能让所有工具不可用。
 import { spawn } from "node:child_process"
 import { homedir } from "node:os"
 import { join } from "node:path"
 
 // 安装器按这段路径判断插件是否还在引用守卫，要保持完整的字面量。
-const GUARD = join(homedir(), ".local/share/ldt-env-guard/env-file-guard.sh")
+const GUARD = join(homedir(), ".local/share/ldt-secret-guard/ldt-secret-guard.sh")
 const TIMEOUT_MS = 10000
 
 function runGuard(payload) {
@@ -41,7 +41,7 @@ async function check(payload) {
   } catch (error) {
     // 只写错误类型和退出码，JSON 解析错误的说明里可能带有输出原文。
     const detail = error instanceof SyntaxError ? "输出不是 JSON" : error.message
-    console.error(`env-file-guard: 守卫没有正常运行（${detail}），本次放行`)
+    console.error(`ldt-secret-guard: 守卫没有正常运行（${detail}），本次放行`)
     return
   }
   // OpenCode 没有专门的拒绝接口，钩子抛出异常就会中止这次操作。
@@ -49,7 +49,7 @@ async function check(payload) {
 }
 
 export default {
-  id: "ldt-env-guard",
+  id: "ldt-secret-guard",
   async setup(ctx) {
     const cwd = ctx.location?.directory
     await ctx.tool.hook("execute.before", (event) =>

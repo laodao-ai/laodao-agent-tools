@@ -7,6 +7,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+from definitions import read
+
 
 def executable():
     cli = os.getenv("ORCA_CLI_COMMAND")
@@ -32,25 +34,62 @@ def call(cli, args, apply=False):
     return reply.get("result")
 
 
-def plan(settings, current, disable_look_around):
-    agent = settings["agent"]
-    default = ["bot", "set", "--bot", settings["name"]]
-    launch = default.copy()
-    # 显式切换 Agent 会清除旧模型和选项，已经匹配时不重复设置。
-    if agent != current:
-        launch.extend(["--agent", agent])
-    for key in ("model", "effort"):
-        if settings[key] is not None:
-            launch.extend(["--" + key, settings[key]])
+FIELDS = ("agent", "model", "effort", "code_work", "questions", "permissions",
+          "look_around", "memory_upkeep", "who_can_ask")
+
+
+def observed(row, args):
+    values = {key: row.get(key) for key in FIELDS}
+    if getattr(args, "observed", None):
+        # CLI 不返回的字段只能由主持会话从刚核对过的 Bot 设置页补全。
+        data = json.loads(read(args.observed.absolute()))
+        if not isinstance(data, dict) or not row.get("id") or data.get("id") != row["id"] or data.get("name") != row["name"]:
+            raise ValueError("界面读数与目标实例不符")
+        for key in FIELDS[1:]:
+            if key in data:
+                values[key] = data[key]
+        if "loaded_skills" in data:
+            values["loaded_skills"] = data["loaded_skills"]
+    return values
+
+
+def compare(settings, values):
+    return {key: {"expected": settings[key], "actual": values[key],
+                  "state": ("unknown" if values[key] is None else
+                            "match" if values[key] == settings[key] else "different")}
+            for key in FIELDS if settings[key] is not None}
+
+
+def plan(settings, values, args):
+    changes = compare(settings, values)
+    pending = {key for key, item in changes.items() if item["state"] != "match"}
     commands = []
-    if launch != default:
-        commands.append(launch)
-    commands.append([*default, "--code-work", settings["code_work"], "--questions", settings["questions"]])
-    if disable_look_around:
+    target = ["--bot", settings["name"]]
+    launch = []
+    switching = "agent" in pending
+    for key in ("agent", "model", "effort"):
+        if key not in changes:
+            continue
+        if switching or (key in pending and changes[key]["state"] == "different"):
+            launch.extend(["--" + key, settings[key]])
+            pending.discard(key)
+    if launch:
+        commands.append(["bot", "set", *target, *launch])
+    if args.bot_chat:
+        work = []
+        for key in ("code_work", "questions"):
+            if key in pending and changes[key]["state"] == "different":
+                work.extend(["--" + key.replace("_", "-"), settings[key]])
+                pending.remove(key)
+        if work:
+            commands.append(["bot", "set", *target, *work])
+    if args.disable_look_around:
         if settings["look_around"] is not False:
             raise ValueError("当前配置没有要求关闭 Look around")
-        commands.append(["bot", "look-around", "set", "--bot", settings["name"], "--off"])
-    return commands
+        if values["look_around"] is True:
+            commands.append(["bot", "look-around", "set", *target, "--off"])
+            pending.discard("look_around")
+    return commands, sorted(pending)
 
 
 def lookup(settings):
@@ -59,6 +98,8 @@ def lookup(settings):
     matches = [bot for bot in bots if bot["name"] == name]
     if len(matches) != 1:
         raise ValueError(f"本机找到 {len(matches)} 个「{name}」，请核对名称和 Bot 所在电脑")
+    if settings.get("bound_id") and matches[0]["id"] != settings["bound_id"]:
+        raise ValueError("实例 ID 已变化，请重新绑定")
     return matches[0]
 
 
@@ -76,31 +117,39 @@ def home(settings):
     if (path.parent != Path.home() / ".orca/bots" or path.resolve() != path
             or not path.is_dir() or not (path / "bot.json").is_file()):
         raise ValueError("目标不是受支持的本机 Orca Bot 目录")
+    if settings.get("bound_path") and str(path) != settings["bound_path"]:
+        raise ValueError("Bot 主目录已变化，请重新核对绑定")
     return path, bot_id
 
 
 def configure(settings, args):
     cli = executable()
     name = settings["name"]
-    current = lookup(settings)["agent"]
+    values = observed(lookup(settings), args)
+    current = values["agent"]
     installed = {item["id"] for item in call(cli, ["agent", "installed"])["agents"]}
     missing = {settings["agent"], *settings["workers"]} - installed
     if missing:
         raise ValueError("本机缺少 Agent：" + "、".join(sorted(missing)))
-    commands = plan(settings, current, args.disable_look_around)
+    commands, pending = plan(settings, values, args)
+    for key, detail in compare(settings, values).items():
+        print(key, detail["actual"] if detail["actual"] is not None else "未知", "→", detail["expected"], detail["state"])
+    if pending:
+        print("需要在目标 Bot 设置页核对或处理，未写入：", "、".join(pending))
     print(f"本机「{name}」当前 Agent 为 {current}，已核对配置要求的 Agent。")
     if current != settings["agent"]:
         print("注意：切换 Agent 会清除旧的模型和选项。")
     if not args.apply:
-        print("只预览，不写入。命令列出目标设置，不代表现值不同。")
+        print("只预览，不写入。仅列出已核实的差异。")
         for command in commands:
             print(shlex.join([cli, *command, "--environment", "local", "--json"]))
     else:
         for command in commands:
+            lookup(settings)
             call(cli, command, apply=True)
             print("Orca 已确认该命令成功。")
-    if not args.disable_look_around:
-        print("保留 Look around。需要关闭时加 --disable-look-around。")
+    if not commands:
+        print("没有可直接应用的 CLI 差异。")
     print("在 Bot 设置里另核对审批、记忆整理和访问范围。未复制任何 Bot 文件。")
 
 

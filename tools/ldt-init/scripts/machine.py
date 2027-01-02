@@ -1,16 +1,18 @@
 #!/usr/bin/env python3
-"""machine.py — 查本机三家 Agent 的全局规则、模型档位和环境，再按写明的几项配置。
+"""machine.py — 查本机三家 Agent 的全局规则、模型档位、密钥守卫和环境，再按写明的几项配置。
 
 用法：
   machine.py status [--from <目录> | --builtin] [--repo <工具包仓库>] [--no-environment] [--json]
   machine.py apply  [--from <目录> | --builtin] [--repo <工具包仓库>] [--rules claude,codex,antigravity|all]
-                    [--models] [--remove-rules 同上] [--force] [--dry-run] [--json]
+                    [--models] [--secret-guard <名字,逗号隔开>|all] [--remove-rules 同上] [--force] [--dry-run] [--json]
 
 规则来源是一个目录：common.md 三家共用，必有；only-claude.md、only-codex.md、only-antigravity.md 各给一家；
 agents.json 是模型档位。
 apply 用过 --from 就记在 ~/.ldt/init.json，以后不写也用它。--builtin 改回自带的那份，并去掉记录。
 status 只读，也不调用模型。查环境要运行三家的命令，它们第一次运行时会自己建配置目录。
 apply 只做写明的几项，改已有的文件前备份到 ~/.ldt/backups/。规则只写在带标记的一段里，段外的内容不动。
+守卫由 ldt-secret-guard 的安装器装，支持哪几家由它定，备份在各家的配置旁边。这里只装和更新，去掉要用安装器的 uninstall。
+apply 的 results 是这次要做的每一项，left 是结束时仍然没有配置好的。
 
 退出码：0 完成 | 1 有跳过的 | 2 读写失败 | 64 参数或规则来源不对，什么也没改
 """
@@ -30,7 +32,7 @@ from concurrent.futures import ThreadPoolExecutor
 # -I 去掉了脚本所在的目录，要自己加回来。不在 Skill 目录里留 __pycache__。
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from shared import END, HOME, SKILL, START, Failure, Parser, Usage, clean_env, find_section, find_toolkit, item  # noqa: E402
+from shared import END, HOME, SKILL, START, Failure, Parser, Usage, accounted, clean_env, find_section, find_toolkit, gap, item  # noqa: E402
 from shared import plan_section, print_results, read, settle, text_of, tidy, why_not_touch, write  # noqa: E402
 import shared  # noqa: E402
 
@@ -349,9 +351,18 @@ def check_status(toolkit, script, arguments):
     return result
 
 
+GUARD = "hooks/secret-guard/scripts/install.py"
+GUARD_STATES = {"not_detected": "本机没有", "not_installed": "没装", "current": "最新", "outdated": "守卫文件是旧版", "modified": "守卫文件被改过",
+                "script_missing": "配置里有条目，守卫文件不在", "other_location": "条目指向别的位置", "entry_differs": "条目和现在的写法不同", "error": "配置读不了"}
+
+
+def guard_status(toolkit):
+    """只读配置，不运行三家的命令。"""
+    return check_status(toolkit, GUARD, ["status", "--json"])
+
+
 CHECKS = {
     "agents": ("tools/ldt-agent-run/scripts/run_agents.py", ["--check"]),
-    "env_guard": ("tools/ldt-env-guard/scripts/install.py", ["status", "--json"]),
     "lint": ("lib/lint/lint.py", ["doctor", "--format", "json"]),
 }
 
@@ -368,7 +379,8 @@ def environment_status(toolkit):
 def status(args, toolkit):
     source = Source(args, toolkit)
     return {"toolkit": toolkit, "source": source.report(), "rules": [rule_status(name, source) for name in AGENTS],
-            "models": models_status(source, toolkit), "environment": None if args.no_environment else environment_status(toolkit)}
+            "models": models_status(source, toolkit), "secret_guard": guard_status(toolkit),
+            "environment": None if args.no_environment else environment_status(toolkit)}
 
 
 def indent(text):
@@ -396,6 +408,12 @@ def print_status(result):
         print("    " + models["problem"])
     if models["diff"]:
         print(indent(models["diff"]))
+    guard = result["secret_guard"]
+    print("密钥守卫：%s" % guard["reason"])
+    for one in (guard["result"] or {}).get("agents", []):
+        print("  %s：%s  %s" % (one["title"], GUARD_STATES.get(one["state"], one["state"]), one["config"]))
+        for note in [one["error"]] if "error" in one else one["notes"]:
+            print("    " + note)
     if not environment:
         return
     python = environment["python"]
@@ -403,11 +421,9 @@ def print_status(result):
     for one in environment["commands"]:
         print("  %s：%s" % (one["name"], one["version"] or one["reason"]))
     for name, one in environment["checks"].items():
-        print("  %s：%s" % ({"agents": "登录和模型", "env_guard": "env 守卫", "lint": "外部检查器"}[name], one["reason"] or "查过了"))
+        print("  %s：%s" % ({"agents": "登录和模型", "lint": "外部检查器"}[name], one["reason"] or "查过了"))
         if name == "agents":
             lines = one["result"] or []
-        elif name == "env_guard":
-            lines = ["%s %s" % (each["title"], each["state"]) for each in (one["result"] or {}).get("agents", [])]
         else:
             lines = ["%s %s" % (tool, each["status"]) for tool, each in (one["result"] or {}).get("tools", {}).items()]
         for line in lines:
@@ -572,14 +588,123 @@ def remember(source, dry_run):
     return dict(item("source", "init.json", "done", "以后用 %s" % wanted if wanted else "改回自带的规则", [target]), backup=None)
 
 
+def guard_names(text, toolkit):
+    """要装守卫的几家。在改任何东西之前调用，名字不对或找不到安装器就报参数错误。"""
+    if text is None:
+        return []
+    if os.name == "nt":
+        raise Usage("密钥守卫不支持 Windows")
+    report = guard_status(toolkit)
+    if report["reason"]:
+        raise Usage("装不了密钥守卫：%s" % report["reason"])
+    states = {one["agent"]: one["state"] for one in report["result"]["agents"]}
+    names = [name.strip() for name in text.split(",")]
+    if any(name not in states and name != "all" for name in names):
+        raise Usage("--secret-guard 后面写 %s 或 all，用逗号隔开" % "、".join(states))
+    chosen = [name for name in states if name in names or "all" in names and states[name] != "not_detected"]
+    if not chosen:
+        raise Usage("本机没有检测到守卫支持的 Agent")
+    return chosen
+
+
+def apply_guard(toolkit, names, args):
+    """返回 (各条结果, 提醒)。"""
+    # 写了 all 就由安装器自己检测：只剩下配置、程序已经没了的，它会略过，按名字装则会报错。
+    everything = "all" in [name.strip() for name in args.secret_guard.split(",")]
+    target = ["--all"] if everything else [word for name in names for word in ("--agent", name)]
+    done = check_status(toolkit, GUARD, ["install", *target, *(["--dry-run"] if args.dry_run else []), "--json"])
+    if done["reason"]:
+        return [dict(item("secret-guard", name, "failed", "安装器没有跑完：%s" % done["reason"]), backup=None) for name in names], []
+    guard, agents = done["result"]["guard"], done["result"]["agents"]
+    results = [dict(guard_item("守卫文件", guard, guard["dir"]), backup=None)]
+    results += [dict(guard_item(one["agent"], one, one["config"]), backup=one["backup"]) for one in agents]
+    return results, ["%s：%s" % (one["title"], note) for one in agents for note in one["notes"]]
+
+
+def guard_item(name, one, path):
+    if one["error"]:
+        return item("secret-guard", name, "failed", one["error"])
+    return item("secret-guard", name, "done", "；".join(one["changes"]), [path]) if one["changes"] else item("secret-guard", name, "unchanged")
+
+
+# ── 结束时还没有配置好的 ──
+
+def rules_left(source, results):
+    if source.problems:
+        return [gap("规则来源", "；".join(source.problems), "没法查各家的规则。修好它，或用 --from、--builtin 换一个")]
+    left, skip = [], accounted(results)
+    for name, agent in AGENTS.items():
+        # 刚按用户说的去掉的，不算没配好。
+        if not agent.installed or ("rules", name) in skip or any((one["action"], one["name"]) == ("remove-rules", name) for one in results):
+            continue
+        one = rule_status(name, source)
+        if one["section"] == "current":
+            continue
+        if one["other_lines"] is None:
+            # 文件读不了，或标记配不上，原因在最后一条说明里。
+            found = one["notes"][-1], "修好 %s 再写" % one["path"]
+        else:
+            found = {"none": ("没有写", "要写就加 --rules %s" % name), "outdated": ("是旧版", "要更新就加 --rules %s" % name),
+                     "modified": ("被改过，和来源不一样", "先看 status 里的差别。要放弃那些改动就加 --rules %s --force" % name)}[one["section"]]
+        left.append(gap("%s 的全局规则" % agent.title, *found))
+    return left
+
+
+def models_left(source, toolkit, results):
+    if source.problems or "agents.json" not in source.files or ("models", "agents.json") in accounted(results):
+        return []
+    one = models_status(source, toolkit)
+    if one["state"] == "same":
+        return []
+    reason = {"missing": "来源里有，本机没有", "different": "本机的和来源不同", None: one["problem"]}[one["state"]]
+    how = {"missing": "要写就加 --models", "different": "要换成来源的就加 --models --force", None: "修好 %s 再写" % MODELS}[one["state"]]
+    return [gap("模型档位", reason, "先改好来源里的 agents.json：%s" % source.models_problem if source.models_problem else how)]
+
+
+def guard_left(toolkit, results):
+    if os.name == "nt":
+        return []
+    report = guard_status(toolkit)
+    if report["reason"]:
+        return [gap("密钥守卫", "查不了：%s" % report["reason"], "用 --repo 指定完整的工具包仓库")]
+    left, skip = [], accounted(results)
+    chosen = {one["name"] for one in results if one["action"] == "secret-guard"}
+    # 守卫文件是几家共用的，预演里要更新它，就当成这几种状态都会变好。
+    fine = {"current", "not_detected"} | ({"outdated", "modified"} if ("secret-guard", "守卫文件") in skip else set())
+    for one in report["result"]["agents"]:
+        name, state = one["agent"], one["state"]
+        if state in fine or ("secret-guard", name) in skip:
+            continue
+        reason = GUARD_STATES.get(state, state)
+        if state == "error":
+            reason, how = "%s：%s" % (reason, one["error"]), "修好 %s 再装" % one["config"]
+        elif name in chosen:
+            how = "装过了还是这样，照提醒手工改 %s" % one["config"]
+        else:
+            how = "要%s就加 --secret-guard %s" % ("装" if state == "not_installed" else "更新", name)
+        left.append(gap("%s 的密钥守卫" % one["title"], reason, how))
+    return left
+
+
+def find_left(args, toolkit, source, results):
+    """写完以后重新查。这时不能再让整个命令失败，来源读不了也列成一条。"""
+    try:
+        source = source or Source(args, toolkit)
+        left = rules_left(source, results) + models_left(source, toolkit, results)
+    except (Failure, OSError) as error:
+        left = [gap("规则来源", str(error), "修好以后用 status 再看")]
+    return left + guard_left(toolkit, results) + [gap("环境", "这次没有查命令版本、登录和外部检查器", "用 status 看")]
+
+
 def apply(args, toolkit):
     rules, remove = names_in(args.rules, "--rules"), names_in(args.remove_rules, "--remove-rules")
-    if not (rules or remove or args.models):
-        raise Usage("写明要做哪几项：--rules、--models、--remove-rules")
+    if not (rules or remove or args.models or args.secret_guard is not None):
+        raise Usage("写明要做哪几项：--rules、--models、--secret-guard、--remove-rules")
     if set(rules) & set(remove):
         raise Usage("同一家不能又写又去掉：%s" % " ".join(sorted(set(rules) & set(remove))))
+    guards = guard_names(args.secret_guard, toolkit)
     source, results, notes = None, [], []
-    # 只去掉规则段时用不着来源。来源目录丢了，也要去得掉。
+    # 只去掉规则段、只装守卫时用不着来源。来源目录丢了，也要做得了。
     if rules or args.models or args.source is not None or args.builtin:
         source = Source(args, toolkit)
         if source.problems:
@@ -593,10 +718,15 @@ def apply(args, toolkit):
     results += [apply_rules("rules", name, source, args) for name in rules]
     if args.models:
         results.append(apply_models(source, args))
+    if guards:
+        guard_results, guard_notes = apply_guard(toolkit, guards, args)
+        results += guard_results
+        notes += guard_notes
     if "codex" in rules and override_note():
         notes.append(override_note())
     code = settle(results, args.dry_run)
-    return {"source": source.path if source else None, "dry_run": args.dry_run, "results": results, "notes": notes}, code
+    return {"source": source.path if source else None, "dry_run": args.dry_run, "results": results,
+            "left": find_left(args, toolkit, source, results), "notes": notes}, code
 
 
 def print_apply(result):
@@ -606,7 +736,7 @@ def print_apply(result):
 # ── 入口 ──
 
 def parse(arguments):
-    parser = Parser(description="查本机三家 Agent 的全局规则、模型档位和环境，再按写明的几项配置。",
+    parser = Parser(description="查本机三家 Agent 的全局规则、模型档位、密钥守卫和环境，再按写明的几项配置。",
                     epilog="退出码：0 完成；1 有跳过的；2 读写失败；64 参数或规则来源不对，什么也没改。")
     commands = parser.add_subparsers(dest="command", required=True, metavar="status|apply")
     status_command = commands.add_parser("status", help="只看现状，不改任何东西")
@@ -617,11 +747,12 @@ def parse(arguments):
         source.add_argument("--builtin", action="store_true", help="用自带的规则。apply 会去掉记住的目录")
         command.add_argument("--repo", metavar="目录", help="工具包仓库在哪，缺省自己找")
         command.add_argument("--json", action="store_true", help="输出 JSON")
-    status_command.add_argument("--no-environment", action="store_true", help="不查命令、登录、守卫和检查器")
+    status_command.add_argument("--no-environment", action="store_true", help="不查命令、登录和检查器")
     names = "%s，用逗号隔开，或 all" % "、".join(AGENTS)
     apply_command.add_argument("--rules", metavar="a,b", help="写入或更新这几家的全局规则：" + names)
     apply_command.add_argument("--remove-rules", metavar="c,d", help="去掉这几家的规则段：" + names)
     apply_command.add_argument("--models", action="store_true", help="把来源里的 agents.json 写到 ~/.ldt/")
+    apply_command.add_argument("--secret-guard", metavar="e,f", help="给这几家装上或更新密钥守卫，用逗号隔开。all 是本机检测到的全部")
     apply_command.add_argument("--force", action="store_true", help="覆盖或去掉被改过的规则段，替换不同的 agents.json")
     apply_command.add_argument("--dry-run", action="store_true", help="只列出会改什么")
     return parser.parse_args(arguments)

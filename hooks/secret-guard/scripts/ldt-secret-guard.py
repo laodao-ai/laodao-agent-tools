@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""多种 Agent 共用的钩子：阻止大模型读写真实 env 文件。
+"""多种 Agent 共用的钩子：阻止大模型读写真实的 env 文件、私钥和登录凭据。
 
-用法：env-file-guard.py [宿主]，宿主见 HOSTS，不带参数等于 claude。stdin 是宿主给的事件 JSON。
+用法：ldt-secret-guard.py [宿主]，宿主见 HOSTS，不带参数等于 claude。stdin 是宿主给的事件 JSON。
 判断规则只有一份，宿主之间只有工具名、参数名和输出格式不同：
 - claude：PreToolUse 查 Read/Edit/Write/NotebookEdit/Grep/Bash/Monitor/mcp__*，命中输出 deny；
   UserPromptSubmit 里用 @ 引用受保护文件时输出 block。
@@ -16,9 +16,13 @@
 
 已知限制（这是防误读，不是安全边界）：
 - 脚本内部的读取识别不了，例如 python3 app.py 自己打开 .env。
-- 运行时才拼出来的路径识别不了，例如 a=.en; cat "${a}v"。
-- grep -r、cp -r、tar 等递归处理目录时，识别不了目录里的 .env。
+- 运行时才拼出来的路径识别不了，例如 a=.en; cat "${a}v"，或 Path.home() / ".codex" / "auth.json"。
+- grep -r、cp -r、tar 等递归处理目录时，识别不了目录里的受保护文件。
 - 文件名经管道传给 while read 循环，或由 grep 从列表中筛出再交给 xargs，识别不了。
+- 放在别处、名字和后缀都看不出来的私钥识别不了，例如 deploy/work。
+- 除了 SSH 的默认文件名，私钥要读开头的内容才能判断，所以远程主机和容器里的、二进制格式的识别不了。
+  find、rg 按 *.pem 这类模式匹配到的子目录文件，以及 bash -c 里先 cd 再用的相对路径，也识别不了。
+- 反过来，先把私钥路径存进变量再传给 ssh -i 会被拦，因为不跟踪变量后来怎么用。
 - Codex 的 write_stdin 不触发 PreToolUse，向已打开的终端会话里输入 cat .env 拦不到。
   Cursor 的 WriteShellStdin 只给出字符数，同样拦不到。
 
@@ -47,10 +51,32 @@ SAMPLE_NAMES = (
     ".dbllm.env", ".prod.env", ".local.env",
 )
 
-WHY_ENV = "文件名符合 .env / .env.* / .*.env"
-WHY_GLOB = "通配符会匹配到 env 文件"
-WHY_DBMETA = "是 .dbmeta/db-readonly/ 下含数据库凭据的产物"
-WHY_LINK = "是符号链接，实际指向受保护文件"
+SSH_KEY_NAMES = ("id_rsa", "id_dsa", "id_ecdsa", "id_ed25519", "id_ecdsa_sk", "id_ed25519_sk")
+# 这些后缀也用于证书、公钥、Keynote 文稿和代码里的 item.key，要看内容才能确定。
+KEY_TEXT_SUFFIXES = {"pem", "key", "p8", "ppk"}
+KEY_STORE_SUFFIXES = {"p12", "pfx"}
+KEY_MARKS = (b"PRIVATE KEY-----", b"PuTTY-User-Key-File")
+KEY_HEAD_BYTES = 64 * 1024
+
+# 项目里叫 auth.json 的普通文件很多，所以只认这些目录下的。
+# codex_home 对应没能展开的 $CODEX_HOME：守卫进程里可能没有这个变量。
+LOGIN_DIRS = {".codex", "opencode", ".composer", "composer", "codex_home"}
+
+# 一次事件里最多看多少个目录项、读多少个文件的开头，防止通配符或构造的输入让钩子变慢。
+disk_budget = {"entries": 5000, "reads": 200}
+
+ENV, KEY, LOGIN = "env", "key", "login"
+
+# 受保护的原因：(种类, 说明)。种类决定拦截时给什么替代做法，以及「只使用私钥」的例外是否适用。
+WHY_ENV = (ENV, "文件名符合 .env / .env.* / .*.env")
+WHY_GLOB = (ENV, "通配符会匹配到 env 文件")
+WHY_DBMETA = (ENV, "是 .dbmeta/db-readonly/ 下含数据库凭据的产物")
+WHY_SSH_KEY = (KEY, "是 SSH 私钥的文件名")
+WHY_KEY_FILE = (KEY, "文件里有私钥")
+WHY_KEY_GLOB = (KEY, "通配符会匹配到 SSH 私钥")
+WHY_LOGIN = (LOGIN, "是保存登录凭据的 auth.json")
+LINK_TEXT = "是符号链接，实际指向受保护文件"
+GLOB_TEXT = "通配符会匹配到受保护文件"
 
 
 class Hit(Exception):
@@ -59,7 +85,7 @@ class Hit(Exception):
     def __init__(self, shown, why):
         super().__init__(shown)
         self.shown = shown
-        self.why = why
+        self.kind, self.why = why
 
 
 def is_env_name(name):
@@ -79,8 +105,125 @@ def glob_hits_env(name, dot_glob):
     return any(fnmatch.fnmatchcase(sample, name) for sample in SAMPLE_NAMES)
 
 
+def holds_private_key(path):
+    """按位置、名字和开头的内容判断。读不了就当不是。"""
+    folder, name = os.path.split(path.lower())
+    suffix = name.rpartition(".")[2]
+    # 自己取名的 SSH 私钥多半没有后缀，如 ~/.ssh/work、id_ed25519_github。
+    maybe_ssh = name.startswith("id_") or os.path.basename(folder) == ".ssh"
+    if not maybe_ssh and suffix not in KEY_TEXT_SUFFIXES and suffix not in KEY_STORE_SUFFIXES:
+        return False
+    if not os.path.isfile(path):  # 打开 FIFO 会一直等
+        return False
+    if suffix in KEY_STORE_SUFFIXES:
+        return True
+    if disk_budget["reads"] <= 0:
+        return False
+    disk_budget["reads"] -= 1
+    try:
+        with open(path, "rb") as file:
+            head = file.read(KEY_HEAD_BYTES)
+    except OSError:
+        return False
+    return any(mark in head for mark in KEY_MARKS)
+
+
+def is_login_dir(folder):
+    """folder 是已转成小写的绝对路径。"""
+    if os.path.basename(folder).strip("${}") in LOGIN_DIRS:
+        return True
+    home = os.environ.get("CODEX_HOME")
+    return bool(home) and folder in (os.path.abspath(home).lower(), os.path.realpath(home).lower())
+
+
+def why_file(path):
+    """判断一个绝对路径，不看它是不是 env 文件名，也不跟随链接。"""
+    full = os.path.normpath(path).lower()
+    folder, name = os.path.split(full)
+    if DBMETA_FILE.fullmatch(full):
+        return WHY_DBMETA
+    if path.endswith("/"):
+        return None  # sed 's/id_rsa/id_ed25519/'：末尾是 / 的不是文件
+    if name in SSH_KEY_NAMES:
+        return WHY_SSH_KEY
+    if name == "auth.json" and is_login_dir(folder):
+        return WHY_LOGIN
+    if holds_private_key(path):
+        return WHY_KEY_FILE
+    return None
+
+
+def why_file_or_target(path):
+    why = why_file(path)
+    if why or not os.path.lexists(path):
+        return why
+    real = os.path.realpath(path)
+    target = WHY_ENV if is_env_name(os.path.basename(real)) else why_file(real)
+    return (target[0], LINK_TEXT) if target else None
+
+
+def expand_glob(pattern, cwd):
+    """在磁盘上展开通配符，逐个给出匹配的路径。看过的目录项用完 disk_budget 就停。
+
+    不用 glob 模块：它只能限制结果个数，不能限制扫描量。** 按 zsh 的规则匹配任意层目录。
+    """
+    parts = [part for part in pattern.split("/") if part]
+    todo = [("/" if pattern.startswith("/") else cwd, parts)]
+    while todo:
+        folder, parts = todo.pop(0)
+        if not parts:
+            yield folder
+            continue
+        part, rest = parts[0].lower().replace("[^", "[!"), parts[1:]
+        if not GLOB_CHARS.search(part):
+            todo.append((os.path.join(folder, parts[0]), rest))
+            continue
+        if part == "**":
+            todo.append((folder, rest))
+        try:
+            with os.scandir(folder) as entries:
+                for entry in entries:
+                    if disk_budget["entries"] <= 0:
+                        return
+                    disk_budget["entries"] -= 1
+                    name = entry.name.lower()
+                    if name.startswith(".") and not part.startswith("."):
+                        continue
+                    if part == "**":
+                        if entry.is_dir(follow_symlinks=False):
+                            todo.append((entry.path, parts))
+                    elif fnmatch.fnmatchcase(name, part):
+                        todo.append((entry.path, rest))
+        except OSError:
+            continue
+
+
+def why_glob(pattern, cwd):
+    """判断带通配符的路径。能只凭模式确定的先判断，其余在磁盘上展开。"""
+    full = os.path.normpath(os.path.join(cwd, pattern)).lower().replace("[^", "[!")
+    folder, name = os.path.split(full)
+    if DBMETA_DIR.fullmatch(folder) and any(fnmatch.fnmatchcase(n, name) for n in DBMETA_NAMES):
+        return WHY_DBMETA
+    if name.startswith("id_") or os.path.basename(folder) == ".ssh":
+        if any(fnmatch.fnmatchcase(n, name) for n in SSH_KEY_NAMES):
+            return WHY_KEY_GLOB
+
+    # * 和 *.* 这类没有字母的模式太常用，只在存放登录凭据的目录里才展开。
+    if not re.search(r"[a-z]", name) and not is_login_dir(folder):
+        return None
+    suffix = name.rpartition(".")[2]
+    if not (suffix in KEY_TEXT_SUFFIXES or suffix in KEY_STORE_SUFFIXES or GLOB_CHARS.search(suffix)
+            or fnmatch.fnmatchcase("auth.json", name)):
+        return None
+    for path in expand_glob(pattern, cwd):
+        why = why_file_or_target(path)
+        if why:
+            return why[0], GLOB_TEXT
+    return None
+
+
 def why_protected(path, cwd, dot_glob=False):
-    """返回受保护的原因；不受保护返回 None。只看路径，不读内容。"""
+    """返回受保护的原因 (种类, 说明)；不受保护返回 None。"""
     if not path or "\0" in path:
         return None
     name = path.rsplit("/", 1)[-1]
@@ -89,34 +232,104 @@ def why_protected(path, cwd, dot_glob=False):
     if glob_hits_env(name, dot_glob):
         return WHY_GLOB
 
-    joined = os.path.join(cwd, os.path.expanduser(os.path.expandvars(path)))
-    full = os.path.normpath(joined).lower()
-    if DBMETA_FILE.fullmatch(full):
-        return WHY_DBMETA
-    if GLOB_CHARS.search(name) and DBMETA_DIR.fullmatch(os.path.dirname(full)):
-        if any(fnmatch.fnmatchcase(n, name.lower()) for n in DBMETA_NAMES):
-            return WHY_DBMETA
-
-    if os.path.lexists(joined):
-        real = os.path.realpath(joined)
-        if is_env_name(os.path.basename(real)) or DBMETA_FILE.fullmatch(real.lower()):
-            return WHY_LINK
-    return None
+    expanded = os.path.expanduser(os.path.expandvars(path))
+    why = why_file_or_target(os.path.join(cwd, expanded))
+    if why is None and GLOB_CHARS.search(path):
+        why = why_glob(expanded, cwd)
+    return why
 
 
-def check_path(path, cwd, dot_glob=False, shown=None):
+def check_path(path, cwd, dot_glob=False, shown=None, key_use=False):
+    """key_use：这个路径只被拿来使用，内容不会显示，是私钥就放行。"""
     why = why_protected(path, cwd, dot_glob)
-    if why:
+    if why and not (key_use and why[0] == KEY):
         raise Hit(shown or path, why)
+
+
+# ---------------------------------------------------------------- 只使用私钥的写法
+
+KEY_OPTION = re.compile(r"--?[\w-]*key(?:-?file)?", re.IGNORECASE)
+# ssh、scp 等的 -i，前面可以合写不带值的短选项，如 -Ti。
+SSH_IDENTITY = re.compile(r"-[346ABCGKMNTVXYafgknqrstvxy]*i(.*)", re.DOTALL)
+IDENTITY_FILE = re.compile(r"\s*IdentityFile\s*[=\s]\s*(.+)", re.IGNORECASE | re.DOTALL)
+# 不含 rsync：它的 -i 是列出改动，不带值，后面的私钥是要复制的文件。它用私钥靠 -e 'ssh -i ...'。
+SSH_TOOLS = {"ssh", "scp", "sftp", "autossh", "ssh-copy-id"}
+KEY_TOOLS = {"ssh-add", "ssh-keygen"}
+
+# 代码或文字里，私钥路径前面紧挨着的内容。引号和逗号是为了认 ['ssh', '-i', '路径'] 这种列表。
+KEY_USE_BEFORE = re.compile(
+    r"(?:(?<![\w.-])(?:ssh|scp|sftp|autossh|ssh-copy-id)(?=[\s'\",])(?:\\\n|[^;|&(\n])*"
+    r"[\s'\"]-[346ABCGKMNTVXYafgknqrstvxy]*i[\s'\",]*"
+    r"|identityfile[\s=]+['\"]?"
+    r"|(?<![\w.-])ssh-(?:add|keygen)(?=[\s'\",])(?:\\\n|[^;|&(\n])*"
+    r"|(?<![\w-])--?[\w-]*key(?:-?file)?[\s='\",]+)$",
+    re.IGNORECASE,
+)
+
+
+def is_key_use(text, start):
+    """text[start:] 处的私钥是不是只被 ssh -i、--key 等使用。"""
+    before = text[max(0, start - 500):start]
+    if text.startswith("-i", start):
+        before += "-i"  # -i 和路径连写时，切词会把它们切成一个
+    return KEY_USE_BEFORE.search(before) is not None
+
+
+def split_key_uses(name, args):
+    """把参数分成 (其余参数, 只被使用的值)。取走的值在其余参数里留空串，别的参数位置不变。"""
+    if name in KEY_TOOLS:
+        return [], args
+    if name in PATTERN_TOOLS:
+        return args, []  # grep -ekey 文件：-ekey 是模式串，后面是要显示的文件
+    tool = name
+    if name in KEY_USE_WRAPPERS:
+        # 取第一个：sshpass rsync -e ssh -i 私钥，这里的 -i 属于 rsync。
+        bases = (arg.rsplit("/", 1)[-1] for arg in args)
+        tool = next((base for base in bases if base in SSH_TOOLS or base == "rsync"), "")
+
+    rest = []
+    used = []
+    index = 0
+    while index < len(args):
+        text = args[index]
+        following = args[index + 1] if index + 1 < len(args) else ""
+        index += 1
+        option, equals, value = text.partition("=")
+        identity = SSH_IDENTITY.fullmatch(text) if tool in SSH_TOOLS else None
+        if KEY_OPTION.fullmatch(option):
+            takes_next = not equals and not following.startswith("-")
+        elif identity:
+            option, value = "-i", identity.group(1)
+            takes_next = not value
+        elif tool in SSH_TOOLS and text.startswith("-o"):
+            option = "-o"
+            takes_next = text == "-o"
+            setting = IDENTITY_FILE.fullmatch(following if takes_next else text[2:])
+            if setting is None:
+                rest.append(text)
+                continue
+            value = setting.group(1)
+        else:
+            rest.append(text)
+            continue
+        rest.append(option)
+        if takes_next:
+            rest.append("")
+            index += 1
+            value = value or following
+        used.append(value)
+    return rest, used
 
 
 # ---------------------------------------------------------------- 从参数和代码里找路径
 
 PARAM = re.compile(r"\$\{[^}]*\}")
-PARAM_DEFAULT = re.compile(r"\$\{\w+:?[-=+]([^}]*)\}")
+PARAM_DEFAULT = re.compile(r"\$\{\w+:?[-=+]([^}]+)\}")
 BRACES = re.compile(r"\{([^{}]*,[^{}]*)\}")
 SHORT_OPTION_VALUE = re.compile(r"-[A-Za-z](.+)")
 CODE_TOKEN = re.compile(r"[\w./~+%*?-]+")
+# 名字部分没有字母，但明显是路径而不是正则的通配。
+CREDENTIAL_DIR_GLOB = re.compile(r"(?:.*/)?\.(?:ssh|codex)/\*", re.DOTALL)
 
 
 def expand_braces(text):
@@ -134,18 +347,21 @@ def expand_braces(text):
     return done + todo
 
 
-def check_argument(text, cwd, dot_glob=False):
+def check_argument(text, cwd, dot_glob=False, key_use=False):
     """判断一个命令行参数，含 --opt=值、host:路径、HEAD:.env、@.env、VAR=.env 等形态。"""
     if text.startswith("!"):
         return  # rg -g '!.env' 是排除，不是读取
     if re.search(r"\s", text):
         # 含空格的参数多半是文字；只有最后一段是完整文件名（"my dir/.env"）才算路径。
         if not re.search(r"\s", text.rsplit("/", 1)[-1]):
-            check_path(text, cwd, dot_glob)
+            # GIT_SSH_COMMAND="ssh -i ~/.ssh/id_rsa" 也是这种形态。
+            start = len(text) - len(re.split(r"[\s=]", text)[-1])
+            check_path(text, cwd, dot_glob, key_use=key_use or is_key_use(text, start))
         return
 
     candidates = [text]
     candidates.extend(PARAM_DEFAULT.findall(text))
+    candidates.append(PARAM_DEFAULT.sub(r"\1", text))  # ${CODEX_HOME:-$HOME/.codex}/auth.json
     # 先换掉 ${X}，否则 ${X}.env 会被当成花括号展开，切出一个 .env。
     for variant in expand_braces(PARAM.sub("$()", text)):
         candidates.append(variant)
@@ -153,12 +369,12 @@ def check_argument(text, cwd, dot_glob=False):
         if attached:
             candidates.append(attached.group(1))
         candidates.extend(re.split(r"[=:@,]", variant))
-    for candidate in candidates:
+    for candidate in dict.fromkeys(candidates):  # 去重，同一个文件不重复读
         if not candidate.startswith("!"):
-            check_path(candidate, cwd, dot_glob, shown=text)
+            check_path(candidate, cwd, dot_glob, shown=text, key_use=key_use)
 
 
-def scan_code(text, cwd):
+def scan_code(text, cwd, key_use=False):
     """把代码或无法解析的命令按非路径字符切词，逐个判断。"""
     seen = set()
     for match in CODE_TOKEN.finditer(text):
@@ -170,10 +386,15 @@ def scan_code(text, cwd):
             token = token[3:]  # JS 展开语法 ...process.env
         if token in seen:
             continue
-        seen.add(token)
         if GLOB_CHARS.search(token) and not re.search(r"[A-Za-z]", token.rsplit("/", 1)[-1]):
-            continue  # 代码里的 .* 几乎都是正则
-        check_path(token, cwd)
+            if not CREDENTIAL_DIR_GLOB.fullmatch(token):
+                continue  # 代码里的 .* 几乎都是正则
+        why = why_protected(token, cwd)
+        if why is None:
+            seen.add(token)
+        elif why[0] != KEY or not (key_use or is_key_use(text, match.start())):
+            raise Hit(token, why)
+        # 放行的私钥不记入 seen：同一个路径后面还可能被 cat。
 
 
 # ---------------------------------------------------------------- shell 解析
@@ -555,6 +776,8 @@ INTERPRETER = re.compile(
 )
 CODE_WRAPPERS = {"eval", "ssh", "xargs", "parallel"}
 CONTAINER_COMMANDS = {"docker", "podman", "kubectl", "docker-compose"}
+# 参数里可能跟着一条 ssh 命令的命令。不能对所有命令都找 ssh：grep ssh -i 私钥 会显示内容。
+KEY_USE_WRAPPERS = {"sshpass", "xargs", "parallel", "eval"} | CONTAINER_COMMANDS
 # 会把标准输入当成文件名或命令来用的下游命令。
 STDIN_CONSUMERS = SHELLS | {"xargs", "parallel", "ssh"}
 
@@ -763,7 +986,14 @@ class CommandChecker:
             return
         if name in ("cd", "pushd") and len(args) == 1:
             # 记住目录，后面的相对路径才能正确检查符号链接。
-            self.cwd = os.path.join(self.cwd, os.path.expanduser(os.path.expandvars(args[0])))
+            folder = PARAM_DEFAULT.sub(r"\1", args[0])
+            self.cwd = os.path.join(self.cwd, os.path.expanduser(os.path.expandvars(folder)))
+
+        args, used_keys = split_key_uses(name, args)
+        for value in used_keys:
+            check_argument(value, self.cwd, key_use=True)
+            if is_code:
+                scan_code(value, self.cwd, key_use=True)
 
         if is_code:
             for arg in args:
@@ -805,6 +1035,7 @@ def check_grep_tool(tool_input, cwd):
     path = tool_input.get("path")
     if isinstance(path, str):
         check_path(path, cwd)
+        cwd = os.path.join(cwd, os.path.expanduser(path))  # glob 相对于搜索目录
     glob = tool_input.get("glob")
     if isinstance(glob, str):
         for variant in expand_braces(glob):
@@ -955,13 +1186,20 @@ def check_prompt(prompt, cwd):
 # ---------------------------------------------------------------- 入口
 
 
+ADVICE = {
+    ENV: "看同名的 .example 文件了解格式；需要改值时，请用户自己在编辑器里改。",
+    KEY: "只使用、不显示私钥的写法可以用，如 ssh -i、curl --key；要看或改内容时，请用户自己操作。",
+    LOGIN: "查登录状态用那个工具自己的命令，如 codex login status；要看或改内容时，请用户自己操作。",
+}
+
+
 def build_message(hit):
     shown = " ".join(hit.shown.split())
     if len(shown) > 200:
         shown = shown[:200] + "…"
     return (
         f"已拦截：{shown} 是受保护文件（{hit.why}），可能含密码或密钥，大模型不能读写。"
-        "替代做法：看同名的 .example 文件了解格式；需要改值时，请用户自己在编辑器里改。"
+        f"替代做法：{ADVICE[hit.kind]}"
     )
 
 
@@ -1107,7 +1345,7 @@ def decide_opencode(data):
 
 
 # 宿主参数 → (处理函数, 放行时要输出的对象)。处理函数收事件 JSON，返回要输出的对象，放行时返回 None。
-# 第二项为 None 表示放行时什么都不输出。要求 stdout 总是合法 JSON 的宿主，env-file-guard.sh 里也要加上。
+# 第二项为 None 表示放行时什么都不输出。要求 stdout 总是合法 JSON 的宿主，ldt-secret-guard.sh 里也要加上。
 HOSTS = {
     "claude": (lambda data: decide(data, check_claude_tool), None),
     "codex": (lambda data: decide(data, check_codex_tool), None),
@@ -1132,7 +1370,7 @@ def main():
         result = handler(data)
     except Exception as error:
         # 只写异常类型：异常内容可能带有命令原文。
-        print(f"env-file-guard: 内部错误或输入非法（{type(error).__name__}），本次放行", file=sys.stderr)
+        print(f"ldt-secret-guard: 内部错误或输入非法（{type(error).__name__}），本次放行", file=sys.stderr)
     if result is None:
         result = allowed
     try:
@@ -1140,7 +1378,7 @@ def main():
             # 默认转义成 ASCII，避免终端编码不是 UTF-8 时写出失败。
             print(json.dumps(result))
     except OSError as error:
-        print(f"env-file-guard: 写出结果失败（{type(error).__name__}），本次放行", file=sys.stderr)
+        print(f"ldt-secret-guard: 写出结果失败（{type(error).__name__}），本次放行", file=sys.stderr)
     return 0
 
 

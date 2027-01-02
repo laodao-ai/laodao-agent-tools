@@ -7,6 +7,7 @@
                  [--gitignore] [--rules] [--claude-import] [--force] [--dry-run] [--json]
 
 status 只读。apply 只做写明的几项，不提交。装 Skill 由工具包的 setup.sh 做。
+apply 的 results 是这次要做的每一项，left 是结束时仍然没有配置好的。
 项目是给定目录往上第一个有 .git 的目录，没有就用给定目录本身。
 工具包仓库先从本脚本往上找，再找 ~/.skills 下的 clone。
 
@@ -21,7 +22,7 @@ import sys
 # -I 去掉了脚本所在的目录，要自己加回来。不在 Skill 目录里留 __pycache__。
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
-from shared import HOME, SKILL, Failure, Parser, Usage, append, find_section, find_toolkit, is_toolkit, item, newline_of  # noqa: E402
+from shared import HOME, SKILL, Failure, Parser, Usage, accounted, append, find_section, find_toolkit, gap, is_toolkit, item, newline_of  # noqa: E402
 from shared import parents, plan_section, print_results, read, run, settle, text_of, tidy, write  # noqa: E402
 import shared  # noqa: E402
 
@@ -172,6 +173,11 @@ class Project:
             if len(found) > WALK_LIMIT:
                 break
         return found
+
+    def real(self, paths):
+        """换成软链接指向的相对路径，去掉重复的和项目外的。路径中间有软链接时 git status 会报错。"""
+        found = [os.path.realpath(self.path(path)) for path in paths]
+        return list(dict.fromkeys(os.path.relpath(path, self.root).replace(os.sep, "/") for path in found if is_within(path, self.root)))
 
     def leaves(self, place):
         """这个位置经软链接指到了项目外。"""
@@ -438,6 +444,63 @@ def apply_file(project, action, name, plan, force, dry_run):
         return item(action, name, "failed", str(error))
 
 
+# ── 结束时还没有配置好的。look_ 开头的返回 (原因, 怎么做)，已经配好就返回 None ──
+
+def look_gitignore(project):
+    missing = missing_ignores(read(project.path(".gitignore")))
+    return ("缺 %s" % "、".join("/%s/" % name for name in missing), "要补就加 --gitignore") if missing else None
+
+
+def look_rules(project):
+    return {"none": ("没有通用约定", "要写就加 --rules"), "outdated": ("通用约定是旧版", "要更新就加 --rules"), "current": None,
+            "modified": ("通用约定被改过，或标记配不上", "先看改了什么。要放弃那些改动就加 --rules --force"),
+            }[find_section(read(project.path("AGENTS.md")), rules_body()).state]
+
+
+def look_claude_import(project):
+    # 没有 CLAUDE.md 时 Claude Code 直接读 AGENTS.md，不算没配好。
+    if not os.path.lexists(project.path("CLAUDE.md")) or imports_agents(project):
+        return None
+    return "没有导入 AGENTS.md，Claude Code 读不到通用约定", "要补就加 --claude-import。还没有 AGENTS.md 时，和 --rules 一起加"
+
+
+def look_commit(project, results):
+    """本工具会写的地方里没提交的。预演时，要改的那些写完以后也是没提交的。"""
+    if not project.git:
+        return None
+    changed = [path for one in results if one["status"] in ("done", "planned") for path in one["paths"]]
+    places = [".gitignore", "AGENTS.md", "CLAUDE.md"] + ["%s/%s" % (place, name) for name in sorted(project.installed_names()) for place in PLACES]
+    # 去掉过的 Skill 已经不在 installed_names 里，靠 changed 补上。
+    waiting = project.uncommitted(project.real(places + changed))
+    planned = [path for path in project.real([path for one in results if one["status"] == "planned" for path in one["paths"]]) if path not in waiting]
+    if not waiting + planned:
+        return None
+    return ("写完以后，这些改动还没提交：" if planned else "这些改动还没提交：") + "，".join(waiting + planned), "看过以后由你提交"
+
+
+def find_left(project, toolkit, results):
+    left, done = [], accounted(results)
+    mentioned = {one["name"] for one in results}
+    missing = [name for name in toolkit.skills if name not in mentioned
+               and not any(os.path.lexists(project.path(place, name)) for place in PLACES)]
+    if not toolkit.path:
+        left.append(gap("Skill", "找不到工具包仓库，不知道还有哪些可以装", "用 --repo 指定"))
+    elif missing:
+        left.append(gap("没装的 Skill", "，".join(missing), "按需要再装，不是缺陷。要装就用 --skills"))
+    for action, name, look in (("gitignore", ".gitignore", look_gitignore), ("rules", "AGENTS.md", look_rules),
+                               ("claude-import", "CLAUDE.md", look_claude_import), ("commit", "提交", lambda project: look_commit(project, results))):
+        if (action, name) in done:
+            continue
+        # 这时已经写完了，查不出来也要把结果报出去。
+        try:
+            found = look(project)
+        except Failure as error:
+            found = "查不了：%s" % error, "修好以后用 status 再看"
+        if found:
+            left.append(gap(name, *found))
+    return left
+
+
 def apply(project, toolkit, args):
     skills, remove = names_in(args.skills, "--skills"), names_in(args.remove, "--remove")
     files = [(flag, name, plan) for flag, name, plan in (("gitignore", ".gitignore", plan_gitignore), ("rules", "AGENTS.md", plan_rules),
@@ -485,7 +548,7 @@ def apply(project, toolkit, args):
     if args.claude_import and not args.rules and not os.path.exists(project.path("AGENTS.md")):
         notes.append("项目里没有 AGENTS.md，CLAUDE.md 导入的是一个不存在的文件")
     code = settle(results, args.dry_run)
-    return {"project": project.root, "dry_run": args.dry_run, "results": results, "notes": notes}, code
+    return {"project": project.root, "dry_run": args.dry_run, "results": results, "left": find_left(project, toolkit, results), "notes": notes}, code
 
 
 def print_apply(result):

@@ -2,7 +2,7 @@
 
 Laodao Agent Engineering Toolkit，仓库和插件名 `laodao-agent-toolkit`，原名 `laodao-agent-tools`。
 
-一组给 AI 编程 Agent 用的 Skill，共 15 个，名字都以 `ldt-` 开头。支持 Claude Code 和 Codex。分三类：
+一组给 AI 编程 Agent 用的 Skill，共 14 个，名字都以 `ldt-` 开头。支持 Claude Code 和 Codex。分三类：
 
 - **通用工具**：检查、记录、问别的模型、出审阅页。每个都能单独用，任何项目都行。
 - **配合 Orca 用的**：组织几家模型多轮讨论，维护 Orca Bot。
@@ -14,15 +14,22 @@ Laodao Agent Engineering Toolkit，仓库和插件名 `laodao-agent-toolkit`，�
 
 | Skill | 做什么 | 对 Agent 怎么说 |
 |---|---|---|
-| [ldt-init](tools/ldt-init/SKILL.md) | 给项目推荐并装好 Skill，写好目录和约定；也能给一台电脑配好三家的全局规则 | 「初始化这个项目」「配置这台电脑」 |
+| [ldt-init](tools/ldt-init/SKILL.md) | 给项目推荐并装好 Skill，写好目录和约定；也能给一台电脑配好三家的全局规则和密钥守卫 | 「初始化这个项目」「配置这台电脑」 |
 | [ldt-skill-checkup](tools/ldt-skill-checkup/SKILL.md) | 评估一个 Agent Skill 写得好不好，出一份带原文和依据的报告 | 「检查一下 `path/to/my-skill` 这个 Skill」 |
 | [ldt-lint](tools/ldt-lint/SKILL.md) | 检查 Markdown、JSON、YAML、Python 和 Shell 文件 | 「用 ldt-lint 检查 `docs/`」 |
 | [ldt-comment-check](tools/ldt-comment-check/SKILL.md) | 找过期的、多余的和漏写的代码注释，只出意见 | 「检查一下这次改动的注释」 |
 | [ldt-issues](tools/ldt-issues/README.md) | 在项目的 `.ldt/issues/` 里登记、核实和关闭问题 | 「把这个问题登记下来」 |
-| [ldt-env-guard](tools/ldt-env-guard/README.md) | 拦住 Agent 读写 `.env` 这类含密钥的文件 | 「装上 env 守卫」 |
 | [ldt-agent-run](tools/ldt-agent-run/SKILL.md) | 把同一个问题同时交给 Claude Code、Codex 和 Antigravity，各收一份答案 | 「让几个模型都看看这份方案」 |
 | [ldt-review-page](tools/ldt-review-page/SKILL.md) | 把报告或方案做成一页 HTML，可以划选写意见，可以导出 PDF | 「把这份方案做成方便 review 的页面」 |
 | [ldt-upgrade](tools/ldt-upgrade/SKILL.md) | 升级全局安装，再更新当前项目 | 「升级 laodao-agent-toolkit」 |
+
+### 钩子（`hooks/`）
+
+钩子不是 Skill，不用对 Agent 说什么，装上就一直生效。由 `ldt-init` 安装，你选了才装。
+
+| 钩子 | 做什么 | 怎么装 |
+|---|---|---|
+| [密钥守卫](hooks/secret-guard/README.md) | 拦住 Agent 读写 `.env`、登录凭据 `auth.json` 和私钥 | 「配置这台电脑，装上密钥守卫」 |
 
 ### 配合 Orca 用的（`orca-tools/`）
 
@@ -31,9 +38,9 @@ Laodao Agent Engineering Toolkit，仓库和插件名 `laodao-agent-toolkit`，�
 | Skill | 做什么 | 对 Agent 怎么说 |
 |---|---|---|
 | [ldt-discuss](orca-tools/ldt-discuss/SKILL.md) | 在 Orca 主持三家互评、回应和整合 | 「让三家讨论这个设计，互相读稿再给我整合方案」 |
-| [ldt-bots](orca-tools/ldt-bots/SKILL.md) | 创建、检查和同步 Orca Bot 定义 | 「看看这个 Bot 在仓库和本机有什么差别」 |
+| [ldt-bots](orca-tools/ldt-bots/SKILL.md) | 创建、绑定、同步和验证 Orca Bot，检查配置差异 | 「看看这个 Bot 在仓库和本机有什么差别」 |
 
-**这两个还在试用**，没有在真实的 Orca 里写入和派工过。
+**这两个还在试用**。已在本机 Orca 中同步 Bot 定义并登记三个独立工作区，尚未验证三家实际派工。
 
 ### 多 Bot 工作流（`workflow/`）
 
@@ -71,15 +78,20 @@ bash ~/.skills/laodao-agent-toolkit/setup.sh
 - `.gitignore` 加上 `/.runs/` 和 `/.worktree/`。
 - `AGENTS.md` 末尾加一段[通用约定](tools/ldt-init/references/project-rules.md)。
 
+做完会给你一份报告：做了什么，没做什么、为什么，还有什么要你自己做。项目里有 `.env` 时，它会建议你装密钥守卫，那一项在第 3 步里装。
+
 它不提交。你提交以后，别人克隆下来就能用，不用装工具包。以后要加装或去掉，也对它说。
 
 ### 3. 配置这台电脑（可选）
 
 对 Agent 说「配置这台电脑」。`ldt-init` 先看现状，你确认后才写，改之前先备份：
 
-- **全局规则**：给 Claude Code、Codex 和 Antigravity 写同一套[通用规则](tools/ldt-init/references/global-rules/common.md)，接在你原有内容的后面，随时能去掉。
-- **你自己的规则**：放在一个目录里，例如自己的私有仓，三家从同一份生成。换电脑时克隆下来，再说一次就配好。写法见[说明](tools/ldt-init/references/machine.md#用自己的规则)。
-- **环境**：查三家的命令行、env 守卫和外部检查器能不能用，只查不装。
+- **全局规则**：给 Claude Code、Codex 和 Antigravity 写同一套[规则](tools/ldt-init/references/global-rules/)，包括回复语言、工作流程、安全、验证、写作风格，以及各家自己的派工规则。接在你原有内容的后面，随时能去掉。规则偏作者的习惯，例如始终用简体中文回复，写之前会让你看过。
+- **你自己的规则**：不想用自带的，或只想要其中几节，就放在一个自己的目录里，三家从同一份生成。换电脑时克隆下来，再说一次就配好。写法见[说明](tools/ldt-init/references/machine.md#用自己的规则)。
+- **密钥守卫**：拦住 Agent 读写 `.env`、Codex 等工具的登录文件 `auth.json` 和私钥。它改各家的全局配置，对所有项目生效，所以安装工具包时不会自动装。Codex 里还要运行 `/hooks` 确认信任。详见[说明](hooks/secret-guard/README.md)。
+- **环境**：查三家的命令行、登录和外部检查器能不能用，只查不装。
+
+做完同样给一份报告，包括备份在哪、哪些还没配。
 
 ### 升级
 
@@ -103,7 +115,7 @@ bash ~/.skills/laodao-agent-toolkit/setup.sh ldt-skill-checkup ldt-agent-run
 bash ~/.skills/laodao-agent-toolkit/setup.sh --project <你的项目> ldt-lint ldt-issues
 ```
 
-**按插件装**，15 个一起装到全局，不能只选几个。Claude Code 2.1.275 以上，在对话里输入：
+**按插件装**，14 个一起装到全局，不能只选几个。Claude Code 2.1.275 以上，在对话里输入：
 
 ```
 /plugin install laodao-agent-toolkit --marketplace laodao-ai/laodao-agent-toolkit
@@ -133,7 +145,7 @@ codex plugin add laodao-agent-toolkit@laodao-agent-toolkit
 | ldt-agent-run、ldt-top-design | 登录 `claude`、`codex`、`agy`，至少两家 | 材料会发给这几家厂商，用掉各家的额度 |
 | ldt-bots | 离线可建定义和打包。同步需要本机 Orca | 写入前预览差异，备份放在项目的 `.runs/`，不复制记忆和身份 |
 | ldt-discuss | 在 Orca 协调会话里用，三家都要登录 | 议题和各家原稿会交叉发送，多轮调用消耗各家额度。可以只准备材料，不派工 |
-| ldt-env-guard | 无。不支持 Windows | 安装守卫时改 Agent 的全局配置，所有项目都生效。它防误读，不是安全边界。去掉这个 Skill 之前，先让它卸载守卫，否则守卫还在 |
+| 密钥守卫 | 无。不支持 Windows | 改各家 Agent 的全局配置，所有项目都生效。它防误读，不是安全边界 |
 | ldt-review-page | 检查页面和导出 PDF 要有 Chrome、Edge 或 Chromium | 只写你指定的页面 |
 | ldt-lint、ldt-skill-checkup | 基础检查不用准备。外部检查器要 Python 3.10 以上，[初始化一次](docs/skill-checkup.md#初始化可选工具) | 初始化时才下载，平时不联网 |
 | 工作流的四个 | `ldt-top-design` 见第一行 | 在项目里建 `.ldt/`，要提交。原始输出放 `.runs/`，不提交 |
@@ -160,8 +172,10 @@ codex plugin add laodao-agent-toolkit@laodao-agent-toolkit
 - `ldt-init` 在 Claude Code 和 Codex 里各走过一遍：推荐、确认、写入、再跑一次没有变化。
 - Codex 0.180.0 上，用插件装过，点名和自然说法都能用上 `ldt-skill-checkup`。其余的只确认过能被发现，没有逐个在插件会话里用过。
 - `ldt-init` 生成的全局规则，在 macOS 上让 Claude Code、Codex 和 Antigravity 各开新会话确认过，都读得到。
-- `ldt-discuss` 和 `ldt-bots` 只验证过离线流程和模拟同步，还没有在真实的 Orca 里写入和派工。
-- v0.7.0 从公开仓装过：全新安装、从 v0.6.1 升级、Claude Code 插件和 Codex 插件。
+- 密钥守卫在 Claude Code 里用假密钥确认过，拦得住 `.env`、私钥和登录用的 `auth.json`。其余各家见[它的说明](hooks/secret-guard/README.md#支持的-agent)。
+- `ldt-init` 装守卫和结束时给报告，只跑过自动化测试，没有在真实对话里走过。
+- `ldt-discuss` 和 `ldt-bots` 已在本机 Orca 中验证角色与 Skill 同步、界面识别和离线任务准备。三家真实派工尚未验证。
+- v0.8.0 从公开仓装过：全新安装、从 v0.7.0 升级、Claude Code 插件和 Codex 插件。从 v0.6.1 升级在 v0.7.0 时验证过。
 
 产品版本看发布标签和两份插件清单。单个 Skill 的 `metadata.version` 只作说明。
 

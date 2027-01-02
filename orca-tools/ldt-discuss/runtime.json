@@ -1,0 +1,4 @@
+{
+  "files": ["SKILL.md", "references/orca.md", "scripts/rounds.py", "lib/usage/usage.py"],
+  "requires": []
+}

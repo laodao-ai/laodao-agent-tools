@@ -187,15 +187,40 @@ def settle(results, dry_run):
     return 2 if "failed" in states else 1 if "skipped" in states else 0
 
 
+def gap(name, reason, how):
+    """left 里的一条：结束时仍然没有配置好的。"""
+    return {"name": name, "reason": reason, "how": how}
+
+
+def accounted(results):
+    """不用再列进 left 的 (action, name)：跳过和失败的 results 里已经有，预演时要写的当成已经写好。在 settle 之后调用。"""
+    return {(one["action"], one["name"]) for one in results if one["status"] in ("planned", "skipped", "failed")}
+
+
 def print_results(title, result):
     print(title + ("（只预演，没有改动）" if result["dry_run"] else ""))
     shown = {"done": "改了", "planned": "会改", "unchanged": "没有变化", "skipped": "跳过", "failed": "失败"}
-    for one in result["results"]:
-        print("  %s %s：%s%s" % (one["action"], one["name"], shown[one["status"]], "。" + one["reason"] if one["reason"] else ""))
-        if one.get("backup"):
-            print("    备份：" + one["backup"])
+
+    def show(wanted):
+        for one in result["results"]:
+            if one["status"] not in wanted:
+                continue
+            print("  %s %s：%s%s" % (one["action"], one["name"], shown[one["status"]], "。" + one["reason"] if one["reason"] else ""))
+            if one["paths"]:
+                print("    文件：" + "，".join(one["paths"]))
+            if one.get("backup"):
+                print("    备份：" + one["backup"])
+
+    print("会做什么：" if result["dry_run"] else "做了什么：")
+    show(("done", "planned", "unchanged"))
+    print("没做什么：")
+    show(("skipped", "failed"))
+    for one in result["left"]:
+        print("  %s：%s。%s" % (one["name"], one["reason"], one["how"]))
+    if result["notes"]:
+        print("提醒：")
     for note in result["notes"]:
-        print("  提醒：" + note)
+        print("  " + note)
 
 
 class Parser(argparse.ArgumentParser):

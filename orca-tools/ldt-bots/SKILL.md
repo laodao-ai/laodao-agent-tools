@@ -1,48 +1,56 @@
 ---
 name: ldt-bots
-description: 在项目的 bots/ 中新建和维护 Orca Bot 的角色、配置和 Skill 清单，打包、比较和同步已有 Bot，或在 Bot Chat 提议新建实例。用户要改 SOUL.md、更新 Bot 能力、从本机取回角色说明时用。只想让 Bot 讨论或派工时不用。
+description: 在仓库维护 Orca Bot 定义，创建和绑定本机实例、同步角色与 Skill、比较设置、检查安装或按需试用。用户要查看各 Bot 状态、更新使用某个 Skill 的 Bot 或取回本机角色时用。只要求多模型讨论时用 ldt-discuss。
 license: Apache-2.0
 ---
 
-# 维护 Orca Bot 定义
+# 管理 Orca Bot
 
-从本 Skill 真实目录定位 `scripts/bots.py`。下面的 `<脚本>` 和 `<项目>` 用绝对路径。项目是保存定义的仓库。按作者指定的范围操作，创建仓库定义、创建 Orca 实例、同步文件和应用设置是四件独立的事。
+从本 Skill 真实目录定位 `scripts/bots.py`。下面的 `<脚本>` 和 `<项目>` 用绝对路径，例中的 `reviewer` 替换为目标定义目录名。Python 3.9 以上。作者只查状态就只读。创建定义、创建实例、同步文件、修改设置和付费试用分别照授权范围执行。
 
-## 管理仓库
+## 查看和维护
 
 ```sh
 python3 -I -B "<脚本>" --project "<项目>" list
-python3 -I -B "<脚本>" --project "<项目>" create reviewer --role "方案评审" --agent codex --purpose "评审作者指定的方案，说明证据与风险。"
+python3 -I -B "<脚本>" --project "<项目>" status --json
+python3 -I -B "<脚本>" --project "<项目>" create reviewer --role "方案评审" --agent codex --purpose "核对方案的依据与风险。"
 python3 -I -B "<脚本>" --project "<项目>" check reviewer
 python3 -I -B "<脚本>" --project "<项目>" pack reviewer
 ```
 
-- 先用 `list` 找到定义。例中的 `reviewer` 是目录名，使用时替换成目标目录名。目录按职责命名，改显示名不用改目录。只在作者定名后加 `--name` 或填 `settings.json` 的 `name`。未定名时保留 `null`，所有连接 Orca 的操作都会停止。
-- 新建用 `create`，只新增目录，不覆盖旧定义。根据作者意图补写 `SOUL.md` 的职责、材料边界、权限和交付。维护已有定义先读原文和配置，保留作者的限制与 `## Never`。只改本次要求的部分。
-- 角色使用哪些 Skill、调用哪些 Worker 写入清单，见[配置和同步规则](references/settings.md)。提出改动时区分主持 Agent 与 Worker，不能把临时参与者直接建成常驻 Bot。
-- 改完执行 `check`，核对每个入口、依赖和文件。需要可复制目录才用 `pack`。包里只有 `SOUL.md` 和清单列出的 Skill 文件。仓库的 `settings.json` 不进包，Agent 和运行设置由 `configure` 另行应用。不把实际角色、记忆和运行记录放进本 Skill。
+- `list` 看仓库，`status` 查全部或指定目录名。用 `status --skill <名字> --json` 找到直接和间接依赖该 Skill 的 Bot。批量更新逐个核对实例、预览和同步，不能把一个实例的冲突确认用于其他实例。
+- `create` 只新增仓库定义。显示名可不填，按作者要求维护角色、材料范围、交付和 Never。配置格式、Skill 运行依赖和旧版兼容见[配置说明](references/settings.md)。改完用 `check`。按需 `pack`，只含角色、Worker 模型配置和运行文件。Orca 设置单独应用。
 
-## 和 Orca 交互
+## 创建与绑定
 
-按本机 `orca-cli` 指南核对 CLI 和当前 Bot。所有下列命令默认只预览，先看目标、方向、差异和影响。只查询时到这里停止。
+需要连接 Orca 时按本机 `orca-cli` 指南操作。没有可用 Bot Chat、CLI 不支持某项设置、或需要确认界面加载时，按[界面操作](references/gui.md)使用 Computer Use 处理。创建时先查重，用作者选定的显示名。不要自行建主目录、写 bot.json 或改应用数据库。
 
 ```sh
-python3 -I -B "<脚本>" --project "<项目>" offer reviewer
-python3 -I -B "<脚本>" --project "<项目>" sync reviewer
-python3 -I -B "<脚本>" --project "<项目>" pull reviewer
-python3 -I -B "<脚本>" --project "<项目>" configure reviewer
+python3 -I -B "<脚本>" --project "<项目>" offer reviewer --name "<显示名>" --bot "<显示名>"
+python3 -I -B "<脚本>" --project "<项目>" bind reviewer --bot "<显示名>"
+python3 -I -B "<脚本>" --project "<项目>" unbind reviewer --bot "<原绑定名或 ID>"
 ```
 
-| 请求 | 选择的操作 |
-|---|---|
-| 在 Orca 新建实例 | 已有 Bot 的 Chat 里用 `offer` 提出创建卡片，等作者接受。没有 Bot 时从 Bots → + → New bot 建第一个。不要自己写 bot.json 或创建主目录 |
-| 将仓库定义同步到本机 | `sync` 只写角色和清单文件。不会清理已移出清单的文件 |
-| 把本机修改带回仓库 | `pull` 只取回 SOUL.md，先核对是否有私人内容。Skill 代码和设置不能自动倒灌 |
-| 修改本机 Agent、模型或工作方式 | `configure` 逐条调用官方 CLI。作者要求关闭 Look around 时才加 `--disable-look-around` |
-| 询问差异 | 先按方向预览，确需正文对比且有权限时加 `--diff`。只向作者转述相关差异 |
+- 已有其他 Bot Chat 可用 `offer` 发起创建卡片。等待作者接受，查到实例再绑定。第一个 Bot 从界面创建。
+- 绑定只写本机记录，允许一个定义对应多个实例。按 ID 找原实例，改名后用新显示名操作。失效、同名重建或路径变化时停下核实，先解除原绑定再绑定新实例。解绑不删本机文件、Bot 或历史。
 
-实际执行需要本次操作已获授权，在对应命令后加 `--bot "已核对的显示名" --apply`。没有实例或名称不唯一时停止，不自行替换目标。角色和配置的变动分开报告，创建卡片发出不代表创建成功。
+## 文件和设置
 
-**冲突处理。** 首次已有不同内容、目标被单改或双方都改过时，先保留两边，说明差异和代价。只有作者确认了用来源覆盖哪些差异，才可用同一方向预览返回的 `--accept <版本码>`。该码覆盖本次所有列出的差异，只同意一部分时先合并再预览。不能用它绕过 Never 保护。目标多出的限制要先并入来源。
+```sh
+python3 -I -B "<脚本>" --project "<项目>" sync reviewer --bot "<显示名>"
+python3 -I -B "<脚本>" --project "<项目>" pull reviewer --bot "<显示名>"
+python3 -I -B "<脚本>" --project "<项目>" configure reviewer --bot "<显示名>"
+```
 
-写入后重新预览文件，检查是否一致，报告备份位置和未完成项。CLI 设置只报告已收到成功回执的操作。中途失败先核对已生效的文件和设置，再决定如何继续，不自动重派或回滚。
+- 以上连接 Orca 的写操作和绑定操作默认只预览。实际执行在同一命令加 `--apply`。只处理明确指定的目标。
+- `sync` 从仓库到本机，`pull` 只取回 SOUL.md，先排除私人信息。需要正文才加 `--diff`。首次内容不同或目标变过时，先说明差异。只有作者确认覆盖全部差异时才能用同方向的 `--accept <版本码>`，部分同意时先合并。不能绕过 Never 保护。写完再次预览，报告备份位置和未完成项。
+- `configure` 只处理能核实的差异。缺读数时按界面说明用 `--observed`。仅本人发起的目标 Bot Chat 才用 `--bot-chat` 设 Worker 分工和任务跟踪。要求关闭巡视时才加 `--disable-look-around`。没有可写项不等于配置全部符合。中途中断先核对回执和实际状态。
+
+## 验证
+
+```sh
+python3 -I -B "<脚本>" --project "<项目>" verify reviewer --level static
+python3 -I -B "<脚本>" --project "<项目>" verify reviewer --json
+```
+
+默认核对安装和型号目录，不发送消息。仅静态时不连接 Orca。需要主持者、Worker、完整流程或恢复试用时读[试用方法](references/trials.md)。分开报告文件一致、界面识别、实际运行和未验证项。

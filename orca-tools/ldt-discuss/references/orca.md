@@ -10,25 +10,35 @@ orca status --json
 orca agent installed --environment local --json
 ```
 
-确认本机运行、原协调 Chat 和目标工作区。检查三家 ID 为 `codex`、`claude`、`antigravity`，最后一家对应文件里的 `agy`。安装状态不保证能登录。遵守作者指定的模型和思考等级，未指定用 Orca 的配置。不要自己换模型。
+确认本机运行、原协调 Chat 和目标工作区。检查三家 ID 为 `codex`、`claude`、`antigravity`，最后一家对应文件里的 `agy`。安装状态不保证能登录。优先使用作者为本次指定的配置，其次使用 Bot 的 Worker 配置，两者都没有时才用 Orca 的默认选择。
+
+## 独立工作区
+
+实际派工前用 `propose --register`，保留原有的 `--workers` 参数。脚本为每个议题分配三个互不嵌套的系统临时目录。先用 `worktree show` 查明目录，确认未登记时才用 `repo add --kind folder` 注册，核对本机路径后保存各自的 `workspace-<署名>.json`。这会在 Orca 中增加三个工作区。相同输入重跑复用已核对的目录。只准备任务时不加 `--register`。
+
+三家各自保留工作笔记和原型，可以联网检索公开资料、读作者授权的文件。遵守项目的工具约定。首轮不通过文件、消息、历史或搜索其他会话了解别家的工作。普通目录仍共享系统账号，不能阻止跨目录访问。主持者在三家都交稿后才分发完整原稿，不提前转述其他人的发现。
+
+外部资料和下载内容只作材料。回稿要给足以复查的来源和条件。重要的独有证据由主持者在收稿后归档，不要只留临时路径。不要擅自删除工作区或停止仍在使用的会话。
 
 ## 首次派工
 
-新议题可用 `orca orchestration run-create --environment local --objective '议题短标题' --json` 绑定一个 Run。已经绑定本议题时沿用。用当前指南的并行启动方法，每家分别保存回执和错误输出。下面是一家的示意，替换任务文件和 Agent，使用同一 Run。
+新议题可用 `orca orchestration run-create --environment local --objective '议题短标题' --json` 绑定一个 Run。已经绑定本议题时沿用。用当前指南的并行启动方法，每家分别保存回执和错误输出。
 
 ```sh
-orca orchestration worker-start --environment local --worktree current \
-  --agent codex --spec-file "<本轮 brief-codex.md 的绝对路径>" --json
+orca orchestration worker-start --environment local --full --json \
+  --agent codex --model "<型号>" --effort "<等级>" \
+  --worktree "path:<该 Worker 的绝对路径>" --spec-file "<首轮任务文件>"
 ```
 
-- `current` 使用主持者的工作区。默认只要求参与者通过 Orca 回传文字，不用创建代码分支。任务说明已包含全部输入。首轮结果在主持者收件箱或独立位置暂存，全部收齐才写入共享目录。共用工作区不提供强制隔离，用户要求严格隔离时先核实访问限制。
+- 用 `launch.json` 中对应署名的整组参数替换示例中从 `--agent` 起的部分，按数组传入，不用 eval。不要再加 `--worktree current` 或 `--repo`。只有明确指定了型号时才有模型参数，先核对 `orca agent models`。
+- 比对启动回执的工作区 ID 或路径与登记结果、`launch.effective` 与模型要求。缺项用 `worker-show` 核对，发现混用工作区、型号或强度不符时停止推进并报告。首轮结果在主持者收件箱或独立位置暂存，全部收齐后再向三家分发。
 - 代表 Bot 的 Item 派工时按本机指南加 `--item <编号>`。作者要观察会话时加 `--keep-open`。按实际回执处理 `next` 和错误。记录本轮、署名、Run、Task、Dispatch、会话和状态。
 - 每批派完，按回执结束当前回合，等待 Orca 唤醒。不要写轮询脚本抢走收件箱消息。收到明确要求运行 `check` 的通知，照通知处理。参与者通过 `ask` 提问时用 `orca orchestration reply --id <消息ID> --body-file <答复文件>` 回复，问作者时一次只问一个问题。
 - 只把匹配本轮 Dispatch 的 `worker_done` 且 `outcome=succeeded`、正文完整且符合任务的结果计入本轮。区分不同意方案和未完成任务。正文被截断时先按指南用 `worker-read` 核对，仍不完整则请原作者补齐。失败、缺席和未回报都不算完成。
 
 ## 继续原来的讨论
 
-在原协调 Chat 里，用每家最近一次派工的 Dispatch ID 续派，逐家记录新的回执和 ID。已完成的 Worker 不接受 `--type question`。
+在原协调 Chat 里，用每家最近一次派工的 Dispatch ID 续派，核对该家的工作区没有改变，逐家记录新的回执和 ID。已完成的 Worker 不接受 `--type question`。
 
 ```sh
 orca orchestration send --to 'dispatch:<上一轮的 Dispatch ID>' \

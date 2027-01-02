@@ -12,7 +12,7 @@
 装过的项目记在 ~/.ldt/projects。已经不在的、不再有副本的，从里面去掉。别的项目还是旧版时列出来，
 --all-projects 才逐个更新，副本目录里有没提交的改动就跳过。--no-project 不看也不改任何项目。
 
-本机的全局规则是 ldt-init 写的，而且来源有了更新时，只提示，不改。
+本机的全局规则是 ldt-init 写的，而且来源有了更新时，只提示，不改。装着的密钥守卫是旧版时也一样。
 
 退出码：0 完成 | 1 更新了，但有 Skill 没装上或有项目跳过 | 2 停下了，没有更新，或参数错误（原因写在 stderr）
 """
@@ -257,19 +257,24 @@ def update_projects(bash, repo, everything):
     return complete
 
 
-# ── 本机规则 ──
+# ── 本机规则和密钥守卫 ──
 
-def rules_outdated(repo):
-    """ldt-init 写的全局规则是不是旧版。查不出来就当作不是，不影响升级。"""
+def machine_outdated(repo):
+    """本机配置里的旧版：(全局规则, 密钥守卫)。查不出来就当作不是，不影响升级。"""
     script = os.path.join(repo, "tools", "ldt-init", "scripts", "machine.py")
     if not os.path.isfile(script):
-        return False
+        return False, False
     try:
         done = subprocess.run([sys.executable, "-I", "-B", script, "status", "--no-environment", "--json"], stdin=subprocess.DEVNULL,
                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=30)
-        return any(one["section"] == "outdated" for one in json.loads(done.stdout.decode("utf-8"))["rules"])
-    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError):
-        return False
+        status = json.loads(done.stdout.decode("utf-8"))
+        # v0.8.0 和更早的 machine.py 没有 secret_guard。
+        guard = (status.get("secret_guard") or {}).get("result") or {"guard": {"files": {}}, "agents": []}
+        # 条目的写法也变了时，各家的 state 是 entry_differs，所以看守卫文件自己的状态。
+        in_use = any(one["state"] not in ("not_detected", "not_installed") for one in guard["agents"])
+        return any(one["section"] == "outdated" for one in status["rules"]), in_use and "outdated" in guard["guard"]["files"].values()
+    except (OSError, subprocess.SubprocessError, ValueError, KeyError, TypeError, AttributeError):
+        return False, False
 
 
 def main():
@@ -303,8 +308,11 @@ def main():
         except (OSError, ValueError, KeyError) as error:
             print("错误：全局更新了，项目没有更新完：%s" % error, file=sys.stderr)
             complete = False
-    if rules_outdated(repo):
+    rules, guard = machine_outdated(repo)
+    if rules:
         print("\n本机规则有更新，对 Agent 说「更新本机规则」")
+    if guard:
+        print("\n密钥守卫有更新，对 Agent 说「配置这台电脑，更新密钥守卫」")
     sys.stdout.flush()
     return 0 if complete else 1
 

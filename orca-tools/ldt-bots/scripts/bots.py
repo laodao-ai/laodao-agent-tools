@@ -8,6 +8,8 @@ from pathlib import Path
 sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import orca  # noqa: E402
+import bindings  # noqa: E402
+import inspection  # noqa: E402
 from definitions import create, identifier, load, option, pack, payload, safe  # noqa: E402
 from sync_files import sync  # noqa: E402
 
@@ -21,22 +23,40 @@ def parse(argv):
         ("create", "新增仓库定义，不创建 Orca 实例"),
         ("check", "离线检查定义和清单"),
         ("pack", "生成可独立复制的目录"),
+        ("bind", "按本机实例 ID 绑定，不修改 Orca"),
+        ("unbind", "只解除本机绑定，保留实例和同步历史"),
+        ("status", "检查项目全部定义或一个定义的绑定、文件和设置"),
+        ("verify", "核对安装和模型，显式选择试用才发送任务"),
         ("offer", "在 Orca Bot Chat 提议创建实例"),
         ("configure", "设置已有 Bot 的 Agent 和工作方式"),
         ("sync", "仓库角色和清单文件 → 本机 Bot"),
         ("pull", "仅取回本机 SOUL.md → 仓库"),
     ):
         cmd = commands.add_parser(action, help=help_text, allow_abbrev=False)
-        cmd.add_argument("slug", help="bots/ 下的目录名")
+        cmd.add_argument("slug", nargs="?" if action == "status" else None, help="bots/ 下的目录名")
         if action == "create":
             cmd.add_argument("--name", help="作者选定的 Orca 显示名，可暂不填")
             cmd.add_argument("--role", help="角色标题，默认使用目录名")
             cmd.add_argument("--agent", required=True, help="主持 Agent ID")
             cmd.add_argument("--purpose", required=True, help="一句话职责")
-        if action in ("offer", "configure", "sync", "pull"):
-            cmd.add_argument("--bot", help="写入时必须与定义的显示名相同")
+        if action == "offer":
+            cmd.add_argument("--name", help="本次创建的显示名，不写回仓库")
+        if action in ("bind", "unbind", "offer", "configure", "sync", "pull", "verify", "status"):
+            cmd.add_argument("--bot", required=action in ("bind", "unbind"), help="本机 Bot 的显示名")
+        if action in ("bind", "unbind", "offer", "configure", "sync", "pull", "verify"):
             cmd.add_argument("--apply", action="store_true", help="实际执行，默认只预览")
+        if action in ("configure", "verify", "status"):
+            cmd.add_argument("--observed", type=Path, help="本次从目标 Bot 设置页核对的读数文件")
+        if action in ("status", "verify"):
+            cmd.add_argument("--json", action="store_true")
+            cmd.set_defaults(skill=None, level="install")
+        if action == "status":
+            cmd.add_argument("--skill", help="只列出依赖这个 Skill 的定义")
+        if action == "verify":
+            cmd.add_argument("--level", default="install", choices=("static", "install", "host", "workers", "full", "recovery"))
+            cmd.add_argument("--chat", help="明确授权试用的空闲 Chat")
         if action == "configure":
+            cmd.add_argument("--bot-chat", action="store_true", help="当前在本人发起的 Bot Chat 内操作")
             cmd.add_argument("--disable-look-around", action="store_true", help="额外关闭该 Bot 的 Look around")
         if action in ("sync", "pull"):
             cmd.add_argument("--diff", action="store_true", help="显示文本差异，注意私有信息")
@@ -47,6 +67,12 @@ def parse(argv):
 def run(args):
     root = args.project.resolve(strict=True)
     bots = safe(root / "bots")
+    if getattr(args, "apply", False) and not args.bot:
+        raise ValueError("实际执行必须指定 --bot")
+    if args.action in ("status", "verify"):
+        if getattr(args, "apply", False) and args.level in ("install", "static"):
+            raise ValueError("静态和安装验证不需要 --apply")
+        return inspection.run(root, bots, args)
     if args.action == "list":
         if bots.exists():
             for folder in sorted(bots.iterdir()):
@@ -60,12 +86,15 @@ def run(args):
         create(folder, args)
         return
     cfg, soul = load(folder)
-    if args.action not in ("pack", "check") and cfg["name"] is None:
-        raise ValueError("显示名未定，请先在 settings.json 填写作者选定的 name，未连接 Orca")
-    if getattr(args, "apply", False) and not args.bot:
-        raise ValueError("实际执行必须指定 --bot")
-    if getattr(args, "bot", None) is not None and args.bot != cfg["name"]:
-        raise ValueError("目标名称与 settings.json 不一致")
+    if args.action in ("bind", "unbind"):
+        option(args.bot)
+        return bindings.change(root, args)
+    if args.action in ("sync", "pull", "configure"):
+        cfg = bindings.resolve(root, args.slug, cfg, args.bot)
+    if args.action == "offer":
+        cfg["name"] = option(args.name or cfg["name"])
+        if args.bot and args.bot != cfg["name"]:
+            raise ValueError("目标名称与创建卡片不一致")
     if args.action == "configure":
         orca.configure(cfg, args)
     elif args.action == "offer":
@@ -89,13 +118,12 @@ def run(args):
 def main(argv=None):
     args = parse(argv)
     try:
-        run(args)
+        return run(args) or 0
     except (OSError, ValueError, KeyError, TypeError, subprocess.TimeoutExpired) as error:
         print(f"未完成：{error}", file=sys.stderr)
         if getattr(args, "apply", False):
             print("若曾写入，先检查回执、备份和实际结果。未自动回滚。", file=sys.stderr)
         return 1
-    return 0
 
 
 if __name__ == "__main__":

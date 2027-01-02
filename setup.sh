@@ -57,8 +57,29 @@ source_of() {  # 打印 Skill 的源目录，没有就返回 1
   return 1
 }
 
+# 与 Bot 打包共用 Skill 的运行清单。未迁移的 Skill 仍用下面的列表。
+runtime_dependencies() {
+  python3 -I -B - "$1" "$2" <<'PY'
+import json
+import re
+import sys
+
+with open(sys.argv[1], encoding="utf-8") as handle:
+    manifest = json.load(handle)
+names = manifest.get("requires", [])
+if sys.argv[2] == "lib":
+    names = sorted({p.split("/")[1] for p in manifest["files"] if p.startswith("lib/")})
+if not isinstance(names, list) or not all(re.fullmatch("[a-z0-9]+(-[a-z0-9]+)*", n) for n in names):
+    sys.exit("runtime.json 中的依赖名无效")
+print(" ".join(names))
+PY
+}
+
 # 一个 Skill 干活时要调用的其他 Skill。工作流各阶段之间只是先后关系，不写在这里。
 skills_used_by() {
+  local folder
+  folder="$(source_of "$1")"
+  if [ -f "$folder/runtime.json" ]; then runtime_dependencies "$folder/runtime.json" skills; return; fi
   case "$1" in
     ldt-top-design) echo "ldt-agent-run ldt-review-page" ;;
     ldt-requirements|ldt-roadmap) echo "ldt-review-page" ;;
@@ -68,9 +89,12 @@ skills_used_by() {
 # 复制以后够不着仓库根目录，要带上用到的公共库。
 # 工作流的 Skill 都要 usage：记用量的命令写在 templates/README.md 里。
 libraries_used_by() {
+  local folder
+  folder="$(source_of "$1")"
+  if [ -f "$folder/runtime.json" ]; then runtime_dependencies "$folder/runtime.json" lib; return; fi
   case "$1" in
     ldt-lint|ldt-skill-checkup) echo "lint" ;;
-    ldt-agent-run|ldt-discuss|ldt-review-page) echo "usage" ;;
+    ldt-agent-run) echo "usage" ;;
     *) case "$(source_of "$1")" in "$REPO"/workflow/*) echo "usage mdtables" ;; esac ;;
   esac
 }
@@ -110,7 +134,8 @@ VERSION="$(sed -n 's/^[[:space:]]*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".
 if [ "$list" -eq 1 ]; then
   for name in $FOR_PROJECT; do
     folder="$(source_of "$name")"
-    printf '%s\t%s\t%s\n' "$name" "${folder#"$REPO"/}" "$(skills_used_by "$name")"
+    deps="$(skills_used_by "$name")" || stop "$name 的依赖清单不可读"
+    printf '%s\t%s\t%s\n' "$name" "${folder#"$REPO"/}" "$deps"
   done
   exit 0
 fi
@@ -194,11 +219,16 @@ add_installed() {
 
 # 给 targets 补上它们用到的 Skill。
 add_used_skills() {
-  local name used
-  for name in $targets; do
-    for used in $(skills_used_by "$name"); do
+  local name used deps pending="$targets"
+  while [ -n "$pending" ]; do
+    read -r name pending <<< "$pending"
+    [ -n "$name" ] || break
+    deps="$(skills_used_by "$name")" || stop "$name 的依赖清单不可读"
+    for used in $deps; do
+      has "$used" "$ALL" || stop "$name 依赖的 $used 不存在"
       has "$used" "$targets" && continue
       targets="$targets $used"
+      pending="${pending:+$pending }$used"
       echo "  $name 要用 ${used}，一起装上"
     done
   done
@@ -248,7 +278,7 @@ link_skill() {  # $1 源目录  $2 目标
 
 # 先复制到旁边，再换进去。目录被占用时换不了，旧的那份还在。
 copy_skill() {
-  local work library version digest
+  local work library version digest libraries
   if [ -L "$2" ] || { [ -e "$2" ] && [ ! -f "$2/$MARK" ]; }; then
     skip "$2" "已经有同名的，不是本仓库装的。是以前拷贝的就先挪走，再跑一次"; return
   fi
@@ -258,9 +288,10 @@ copy_skill() {
       skip "$2" "已装的是 ${version}，比本仓库的 $VERSION 新。先升级全局安装，再跑一次"; return
     fi
   fi
+  libraries="$(libraries_used_by "$(basename "$1")")" || stop "$1 的公共库清单不可读"
   work="$(mktemp -d "$(dirname "$2")/.laodao-agent-toolkit.XXXXXX")"
   cp -R "$1" "$work/new"
-  for library in $(libraries_used_by "$(basename "$1")"); do
+  for library in $libraries; do
     mkdir -p "$work/new/lib"
     cp -R "$REPO/lib/$library" "$work/new/lib/"
   done

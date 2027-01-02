@@ -1,6 +1,6 @@
-# LDT Env Guard
+# Secret Guard
 
-用 Agent 的钩子阻止大模型读写 `.env` 这类含密钥的文件。守卫在工具执行前检查路径和命令，命中就拒绝，并告诉模型去看 `.example` 文件。Python 3.9 以上，只用标准库，不联网。
+用 Agent 的钩子阻止大模型读写 `.env`、私钥和登录凭据 `auth.json`。守卫在工具执行前检查路径和命令，命中就拒绝，并告诉模型可以怎么做。Python 3.9 以上，只用标准库，不联网。
 
 它防的是误读，不是安全边界。
 
@@ -10,15 +10,15 @@
 
 ## 支持的 Agent
 
-自动化测试覆盖全部 Agent：安装往返，读、写、搜索、终端、MCP 的拦截和放行，非法输入放行。真机一栏另记。
+自动化测试覆盖全部 Agent：安装往返，读、写、搜索、终端、MCP 的拦截和放行，非法输入放行。真机一栏另记。私钥和 `auth.json` 只在 Claude Code 里实测过，其余各家只测过 `.env`。
 
 | Agent | `--agent` | 写入的文件 | 真机 |
 |---|---|---|---|
-| Claude Code | `claude` | `~/.claude/settings.json` | 实测 2.1.358：读和终端命令都拦下，普通文件放行。写、改、搜索和 `@` 引用未实测 |
+| Claude Code | `claude` | `~/.claude/settings.json` | 实测 2.1.358：`.env`、私钥和 `auth.json` 的读和终端命令都拦下，证书和其他同名文件放行。写、改、搜索和 `@` 引用未实测 |
 | Codex | `codex` | `~/.codex/hooks.json` | 部分实测。0.180.0 里，同样写法的条目拦下过读、改和终端命令，模板放行。测试时用参数跳过了信任确认，确认信任后的正常使用未实测 |
 | Antigravity | `antigravity` | `~/.gemini/config/hooks.json` | 实测 `agy` 1.6.6：读、写、改和终端命令都拦下，模板放行。桌面端未实测 |
 | CodeBuddy | `codebuddy` | `~/.codebuddy/settings.json` | 实测 2.190.0：读、写、改、搜索、终端和 `@` 引用都拦下，模板放行。MCP 未实测 |
-| OpenCode | `opencode` | `~/.config/opencode/plugins/ldt-env-guard.js` | 实测 2.3.0：读、写、改、搜索、终端、`@` 引用和 `run -f` 都拦下，模板放行。补丁工具、MCP 和界面里的附件未实测 |
+| OpenCode | `opencode` | `~/.config/opencode/plugins/ldt-secret-guard.js` | 实测 2.3.0：读、写、改、搜索、终端、`@` 引用和 `run -f` 都拦下，模板放行。补丁工具、MCP 和界面里的附件未实测 |
 | Cursor | `cursor` | `~/.cursor/hooks.json` | 未实测。依据文档和 3.36.19 的源码 |
 | Qoder CN | `qoder-cn` | `~/.qoder-cn/settings.json` | 未实测。依据文档 |
 
@@ -28,10 +28,10 @@
 
 ## 安装、卸载、查看
 
-从工具包仓库的根目录运行下面的命令。也可以把整个 `tools/ldt-env-guard/` 复制到别处，不依赖本仓其他文件。
+平时对 Agent 说「配置这台电脑，装上密钥守卫」，由 `ldt-init` 来装。也可以自己从工具包仓库的根目录运行下面的命令。整个 `hooks/secret-guard/` 可以复制到别处用，不依赖本仓其他文件。
 
 ```sh
-tool="$PWD/tools/ldt-env-guard/scripts/install.py"
+tool="$PWD/hooks/secret-guard/scripts/install.py"
 
 python3 -I -B "$tool" status
 python3 -I -B "$tool" install --agent claude --dry-run
@@ -45,13 +45,13 @@ python3 -I -B "$tool" uninstall --agent codex
 - 退出码 0 表示成功，1 表示至少一个 Agent 失败，2 表示参数错误。一个失败不影响其余的。
 - 更新守卫就是重新运行 `install`。没有变化时不写文件，也不产生备份。
 
-守卫文件复制到 `~/.local/share/ldt-env-guard/`，配置里的命令指向那里。移动仓库或切换分支不影响已安装的守卫。同目录的 `manifest.json` 记录装过的文件哈希和写过的配置，用来分清旧版本和被改过的文件。
+守卫文件复制到 `~/.local/share/ldt-secret-guard/`，配置里的命令指向那里。移动仓库或切换分支不影响已安装的守卫。同目录的 `manifest.json` 记录装过的文件哈希和写过的配置，用来分清旧版本和被改过的文件。
 
 安装后可以这样确认：新建一个只有假内容的 `.env`，新开会话让 Agent 读它，应当看到以「已拦截」开头的说明。
 
 ### 怎么改配置
 
-- 靠命令里的脚本文件名 `env-file-guard.sh` 识别自己的条目。已有条目指向别处时在原位置替换，旧脚本不删，只提示。
+- 靠命令里的脚本文件名 `ldt-secret-guard.sh` 识别自己的条目。已有条目指向别处时在原位置替换，旧脚本不删，只提示。
 - 其他钩子、键、顺序和未知字段原样保留。常见缩进会照原样写回，做不到时会提示。
 - 写之前备份为 `<文件>.bak-<YYYYMMDD-HHMMSS>`，再原子替换。配置是软链接时改它指向的文件，备份放在链接旁边。
 - 遇到注释、重复键、不认识的结构，或读取后被别的程序改过，就拒绝并说明，不改那份配置。
@@ -87,6 +87,10 @@ python3 -I -B "$tool" uninstall --agent codex
 |---|---|
 | `.env`、`.env.*`、`.*.env` | 不分大小写。以 `.example` 结尾的放行，`config.env` 这类不以点开头的也放行 |
 | `.dbmeta/db-readonly/` 下的 `setup.sql` 和 `userlist-fragment.txt` | 作者另一个数据库 Skill 生成的文件，含数据库密码。不用那个 Skill 就碰不到这条规则 |
+| `auth.json` | Agent 等工具的登录凭据。只认 `.codex`、`opencode`、`.composer`、`composer` 目录和 `CODEX_HOME` 指向的目录下的。项目里其他叫 `auth.json` 的放行 |
+| `id_rsa`、`id_dsa`、`id_ecdsa`、`id_ed25519`、`id_ecdsa_sk`、`id_ed25519_sk` | SSH 私钥，任何目录。`.pub` 公钥放行 |
+| `.pem`、`.key`、`.p8`、`.ppk`，`.ssh` 目录下的文件，`id_` 开头的文件 | 守卫读本机文件开头的 64KB，里面有私钥才拦。只含证书或公钥的放行 |
+| `.p12`、`.pfx` | 文件存在就拦 |
 | 指向以上文件的软链接 | |
 
 - 文件工具：读、写、编辑、搜索的目标路径，以及 MCP 等其他工具里名称像路径的参数。
@@ -96,11 +100,32 @@ python3 -I -B "$tool" uninstall --agent codex
 
 只涉及文件名或元数据的命令放行，如 `ls .env`、`test -f .env`、`chmod 600 .env`、`git status .env`。提交说明等文字里提到 `.env` 也放行。
 
+私钥还有一类例外：只使用、不显示内容的写法放行。对 `.env` 和 `auth.json` 没有这个例外。
+
+- `ssh`、`scp`、`sftp`、`ssh-copy-id`、`autossh` 的 `-i 私钥` 和 `-o IdentityFile=私钥`。
+- `ssh-add` 和 `ssh-keygen` 的参数。
+- 名字以 `key`、`keyfile`、`key-file` 结尾的选项，如 `curl --key`、`openssl req -key`、`uvicorn --ssl-keyfile`。
+- 写在参数、变量或内嵌代码里的 ssh 命令，如 `rsync -e "ssh -i 私钥"`、`GIT_SSH_COMMAND="ssh -i 私钥"`。
+
+把私钥当作被复制的文件仍然拦，如 `scp ~/.ssh/id_rsa host:`。`rsync` 自己的 `-i` 是列出改动，后面跟私钥等于复制它，也拦。
+
+有些写法不显示私钥，但也会被拦：
+
+- 先存进变量，如 `K=~/.ssh/id_rsa; ssh -i "$K" host`。直接把路径写在 `-i` 后面就行。
+- `openssl rsa -in`、`openssl pkey -in`，加了 `-noout` 或 `-pubout` 也拦。
+- 选项名不以 `key` 结尾的，如 `docker build --secret id=k,src=server.key`、`git config user.signingkey ~/.ssh/id_ed25519`。
+- 证书和私钥合在一个 `.pem` 里的，如 `curl --cert 合并.pem`。
+
 ## 拦不住什么
 
 - 程序自己打开的文件，如 `python3 app.py` 在内部读 `.env`。
 - 运行时才拼出来的路径，如 `a=.en; cat "${a}v"`。
-- 递归处理目录时碰到的 `.env`，如 `grep -r`、`cp -r`、`tar`。
+- 递归处理目录时碰到的受保护文件，如 `grep -r`、`cp -r`、`tar`。
+- 名字里没有字母的通配符，如 `cat *`，只在 `.ssh` 和存放登录凭据的目录里才拦。
+- 放在别处、名字和后缀都看不出来的私钥，如 `deploy/work`。
+- 要看内容才能判断的私钥：在远程主机或容器里的，二进制格式的，私钥在 64KB 之后的。`find`、`rg` 按 `*.pem` 这类模式匹配到的子目录文件，以及 `bash -c` 里先 `cd` 再用的相对路径，也认不出。
+- 其他工具的登录凭据文件，或放在别的目录下的 `auth.json`。
+- 在很大的目录里展开通配符时，守卫看过 5000 个目录项就停，后面的不查。
 - 文件名经管道传给 `while read` 循环，或由 `grep` 从列表里筛出再交给 `xargs`。
 - 向已打开的终端会话输入的命令。Codex 的 `write_stdin` 不触发钩子，Cursor 的 `WriteShellStdin` 不给出内容。
 - 用户直接粘贴进提示词的内容。
@@ -111,16 +136,16 @@ python3 -I -B "$tool" uninstall --agent codex
 
 ## 新增 Agent
 
-1. 在 [env-file-guard.py](scripts/env-file-guard.py) 里写一个函数，从该 Agent 的事件 JSON 取出工具名和参数，返回它要求的拒绝格式，再登记到 `HOSTS`。放行时也必须输出 JSON 的，[env-file-guard.sh](scripts/env-file-guard.sh) 里也要加上。
+1. 在 [ldt-secret-guard.py](scripts/ldt-secret-guard.py) 里写一个函数，从该 Agent 的事件 JSON 取出工具名和参数，返回它要求的拒绝格式，再登记到 `HOSTS`。放行时也必须输出 JSON 的，[ldt-secret-guard.sh](scripts/ldt-secret-guard.sh) 里也要加上。
 2. 在 [install.py](scripts/install.py) 的 `AGENTS` 登记配置位置、检测依据、事件和安装后的提示。分组布局用 `GroupedHooks`，平铺布局用 `FlatHooks`，独立插件文件用 `PluginFile`。都不合适时，另写一个提供 `scripts` 和 `plan` 的 `Agent` 子类。
-3. 在工具包开发仓的 `tests/ldt-env-guard/` 补拦截、放行、非法输入和安装往返的用例。输入字段以该 Agent 实际发来的内容为准。
+3. 在工具包开发仓的 `tests/secret-guard/` 补拦截、放行、非法输入和安装往返的用例。输入字段以该 Agent 实际发来的内容为准。
 
 ## 测试
 
 测试只在工具包开发仓里，不随包发布。在开发仓根目录运行。
 
 ```sh
-python3 -B -m unittest discover -s tests/ldt-env-guard
+python3 -B -m unittest discover -s tests/secret-guard
 ```
 
 守卫用例起子进程运行包装脚本，安装器用例使用临时 HOME，都不碰真实配置。OpenCode 插件用 `node` 运行，没有 `node` 时跳过这几项。

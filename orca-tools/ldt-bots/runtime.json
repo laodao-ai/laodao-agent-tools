@@ -1,0 +1,15 @@
+{
+  "files": [
+    "SKILL.md",
+    "references/gui.md",
+    "references/settings.md",
+    "references/trials.md",
+    "scripts/bindings.py",
+    "scripts/bots.py",
+    "scripts/definitions.py",
+    "scripts/inspection.py",
+    "scripts/orca.py",
+    "scripts/sync_files.py"
+  ],
+  "requires": []
+}

@@ -1,6 +1,6 @@
 ---
 name: ldt-init
-description: 配置 laodao-agent-toolkit。给一个项目按情况推荐 ldt- Skill 并装进去，写好 .gitignore 和 AGENTS.md 里的通用约定；或给一台电脑配好 Claude Code、Codex、Antigravity 的全局规则和模型档位，并查环境。用户要「初始化这个项目」「给项目配上 ldt」「配置这台电脑」「同步全局规则」「更新本机规则」，要在项目里加装、去掉 ldt- Skill，或问装了哪些时用。生成 CLAUDE.md 说明代码结构、初始化 Git 仓库或脚手架时不用。
+description: 配置 laodao-agent-toolkit。给一个项目按情况推荐 ldt- Skill 并装进去，写好 .gitignore 和 AGENTS.md 里的通用约定；或给一台电脑配好 Claude Code、Codex、Antigravity 的全局规则、模型档位和密钥守卫，并查环境。用户要「初始化这个项目」「给项目配上 ldt」「配置这台电脑」「同步全局规则」「更新本机规则」「装上密钥守卫」「别让 AI 读 .env」，要在项目里加装、去掉 ldt- Skill，或问装了哪些、命令为什么被守卫拦下时用。生成 CLAUDE.md 说明代码结构、初始化 Git 仓库或脚手架时不用。
 license: Apache-2.0
 ---
 
@@ -30,7 +30,10 @@ license: Apache-2.0
    ```
 
    想先看会改什么，加 `--dry-run`。
-5. **说明结果**：装了哪些，改了哪些文件，跳过了哪些、为什么。提醒用户新开会话才会载入，改动还没提交。不替用户提交。
+5. **一定给用户一份报告**，用一张表或三段写。依据输出里的 `results`、`left` 和 `notes`，不凭记忆：
+   - 做了什么：装了哪些 Skill，改了哪些文件。
+   - 没做什么，各写原因：跳过的、失败的、`left` 里的，和第 3 步里用户没选的。
+   - 还要用户自己做的：新开会话才会载入，改动要自己提交。不替用户提交。
 
 ## 推荐哪些
 
@@ -47,7 +50,7 @@ license: Apache-2.0
 | 在项目里维护和同步 Orca Bot 的角色、配置和 Skill | `ldt-bots`。定义保存在项目里，实际同步前先预览 |
 | 项目里放着 Agent Skill | `ldt-skill-checkup` |
 | 新项目从需求开始做，或已有 `.ldt/spec.md` | 工作流的四个：`ldt-requirements`、`ldt-top-design`、`ldt-roadmap`、`ldt-spike`。说明还在试用 |
-| 有 `.env` 这类文件 | `ldt-env-guard`。它改的是全局配置，装进项目只多了入口，守卫要另外安装，见它自己的说明 |
+| 有 `.env` 这类文件 | 不是 Skill，是钩子：到[配置这台电脑](references/machine.md#密钥守卫)里装密钥守卫，它对所有项目生效 |
 
 Skill 用到别的 Skill 时，脚本会一起装上，推荐时写明。
 

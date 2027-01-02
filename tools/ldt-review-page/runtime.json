@@ -1,0 +1,23 @@
+{
+  "files": [
+    "SKILL.md",
+    "assets/annotate.css",
+    "assets/annotate.js",
+    "assets/sample.html",
+    "assets/template.css",
+    "assets/template.js",
+    "assets/version.css",
+    "assets/version.js",
+    "references/decision-page.md",
+    "references/handle-notes.md",
+    "references/lessons.md",
+    "scripts/check-layout.py",
+    "scripts/check-notes-path.py",
+    "scripts/check-page.py",
+    "scripts/new-page.py",
+    "scripts/record-disposition.py",
+    "scripts/stamp-page.py",
+    "lib/usage/usage.py"
+  ],
+  "requires": []
+}
