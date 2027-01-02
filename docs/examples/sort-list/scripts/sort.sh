@@ -1,3 +1,3 @@
 #!/bin/sh
 set -eu
-sort -u "$1"
+LC_ALL=C sort -u "$1"

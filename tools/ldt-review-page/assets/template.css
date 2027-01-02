@@ -1,0 +1,339 @@
+/* ── 基础 ── */
+
+/* 配色。蓝色标重点和可以点的地方，橙色标没定的和要当心的，其余用灰。 */
+:root {
+  --ink: #1b2226;          /* 正文 */
+  --muted: #56636b;        /* 次要文字 */
+  --rule: #d9dfe2;         /* 分隔线 */
+  --line: #9aa7ad;         /* 框线 */
+  --grey-soft: #f4f6f7;    /* 最浅的底 */
+  --grey: #e3e8ea;         /* 灰底 */
+  --dark: #3a4549;         /* 深色标签 */
+  --blue: #43a0ed;         /* 编号圆点、重点框线 */
+  --blue-text: #12609f;    /* 链接、蓝色文字 */
+  --blue-soft: #e6f2fd;    /* 蓝底 */
+  --blue-line: #b9dbf8;    /* 蓝色标签的边 */
+  --orange: #f29b50;       /* 橙色框线 */
+  --orange-text: #8a4b08;  /* 橙底上的文字 */
+  --orange-soft: #fdf1e5;  /* 橙底 */
+  color-scheme: light;
+  /* 间距。全页只用这几个值，检查脚本 check-layout.py 也按它们量。 */
+  --gap-section: 96px;     /* 节和节之间 */
+  --gap-line: 40px;        /* 节的分隔线到大标题 */
+  --gap-block: 56px;       /* 小标题块之间 */
+  --gap-intro: 8px;        /* 标题到引子 */
+  --gap-body: 20px;        /* 引子或标题到主体 */
+  --gap-after: 16px;       /* 主体到补充说明 */
+  --gap-item: 12px;        /* 同一格里的上下两件，几条补充说明之间 */
+  --gap-tight: 4px;        /* 补充说明的小名字到它的内容，列表的两条之间 */
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: #fff; color: var(--ink); text-wrap: pretty;
+  font: 17px/1.8 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, pre, blockquote, figure { margin: 0; }
+ul, ol { padding-left: 1.3em; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: clamp(32px, 3.4vw, 44px); line-height: 1.3; }
+h2 { font-size: clamp(28px, 3vw, 38px); line-height: 1.35; }
+h3 { font-size: 21px; line-height: 1.5; }
+h4 { font-size: 18px; }
+a { color: var(--blue-text); text-underline-offset: 4px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+/* 行内的文件名、命令、编号。 */
+code {
+  padding: 1px 5px; background: var(--grey-soft); border-radius: 4px; overflow-wrap: anywhere;
+  font: .88em/1.6 ui-monospace, Menlo, monospace;
+}
+
+/* ── 页面布局 ── */
+
+/* 正文。按它自己的宽度决定要不要收紧，因为左侧目录会占掉一块。 */
+main { container-type: inline-size; width: min(1240px, 92%); margin: 0 auto; }
+/* 点目录跳过去时，标题上方留一点空。 */
+[id] { scroll-margin-top: 24px; }
+/* 正文里的每一节。节与节之间隔开一大段，再加一条粗线。 */
+main > section { margin-top: var(--gap-section); padding-top: var(--gap-line); border-top: 2px solid var(--ink); }
+/* 正文末尾：以哪份原文为准、出处。 */
+main > footer { margin-top: var(--gap-section); padding: var(--gap-line) 0 72px; border-top: 2px solid var(--ink); font-size: 16px; color: var(--muted); }
+
+/* ── 一块怎么排 ── */
+
+/* 每一块按这个顺序写，没有的省掉：标题、一句引子 .intro、图或表 .body、补充说明 .after。
+   有小标题的包成一个 .block。组件自己不带上下外边距，空多少只看前后两块是什么。 */
+.block, .more { margin-top: var(--gap-block); }
+:is(h1, .section-head) + :is(.block, .more) { margin-top: var(--gap-body); }
+.intro { margin-top: var(--gap-intro); }
+.body { margin-top: var(--gap-body); }
+.after { margin-top: var(--gap-after); }
+.after + .after, :is(.intro, .body, .after, figure) > * + * { margin-top: var(--gap-item); }
+.after > h4 + *, :is(.intro, .body, .after) > :is(ul, ol):not([class]) > li + li { margin-top: var(--gap-tight); }
+/* 没有小标题的一块，外面已经空过了。 */
+.block > :first-child { margin-top: 0; }
+.intro, .after { font-size: 17px; line-height: 1.7; }
+.after h4 { font-size: 17px; }
+
+/* ── 目录。结构由脚本生成，页面里不用写 ── */
+
+/* 左侧常驻目录，窄屏时不显示。 */
+.toc { display: none; }
+.toc-head { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 4px 10px 16px; background: #fff; }
+.toc-head b { flex-basis: 100%; font-size: 16px; font-weight: 600; }
+/* 目录里的一节，和它下面的内容小标题。只有当前节展开小标题。 */
+.toc-list, .toc-subs { list-style: none; padding: 0; }
+.toc-list a { display: flex; gap: 8px; padding: 5px 10px 5px 13px; border-left: 3px solid transparent; font-size: 15px; line-height: 1.5; color: var(--ink); text-decoration: none; }
+.toc-list a:hover { background: var(--grey-soft); }
+.toc-number { flex: none; width: 1em; text-align: center; color: var(--blue-text); font-weight: 600; }
+/* 标题最多占两行，多出来的截断。 */
+.toc-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+.toc-subs { display: none; margin-bottom: 6px; }
+.toc-list .toc-subs a { padding: 4px 10px 4px 26px; font-size: 14px; color: var(--muted); }
+.toc-list > .current > a { border-left-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.toc-list > .current > .toc-subs { display: block; }
+.toc-list .toc-subs a[aria-current] { color: var(--blue-text); font-weight: 600; }
+/* 「细节全部展开 / 收起」和「导出 PDF」按钮。 */
+.toggle-details, .export-pdf { padding: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--blue-text); font: inherit; font-size: 14px; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+.toggle-details:hover, .export-pdf:hover { background: var(--blue-soft); }
+/* 还没有 PDF 时弹出的那段话。 */
+.pdf-ask { box-sizing: border-box; width: min(560px, 92vw); padding: 20px 24px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 16px; line-height: 1.7; }
+.pdf-ask::backdrop { background: rgba(0, 0, 0, .35); }
+.pdf-ask textarea { box-sizing: border-box; width: 100%; margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 15px; overflow-wrap: anywhere; resize: vertical; }
+.pdf-buttons { display: flex; gap: 8px; }
+.pdf-buttons button { padding: 5px 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--blue-text); font: inherit; font-size: 15px; cursor: pointer; }
+.pdf-buttons button:hover { background: var(--blue-soft); }
+/* 左侧目录窄，两个按钮收紧一点才排得进一行。 */
+.toc-head button { padding: 4px 7px; }
+/* 窄屏的顶部条：左边是收起的目录和当前节名，右边是两个按钮。 */
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4%; background: #fff; border-bottom: 1px solid var(--rule); }
+.topbar details { flex: 1; min-width: 0; }
+.topbar summary { overflow: hidden; font-size: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.topbar-section { margin-left: 14px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.topbar nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 2% 16px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 10px 18px rgba(27, 34, 38, .12); }
+@media (max-width: 1099px) {
+  .with-toc [id] { scroll-margin-top: 64px; }
+}
+@media (min-width: 1100px) {
+  .with-toc { display: grid; grid-template-columns: 236px minmax(0, 1fr); max-width: 1560px; margin: 0 auto; }
+  .with-toc main { width: auto; margin: 0 clamp(24px, 2.6vw, 40px); }
+  .topbar { display: none; }
+  .toc { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 10px 28px 12px; border-right: 1px solid var(--rule); }
+}
+
+/* ── 首屏 ── */
+
+/* 首屏：状态行、标题、引子、概览图。 */
+.hero { padding-top: 24px; }
+.hero .subtitle { display: inline; margin-left: 14px; }
+/* 状态行：稿子到哪一步、给谁看、第几版。放在标题上面。 */
+.status { font-size: 15px; color: var(--muted); }
+/* 进度条：定了几项、没定几项，一个方块算一项。放在概览图下面，用 <a> 就整条可点。 */
+.tally { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; padding: 9px 16px; background: var(--grey-soft); border-radius: 8px; color: var(--ink); font-size: 16px; text-decoration: none; }
+a.tally:hover { background: var(--grey); }
+.tally > span { display: flex; align-items: center; gap: 5px; }
+.tally b { margin-right: 5px; font-weight: 600; }
+.tally i { width: 14px; height: 14px; background: var(--blue); border-radius: 3px; }
+.tally i.open { background: #fff; border: 2px solid var(--orange); }
+.tally u { margin-left: auto; color: var(--blue-text); text-underline-offset: 4px; }
+
+/* ── 一节的头部 ── */
+
+/* 一行：编号圆点、标题，右边可以放一句归属或时间。 */
+.section-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+.section-head .number { width: 46px; height: 46px; margin: 0; font-size: 25px; }
+.section-note { margin-left: auto; font-size: 16px; font-weight: 600; color: var(--blue-text); }
+
+/* ── 图 ── */
+
+/* 图题：编号和题目直接写，副题放进 .subtitle。图题不进目录。 */
+figcaption { font-size: 21px; font-weight: 600; line-height: 1.5; }
+.subtitle { display: block; font-size: 16px; font-weight: 400; color: var(--muted); }
+/* 图和表格的外层。放不下时在自己的框里横向滚动，不撑宽页面。 */
+.scroll { overflow-x: auto; }
+.scroll > .frame, .scroll > .flow, .scroll > .node-grid { min-width: 800px; }
+.scroll > table { min-width: 560px; }
+
+/* 图的外框：按阶段、角色或位置分成几行，每行左边是行名，右边放节点。 */
+.frame { border: 2px solid var(--blue); border-radius: 16px; overflow: hidden; }
+.frame-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
+.frame-row + .frame-row { border-top: 1px solid var(--line); }
+.frame-label { padding: 12px 12px 12px 16px; background: var(--blue-soft); font-size: 15px; line-height: 1.5; }
+.frame-label b { display: block; font-size: 18px; }
+.frame-label small { display: block; font-size: 14px; color: var(--muted); }
+.frame-body { display: grid; align-items: center; padding: 11px 18px; font-size: 16px; }
+/* 灰色的一行：背景或现状，不属于要做的事。 */
+.frame-row.grey, .frame-row.grey .frame-label { background: var(--grey); }
+.frame-row.grey .frame-label, .frame-row.grey .frame-body { padding-top: 6px; padding-bottom: 6px; }
+/* 外框最下面的通栏：管着上面每一行的事。 */
+.frame-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 18px; padding: 9px 16px; background: var(--blue-soft); border-top: 2px solid var(--blue); color: inherit; font-size: 16px; text-decoration: none; }
+.frame-foot b { font-size: 18px; }
+
+/* 编号圆点：全页同一个数字指同一块，放在节点名、节标题或句子里。 */
+.number { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 7px; background: var(--blue); border-radius: 50%; font: 700 16px/1 "PingFang SC", system-ui, sans-serif; vertical-align: 2px; }
+
+/* 节点框：名字、一句短语、一个标签。名字前加 .number 就是带编号的节点。用 <a> 就能跳到对应的节。 */
+.node { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 10px 12px 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
+.node b { display: block; font-size: 18px; line-height: 1.5; }
+.node p { flex: 1; margin-top: 3px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.node .tag { margin-top: 8px; }
+a.node:hover b, a.frame-foot:hover b { text-decoration: underline; text-underline-offset: 5px; }
+/* 图放在可滚动的框里，焦点线画在节点内侧才不会被切掉。 */
+a.node:focus-visible, a.frame-foot:focus-visible { outline-offset: -4px; }
+/* 节点的变体：蓝色是重点，灰色是背景，橙色是没定的，虚线是可选的或别人做的。 */
+.node.blue { background: var(--blue-soft); border: 2px solid var(--blue); }
+.node.grey { background: var(--grey); border-color: var(--grey); }
+.node.orange { background: var(--orange-soft); border-color: var(--orange); }
+.node.dashed { border: 2px dashed var(--muted); }
+/* 横放的节点：一行只有一块时用，名字和标签在左，短语在右。 */
+.node.wide { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 18px; align-items: center; padding: 9px 14px; }
+.node.wide b { font-size: 19px; }
+.node.wide p { margin: 0; font-size: 16px; color: var(--ink); }
+.node.wide .tag { margin-top: 2px; }
+
+/* 横向流程：写成 <ol class="flow">，每个 <li> 放一个节点，箭头自动画在两个节点之间。 */
+.flow { --gap: 26px; list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); padding: 0; }
+.flow > li { position: relative; display: flex; }
+.flow > li + li::before { content: ""; position: absolute; top: 26px; left: calc(3px - var(--gap)); width: calc(var(--gap) - 14px); height: 2px; background: var(--ink); }
+.flow > li + li::after { content: ""; position: absolute; top: 21px; left: -12px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid var(--ink); }
+/* 走不到的一步：<li class="blocked">，箭头换成 ✕。 */
+.flow > li.blocked::before { display: none; }
+.flow > li.blocked::after { content: "✕"; top: 12px; left: calc(-1 * var(--gap)); width: var(--gap); border: 0; text-align: center; color: var(--orange-text); font: 700 20px/1.4 system-ui, sans-serif; }
+
+/* 并排的节点：几块没有先后时用，不画箭头。 */
+.node-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
+
+/* 分色标签：谁来做、什么状态。一种颜色在全页只表示一个意思，不上色的写时间这类信息。 */
+.tag { display: inline-block; padding: 2px 9px; background: #fff; border: 1px solid var(--line); border-radius: 5px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.tag.dark { background: var(--dark); border-color: var(--dark); color: #fff; }
+.tag.blue { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue-text); }
+.tag.orange { background: var(--orange-soft); border-color: var(--orange); color: var(--orange-text); }
+.tag.dashed { border: 1px dashed var(--muted); }
+
+/* 图例：放在图下面，说明每种颜色的意思。色块的变体名和节点的一致。 */
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 0; font-size: 15px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.swatch { flex: none; width: 26px; height: 16px; background: #fff; border: 1px solid var(--line); border-radius: 3px; }
+.swatch.blue { background: var(--blue-soft); border-color: var(--blue); }
+.swatch.grey { background: var(--grey); border-color: var(--grey); }
+.swatch.orange { background: var(--orange-soft); border-color: var(--orange); }
+.swatch.dashed { border: 1.5px dashed var(--muted); }
+
+/* ── 文字和表格 ── */
+
+/* 内容小标题：.block 里的 <h3>。它会进目录，里面的 <small> 和 .tag 不进。 */
+h3 small { margin-left: 10px; font-size: 15px; font-weight: 400; color: var(--muted); }
+
+/* 并排的几栏短句：每栏一个 <div>，里面是 h3 和列表。第一栏的线是蓝色。栏里的 h3 不进目录。 */
+.columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 36px; }
+.columns > div { padding-top: 10px; border-top: 3px solid var(--line); }
+.columns > div:first-child { border-color: var(--blue); }
+.columns ul { margin-top: 6px; padding-left: 1.1em; line-height: 1.7; }
+.columns li + li { margin-top: 5px; }
+
+/* 表格：放在 .scroll 里。第一列是行名，加粗。 */
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.65; }
+th, td { padding: 10px 18px 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+td:first-child { min-width: 7.5em; font-weight: 600; }
+
+/* 提示块：灰色是说明，.warn 橙色是要当心的。放在 .after 或 .body 里。 */
+.note { padding: 12px 18px; background: var(--grey-soft); border-left: 4px solid var(--line); }
+.note.warn { background: var(--orange-soft); border-color: var(--orange); }
+.note.warn b { color: var(--orange-text); }
+
+/* 折叠区：一节末尾的细节。.more 里放几个 <details>，展开后的内容放进 .more-body，里面的排法和一节相同。 */
+/* 加减号放右边，标题和展开后的内容才和别处同一条左边线。 */
+.more { border-top: 1px solid var(--line); }
+.more details { border-bottom: 1px solid var(--rule); }
+.more summary { --fold-pad: 13px; position: relative; list-style: none; padding: var(--fold-pad) 34px var(--fold-pad) 0; font-size: 18px; font-weight: 500; line-height: 1.6; cursor: pointer; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before, .more summary::after { content: ""; position: absolute; top: calc(50% - 1px); right: 6px; width: 15px; height: 2px; background: var(--blue-text); }
+.more summary::after { transform: rotate(90deg); }
+.more details[open] > summary::after { display: none; }
+.more summary:hover { color: var(--blue-text); }
+.more summary small { margin-left: 10px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.more-body { padding-bottom: 28px; }
+/* 标题自己下面已经空了 13，从间距里扣掉。 */
+.more-body > :first-child { margin-top: calc(var(--gap-body) - 13px); }
+.more-body > .intro:first-child { margin-top: calc(var(--gap-intro) - 13px); }
+
+/* ── 要作者定的事。用法见 references/decision-page.md ── */
+
+/* 几种做法并排：<div class="node-grid opts">，推荐的那个节点加 .blue。 */
+.opts .node { padding: 14px 18px 16px; }
+.opts .node .tag { margin: 0 0 6px; }
+.opts ul { margin-top: 8px; font-size: 16px; line-height: 1.7; }
+/* 请作者回答的问题。 */
+.ask { padding: 14px 20px 16px; background: var(--orange-soft); border-left: 5px solid var(--orange); border-radius: 8px; }
+.ask b { color: var(--orange-text); font-size: 18px; }
+/* 一节最末尾的编号。 */
+.refs { font-size: 14px; color: var(--muted); }
+/* 表格里出问题的那一格。 */
+td.hot { padding-left: 10px; background: var(--orange-soft); color: var(--orange-text); font-weight: 600; }
+
+/* ── 窄屏 ── */
+
+/* 正文不到 1200 和不到 1085 时，图里的字和间距各收紧一档。 */
+@container (max-width: 1200px) {
+  .frame-row { grid-template-columns: 140px minmax(0, 1fr); }
+  .frame-label { padding-left: 14px; padding-right: 4px; }
+  .frame-label b { font-size: 17px; }
+  .flow { --gap: 22px; }
+  .node { padding: 10px 10px 12px; }
+  .node b { font-size: 17px; }
+  .flow .number { width: 26px; height: 26px; margin-right: 6px; font-size: 15px; }
+}
+@container (max-width: 1085px) {
+  .frame-row { grid-template-columns: 118px minmax(0, 1fr); }
+  .frame-label { padding-left: 12px; padding-right: 6px; font-size: 14px; }
+  .frame-label b { font-size: 16px; }
+  .flow { --gap: 20px; }
+  .node { padding: 9px 8px 11px; }
+  .node b { font-size: 16px; }
+  .flow .number { width: 24px; height: 24px; margin-right: 5px; font-size: 14px; }
+}
+/* 手机：多栏变单栏。图和表格靠 .scroll 横向滚动，不重排。 */
+@container (max-width: 754px) {
+  .hero .subtitle { display: block; margin: 0; }
+  main > section { margin-top: 72px; padding-top: 28px; }
+  .section-note { flex-basis: 100%; margin-left: 0; }
+  .columns { grid-auto-flow: row; gap: 22px; }
+  .opts { grid-auto-flow: row; }
+  .tally u { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* ── 打印和导出 PDF ── */
+
+/* 登记脚本看到 @page 才导出 PDF。换成自己的样式时，要 PDF 就保留这一段。 */
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  /* 缩到八成，正文宽约 880，图里的字和间距才放得下。 */
+  /* 两边留 4 像素，列表的圆点和图的外框才不会被纸边切掉。 */
+  /* 要写上 .with-toc：Safari 打印时按屏幕宽度判断，不写就还是左右两列，正文被挤进目录那一列。 */
+  body, .with-toc { display: block; max-width: none; margin: 0; padding: 0 4px; zoom: .8; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .toc, .topbar, .pdf-ask { display: none; }
+  main, .with-toc main { width: auto; margin: 0; }
+  .hero { padding-top: 0; }
+  /* 每节另起一页。 */
+  main > section { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  main > footer { margin-top: 40px; padding: 20px 0 0; }
+  /* 纸上不能横向滚动，图和表格缩到纸宽以内。 */
+  .scroll { overflow: visible; }
+  .scroll > * { min-width: 0 !important; max-width: 100%; }
+  .scroll > svg, .scroll > img { height: auto; }
+  /* 图、节点和表格的一行不拆到两页，标题不单独留在页末。 */
+  figure, .node, .columns > div, .tally, .ask, tr { break-inside: avoid; }
+  h1, h2, h3, h4, .section-head, figcaption, .more summary { break-after: avoid; }
+  /* 导语和列表的一条不拆开；表格和列表不把头一行或末一行单独留在一页。 */
+  .intro, li { break-inside: avoid; }
+  thead, tbody > tr:first-child, li:first-child { break-after: avoid; }
+  tbody > tr:last-child, li:last-child { break-before: avoid; }
+  /* 引出表格、列表或代码的那句话，跟着后面的内容走。 */
+  p:has(+ .scroll, + table, + ul, + ol, + pre) { break-after: avoid; }
+  /* 页尾的版本信息跟正文左边对齐。它的外边距是脚本按屏幕宽度写在元素上的。 */
+  .fpa-version { margin-left: 0 !important; max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+}

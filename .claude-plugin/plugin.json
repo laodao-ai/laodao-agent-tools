@@ -1,13 +1,14 @@
 {
-  "name": "laodao-agent-tools",
-  "version": "0.6.1",
-  "description": "检查 Agent 工程做得怎么样的一组工具。现在有 laodao-skill-checkup：评估一个 Agent Skill，出一份带原文和依据的报告。",
+  "name": "laodao-agent-toolkit",
+  "version": "0.7.0",
+  "description": "一组给 AI 编程 Agent 用的 Skill：检查 Skill、文件和代码注释，记录问题，守住密钥文件，同时问几家模型，出审阅页，以及从需求到 roadmap 的多 Bot 工作流。",
   "author": {
     "name": "laodao-ai",
     "url": "https://github.com/laodao-ai"
   },
-  "homepage": "https://github.com/laodao-ai/laodao-agent-tools",
-  "repository": "https://github.com/laodao-ai/laodao-agent-tools",
+  "homepage": "https://github.com/laodao-ai/laodao-agent-toolkit",
+  "repository": "https://github.com/laodao-ai/laodao-agent-toolkit",
   "license": "Apache-2.0",
+  "skills": ["./tools/", "./workflow/skills/"],
   "keywords": ["agent-skills", "skill", "review", "evaluation"]
 }

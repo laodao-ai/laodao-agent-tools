@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>三号楼图书角</title>
+<style>
+/* ── 基础 ── */
+
+/* 配色。蓝色标重点和可以点的地方，橙色标没定的和要当心的，其余用灰。 */
+:root {
+  --ink: #1b2226;          /* 正文 */
+  --muted: #56636b;        /* 次要文字 */
+  --rule: #d9dfe2;         /* 分隔线 */
+  --line: #9aa7ad;         /* 框线 */
+  --grey-soft: #f4f6f7;    /* 最浅的底 */
+  --grey: #e3e8ea;         /* 灰底 */
+  --dark: #3a4549;         /* 深色标签 */
+  --blue: #43a0ed;         /* 编号圆点、重点框线 */
+  --blue-text: #12609f;    /* 链接、蓝色文字 */
+  --blue-soft: #e6f2fd;    /* 蓝底 */
+  --blue-line: #b9dbf8;    /* 蓝色标签的边 */
+  --orange: #f29b50;       /* 橙色框线 */
+  --orange-text: #8a4b08;  /* 橙底上的文字 */
+  --orange-soft: #fdf1e5;  /* 橙底 */
+  color-scheme: light;
+  /* 间距。全页只用这几个值，检查脚本 check-layout.py 也按它们量。 */
+  --gap-section: 96px;     /* 节和节之间 */
+  --gap-line: 40px;        /* 节的分隔线到大标题 */
+  --gap-block: 56px;       /* 小标题块之间 */
+  --gap-intro: 8px;        /* 标题到引子 */
+  --gap-body: 20px;        /* 引子或标题到主体 */
+  --gap-after: 16px;       /* 主体到补充说明 */
+  --gap-item: 12px;        /* 同一格里的上下两件，几条补充说明之间 */
+  --gap-tight: 4px;        /* 补充说明的小名字到它的内容，列表的两条之间 */
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: #fff; color: var(--ink); text-wrap: pretty;
+  font: 17px/1.8 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+}
+h1, h2, h3, h4, p, ul, ol, dl, dd, pre, blockquote, figure { margin: 0; }
+ul, ol { padding-left: 1.3em; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: clamp(32px, 3.4vw, 44px); line-height: 1.3; }
+h2 { font-size: clamp(28px, 3vw, 38px); line-height: 1.35; }
+h3 { font-size: 21px; line-height: 1.5; }
+h4 { font-size: 18px; }
+a { color: var(--blue-text); text-underline-offset: 4px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+/* 行内的文件名、命令、编号。 */
+code {
+  padding: 1px 5px; background: var(--grey-soft); border-radius: 4px; overflow-wrap: anywhere;
+  font: .88em/1.6 ui-monospace, Menlo, monospace;
+}
+
+/* ── 页面布局 ── */
+
+/* 正文。按它自己的宽度决定要不要收紧，因为左侧目录会占掉一块。 */
+main { container-type: inline-size; width: min(1240px, 92%); margin: 0 auto; }
+/* 点目录跳过去时，标题上方留一点空。 */
+[id] { scroll-margin-top: 24px; }
+/* 正文里的每一节。节与节之间隔开一大段，再加一条粗线。 */
+main > section { margin-top: var(--gap-section); padding-top: var(--gap-line); border-top: 2px solid var(--ink); }
+/* 正文末尾：以哪份原文为准、出处。 */
+main > footer { margin-top: var(--gap-section); padding: var(--gap-line) 0 72px; border-top: 2px solid var(--ink); font-size: 16px; color: var(--muted); }
+
+/* ── 一块怎么排 ── */
+
+/* 每一块按这个顺序写，没有的省掉：标题、一句引子 .intro、图或表 .body、补充说明 .after。
+   有小标题的包成一个 .block。组件自己不带上下外边距，空多少只看前后两块是什么。 */
+.block, .more { margin-top: var(--gap-block); }
+:is(h1, .section-head) + :is(.block, .more) { margin-top: var(--gap-body); }
+.intro { margin-top: var(--gap-intro); }
+.body { margin-top: var(--gap-body); }
+.after { margin-top: var(--gap-after); }
+.after + .after, :is(.intro, .body, .after, figure) > * + * { margin-top: var(--gap-item); }
+.after > h4 + *, :is(.intro, .body, .after) > :is(ul, ol):not([class]) > li + li { margin-top: var(--gap-tight); }
+/* 没有小标题的一块，外面已经空过了。 */
+.block > :first-child { margin-top: 0; }
+.intro, .after { font-size: 17px; line-height: 1.7; }
+.after h4 { font-size: 17px; }
+
+/* ── 目录。结构由脚本生成，页面里不用写 ── */
+
+/* 左侧常驻目录，窄屏时不显示。 */
+.toc { display: none; }
+.toc-head { position: sticky; top: 0; z-index: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 16px 4px 10px 16px; background: #fff; }
+.toc-head b { flex-basis: 100%; font-size: 16px; font-weight: 600; }
+/* 目录里的一节，和它下面的内容小标题。只有当前节展开小标题。 */
+.toc-list, .toc-subs { list-style: none; padding: 0; }
+.toc-list a { display: flex; gap: 8px; padding: 5px 10px 5px 13px; border-left: 3px solid transparent; font-size: 15px; line-height: 1.5; color: var(--ink); text-decoration: none; }
+.toc-list a:hover { background: var(--grey-soft); }
+.toc-number { flex: none; width: 1em; text-align: center; color: var(--blue-text); font-weight: 600; }
+/* 标题最多占两行，多出来的截断。 */
+.toc-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+.toc-subs { display: none; margin-bottom: 6px; }
+.toc-list .toc-subs a { padding: 4px 10px 4px 26px; font-size: 14px; color: var(--muted); }
+.toc-list > .current > a { border-left-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.toc-list > .current > .toc-subs { display: block; }
+.toc-list .toc-subs a[aria-current] { color: var(--blue-text); font-weight: 600; }
+/* 「细节全部展开 / 收起」和「导出 PDF」按钮。 */
+.toggle-details, .export-pdf { padding: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--blue-text); font: inherit; font-size: 14px; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+.toggle-details:hover, .export-pdf:hover { background: var(--blue-soft); }
+/* 还没有 PDF 时弹出的那段话。 */
+.pdf-ask { box-sizing: border-box; width: min(560px, 92vw); padding: 20px 24px; border: 1px solid var(--line); border-radius: 10px; color: var(--ink); font-size: 16px; line-height: 1.7; }
+.pdf-ask::backdrop { background: rgba(0, 0, 0, .35); }
+.pdf-ask textarea { box-sizing: border-box; width: 100%; margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 6px; font: inherit; font-size: 15px; overflow-wrap: anywhere; resize: vertical; }
+.pdf-buttons { display: flex; gap: 8px; }
+.pdf-buttons button { padding: 5px 14px; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--blue-text); font: inherit; font-size: 15px; cursor: pointer; }
+.pdf-buttons button:hover { background: var(--blue-soft); }
+/* 左侧目录窄，两个按钮收紧一点才排得进一行。 */
+.toc-head button { padding: 4px 7px; }
+/* 窄屏的顶部条：左边是收起的目录和当前节名，右边是两个按钮。 */
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px 4%; background: #fff; border-bottom: 1px solid var(--rule); }
+.topbar details { flex: 1; min-width: 0; }
+.topbar summary { overflow: hidden; font-size: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.topbar-section { margin-left: 14px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.topbar nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 2% 16px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 10px 18px rgba(27, 34, 38, .12); }
+@media (max-width: 1099px) {
+  .with-toc [id] { scroll-margin-top: 64px; }
+}
+@media (min-width: 1100px) {
+  .with-toc { display: grid; grid-template-columns: 236px minmax(0, 1fr); max-width: 1560px; margin: 0 auto; }
+  .with-toc main { width: auto; margin: 0 clamp(24px, 2.6vw, 40px); }
+  .topbar { display: none; }
+  .toc { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 10px 28px 12px; border-right: 1px solid var(--rule); }
+}
+
+/* ── 首屏 ── */
+
+/* 首屏：状态行、标题、引子、概览图。 */
+.hero { padding-top: 24px; }
+.hero .subtitle { display: inline; margin-left: 14px; }
+/* 状态行：稿子到哪一步、给谁看、第几版。放在标题上面。 */
+.status { font-size: 15px; color: var(--muted); }
+/* 进度条：定了几项、没定几项，一个方块算一项。放在概览图下面，用 <a> 就整条可点。 */
+.tally { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 22px; padding: 9px 16px; background: var(--grey-soft); border-radius: 8px; color: var(--ink); font-size: 16px; text-decoration: none; }
+a.tally:hover { background: var(--grey); }
+.tally > span { display: flex; align-items: center; gap: 5px; }
+.tally b { margin-right: 5px; font-weight: 600; }
+.tally i { width: 14px; height: 14px; background: var(--blue); border-radius: 3px; }
+.tally i.open { background: #fff; border: 2px solid var(--orange); }
+.tally u { margin-left: auto; color: var(--blue-text); text-underline-offset: 4px; }
+
+/* ── 一节的头部 ── */
+
+/* 一行：编号圆点、标题，右边可以放一句归属或时间。 */
+.section-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+.section-head .number { width: 46px; height: 46px; margin: 0; font-size: 25px; }
+.section-note { margin-left: auto; font-size: 16px; font-weight: 600; color: var(--blue-text); }
+
+/* ── 图 ── */
+
+/* 图题：编号和题目直接写，副题放进 .subtitle。图题不进目录。 */
+figcaption { font-size: 21px; font-weight: 600; line-height: 1.5; }
+.subtitle { display: block; font-size: 16px; font-weight: 400; color: var(--muted); }
+/* 图和表格的外层。放不下时在自己的框里横向滚动，不撑宽页面。 */
+.scroll { overflow-x: auto; }
+.scroll > .frame, .scroll > .flow, .scroll > .node-grid { min-width: 800px; }
+.scroll > table { min-width: 560px; }
+
+/* 图的外框：按阶段、角色或位置分成几行，每行左边是行名，右边放节点。 */
+.frame { border: 2px solid var(--blue); border-radius: 16px; overflow: hidden; }
+.frame-row { display: grid; grid-template-columns: 150px minmax(0, 1fr); }
+.frame-row + .frame-row { border-top: 1px solid var(--line); }
+.frame-label { padding: 12px 12px 12px 16px; background: var(--blue-soft); font-size: 15px; line-height: 1.5; }
+.frame-label b { display: block; font-size: 18px; }
+.frame-label small { display: block; font-size: 14px; color: var(--muted); }
+.frame-body { display: grid; align-items: center; padding: 11px 18px; font-size: 16px; }
+/* 灰色的一行：背景或现状，不属于要做的事。 */
+.frame-row.grey, .frame-row.grey .frame-label { background: var(--grey); }
+.frame-row.grey .frame-label, .frame-row.grey .frame-body { padding-top: 6px; padding-bottom: 6px; }
+/* 外框最下面的通栏：管着上面每一行的事。 */
+.frame-foot { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 18px; padding: 9px 16px; background: var(--blue-soft); border-top: 2px solid var(--blue); color: inherit; font-size: 16px; text-decoration: none; }
+.frame-foot b { font-size: 18px; }
+
+/* 编号圆点：全页同一个数字指同一块，放在节点名、节标题或句子里。 */
+.number { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 7px; background: var(--blue); border-radius: 50%; font: 700 16px/1 "PingFang SC", system-ui, sans-serif; vertical-align: 2px; }
+
+/* 节点框：名字、一句短语、一个标签。名字前加 .number 就是带编号的节点。用 <a> 就能跳到对应的节。 */
+.node { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; padding: 10px 12px 12px; background: #fff; border: 1.5px solid var(--line); border-radius: 10px; color: inherit; text-decoration: none; }
+.node b { display: block; font-size: 18px; line-height: 1.5; }
+.node p { flex: 1; margin-top: 3px; font-size: 15px; line-height: 1.5; color: var(--muted); }
+.node .tag { margin-top: 8px; }
+a.node:hover b, a.frame-foot:hover b { text-decoration: underline; text-underline-offset: 5px; }
+/* 图放在可滚动的框里，焦点线画在节点内侧才不会被切掉。 */
+a.node:focus-visible, a.frame-foot:focus-visible { outline-offset: -4px; }
+/* 节点的变体：蓝色是重点，灰色是背景，橙色是没定的，虚线是可选的或别人做的。 */
+.node.blue { background: var(--blue-soft); border: 2px solid var(--blue); }
+.node.grey { background: var(--grey); border-color: var(--grey); }
+.node.orange { background: var(--orange-soft); border-color: var(--orange); }
+.node.dashed { border: 2px dashed var(--muted); }
+/* 横放的节点：一行只有一块时用，名字和标签在左，短语在右。 */
+.node.wide { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 18px; align-items: center; padding: 9px 14px; }
+.node.wide b { font-size: 19px; }
+.node.wide p { margin: 0; font-size: 16px; color: var(--ink); }
+.node.wide .tag { margin-top: 2px; }
+
+/* 横向流程：写成 <ol class="flow">，每个 <li> 放一个节点，箭头自动画在两个节点之间。 */
+.flow { --gap: 26px; list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--gap); padding: 0; }
+.flow > li { position: relative; display: flex; }
+.flow > li + li::before { content: ""; position: absolute; top: 26px; left: calc(3px - var(--gap)); width: calc(var(--gap) - 14px); height: 2px; background: var(--ink); }
+.flow > li + li::after { content: ""; position: absolute; top: 21px; left: -12px; border-top: 6px solid transparent; border-bottom: 6px solid transparent; border-left: 9px solid var(--ink); }
+/* 走不到的一步：<li class="blocked">，箭头换成 ✕。 */
+.flow > li.blocked::before { display: none; }
+.flow > li.blocked::after { content: "✕"; top: 12px; left: calc(-1 * var(--gap)); width: var(--gap); border: 0; text-align: center; color: var(--orange-text); font: 700 20px/1.4 system-ui, sans-serif; }
+
+/* 并排的节点：几块没有先后时用，不画箭头。 */
+.node-grid { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 18px; }
+
+/* 分色标签：谁来做、什么状态。一种颜色在全页只表示一个意思，不上色的写时间这类信息。 */
+.tag { display: inline-block; padding: 2px 9px; background: #fff; border: 1px solid var(--line); border-radius: 5px; font-size: 14px; line-height: 1.5; white-space: nowrap; }
+.tag.dark { background: var(--dark); border-color: var(--dark); color: #fff; }
+.tag.blue { background: var(--blue-soft); border-color: var(--blue-line); color: var(--blue-text); }
+.tag.orange { background: var(--orange-soft); border-color: var(--orange); color: var(--orange-text); }
+.tag.dashed { border: 1px dashed var(--muted); }
+
+/* 图例：放在图下面，说明每种颜色的意思。色块的变体名和节点的一致。 */
+.legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 24px; padding: 0; font-size: 15px; color: var(--muted); }
+.legend li { display: flex; align-items: center; gap: 8px; }
+.swatch { flex: none; width: 26px; height: 16px; background: #fff; border: 1px solid var(--line); border-radius: 3px; }
+.swatch.blue { background: var(--blue-soft); border-color: var(--blue); }
+.swatch.grey { background: var(--grey); border-color: var(--grey); }
+.swatch.orange { background: var(--orange-soft); border-color: var(--orange); }
+.swatch.dashed { border: 1.5px dashed var(--muted); }
+
+/* ── 文字和表格 ── */
+
+/* 内容小标题：.block 里的 <h3>。它会进目录，里面的 <small> 和 .tag 不进。 */
+h3 small { margin-left: 10px; font-size: 15px; font-weight: 400; color: var(--muted); }
+
+/* 并排的几栏短句：每栏一个 <div>，里面是 h3 和列表。第一栏的线是蓝色。栏里的 h3 不进目录。 */
+.columns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 0 36px; }
+.columns > div { padding-top: 10px; border-top: 3px solid var(--line); }
+.columns > div:first-child { border-color: var(--blue); }
+.columns ul { margin-top: 6px; padding-left: 1.1em; line-height: 1.7; }
+.columns li + li { margin-top: 5px; }
+
+/* 表格：放在 .scroll 里。第一列是行名，加粗。 */
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.65; }
+th, td { padding: 10px 18px 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+td:first-child { min-width: 7.5em; font-weight: 600; }
+
+/* 提示块：灰色是说明，.warn 橙色是要当心的。放在 .after 或 .body 里。 */
+.note { padding: 12px 18px; background: var(--grey-soft); border-left: 4px solid var(--line); }
+.note.warn { background: var(--orange-soft); border-color: var(--orange); }
+.note.warn b { color: var(--orange-text); }
+
+/* 折叠区：一节末尾的细节。.more 里放几个 <details>，展开后的内容放进 .more-body，里面的排法和一节相同。 */
+/* 加减号放右边，标题和展开后的内容才和别处同一条左边线。 */
+.more { border-top: 1px solid var(--line); }
+.more details { border-bottom: 1px solid var(--rule); }
+.more summary { --fold-pad: 13px; position: relative; list-style: none; padding: var(--fold-pad) 34px var(--fold-pad) 0; font-size: 18px; font-weight: 500; line-height: 1.6; cursor: pointer; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before, .more summary::after { content: ""; position: absolute; top: calc(50% - 1px); right: 6px; width: 15px; height: 2px; background: var(--blue-text); }
+.more summary::after { transform: rotate(90deg); }
+.more details[open] > summary::after { display: none; }
+.more summary:hover { color: var(--blue-text); }
+.more summary small { margin-left: 10px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.more-body { padding-bottom: 28px; }
+/* 标题自己下面已经空了 13，从间距里扣掉。 */
+.more-body > :first-child { margin-top: calc(var(--gap-body) - 13px); }
+.more-body > .intro:first-child { margin-top: calc(var(--gap-intro) - 13px); }
+
+/* ── 要作者定的事。用法见 references/decision-page.md ── */
+
+/* 几种做法并排：<div class="node-grid opts">，推荐的那个节点加 .blue。 */
+.opts .node { padding: 14px 18px 16px; }
+.opts .node .tag { margin: 0 0 6px; }
+.opts ul { margin-top: 8px; font-size: 16px; line-height: 1.7; }
+/* 请作者回答的问题。 */
+.ask { padding: 14px 20px 16px; background: var(--orange-soft); border-left: 5px solid var(--orange); border-radius: 8px; }
+.ask b { color: var(--orange-text); font-size: 18px; }
+/* 一节最末尾的编号。 */
+.refs { font-size: 14px; color: var(--muted); }
+/* 表格里出问题的那一格。 */
+td.hot { padding-left: 10px; background: var(--orange-soft); color: var(--orange-text); font-weight: 600; }
+
+/* ── 窄屏 ── */
+
+/* 正文不到 1200 和不到 1085 时，图里的字和间距各收紧一档。 */
+@container (max-width: 1200px) {
+  .frame-row { grid-template-columns: 140px minmax(0, 1fr); }
+  .frame-label { padding-left: 14px; padding-right: 4px; }
+  .frame-label b { font-size: 17px; }
+  .flow { --gap: 22px; }
+  .node { padding: 10px 10px 12px; }
+  .node b { font-size: 17px; }
+  .flow .number { width: 26px; height: 26px; margin-right: 6px; font-size: 15px; }
+}
+@container (max-width: 1085px) {
+  .frame-row { grid-template-columns: 118px minmax(0, 1fr); }
+  .frame-label { padding-left: 12px; padding-right: 6px; font-size: 14px; }
+  .frame-label b { font-size: 16px; }
+  .flow { --gap: 20px; }
+  .node { padding: 9px 8px 11px; }
+  .node b { font-size: 16px; }
+  .flow .number { width: 24px; height: 24px; margin-right: 5px; font-size: 14px; }
+}
+/* 手机：多栏变单栏。图和表格靠 .scroll 横向滚动，不重排。 */
+@container (max-width: 754px) {
+  .hero .subtitle { display: block; margin: 0; }
+  main > section { margin-top: 72px; padding-top: 28px; }
+  .section-note { flex-basis: 100%; margin-left: 0; }
+  .columns { grid-auto-flow: row; gap: 22px; }
+  .opts { grid-auto-flow: row; }
+  .tally u { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+/* ── 打印和导出 PDF ── */
+
+/* 登记脚本看到 @page 才导出 PDF。换成自己的样式时，要 PDF 就保留这一段。 */
+@page { size: A4 portrait; margin: 12mm; }
+@media print {
+  /* 缩到八成，正文宽约 880，图里的字和间距才放得下。 */
+  /* 两边留 4 像素，列表的圆点和图的外框才不会被纸边切掉。 */
+  /* 要写上 .with-toc：Safari 打印时按屏幕宽度判断，不写就还是左右两列，正文被挤进目录那一列。 */
+  body, .with-toc { display: block; max-width: none; margin: 0; padding: 0 4px; zoom: .8; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+  .toc, .topbar, .pdf-ask { display: none; }
+  main, .with-toc main { width: auto; margin: 0; }
+  .hero { padding-top: 0; }
+  /* 每节另起一页。 */
+  main > section { margin-top: 0; padding-top: 0; border-top: 0; break-before: page; }
+  main > footer { margin-top: 40px; padding: 20px 0 0; }
+  /* 纸上不能横向滚动，图和表格缩到纸宽以内。 */
+  .scroll { overflow: visible; }
+  .scroll > * { min-width: 0 !important; max-width: 100%; }
+  .scroll > svg, .scroll > img { height: auto; }
+  /* 图、节点和表格的一行不拆到两页，标题不单独留在页末。 */
+  figure, .node, .columns > div, .tally, .ask, tr { break-inside: avoid; }
+  h1, h2, h3, h4, .section-head, figcaption, .more summary { break-after: avoid; }
+  /* 导语和列表的一条不拆开；表格和列表不把头一行或末一行单独留在一页。 */
+  .intro, li { break-inside: avoid; }
+  thead, tbody > tr:first-child, li:first-child { break-after: avoid; }
+  tbody > tr:last-child, li:last-child { break-before: avoid; }
+  /* 引出表格、列表或代码的那句话，跟着后面的内容走。 */
+  p:has(+ .scroll, + table, + ul, + ol, + pre) { break-after: avoid; }
+  /* 页尾的版本信息跟正文左边对齐。它的外边距是脚本按屏幕宽度写在元素上的。 */
+  .fpa-version { margin-left: 0 !important; max-width: none !important; padding-left: 0 !important; padding-right: 0 !important; }
+}
+</style>
+</head>
+<body>
+<main>
+<!-- 样例：内容是编的，用来看各种组件怎么写、一屏放多少字。只有 2、4、6 三块往下展开。 -->
+<header class="hero" id="top">
+<p class="status">样例，内容是编的。给三号楼的邻居看。<span data-fp-version>版本还没登记</span></p>
+<h1>三号楼图书角</h1>
+<div class="intro"><p>把门厅那面空墙改成一个小书架。书从各家凑，自己登记自己还，每季度换一批。</p></div>
+<div class="body"><figure id="fig-overview"><figcaption>图一　从空墙到能借书<span class="subtitle">数字是办事的顺序，虚线框下雨可以不办</span></figcaption>
+<div class="scroll"><div class="frame">
+<div class="frame-row grey"><div class="frame-label"><b>现在</b><small>不用动手</small></div>
+<div class="frame-body"><p>门厅空着一面墙，各家的旧书堆在纸箱里</p></div></div>
+<div class="frame-row"><div class="frame-label"><b>开张前</b><small>两个周末</small></div>
+<div class="frame-body"><ol class="flow">
+<li><div class="node"><b><span class="number">1</span>选位置</b><p>避开消防栓和电表箱</p><span class="tag dark">物业</span></div></li>
+<li><a class="node" href="#shelf"><b><span class="number">2</span>做书架</b><p>两个旧柜子，加固再刷漆</p><span class="tag blue">志愿者</span></a></li>
+<li><div class="node"><b><span class="number">3</span>收书</b><p>每户三本，先收童书</p><span class="tag blue">志愿者</span></div></li>
+<li><a class="node" href="#sort"><b><span class="number">4</span>编号上架</b><p>书脊贴色标，按高矮分层</p><span class="tag blue">志愿者</span></a></li>
+<li><div class="node dashed"><b><span class="number">5</span>开张茶会</b><p>周六下午，孩子先挑</p><span class="tag dashed">可选</span></div></li>
+</ol></div></div>
+<div class="frame-row"><div class="frame-label"><b>平时</b><small>每天</small></div>
+<div class="frame-body"><a class="node wide" href="#borrow"><div><b><span class="number">6</span>借和还</b><span class="tag">借书人</span> <span class="tag orange">差两件没定</span></div><p>本子上写一行就能拿走，两周内放回原来的颜色</p></a></div></div>
+<div class="frame-row"><div class="frame-label"><b>换季时</b><small>三个月一次</small></div>
+<div class="frame-body"><div class="node wide"><div><b><span class="number">7</span>换一批</b><span class="tag blue">志愿者</span></div><p>没人碰过的书，拿去和五号楼对换</p></div></div></div>
+<div class="frame-foot"><b><span class="number">8</span>管钱</b><span>总共不超过 600 元，每一笔都贴在书架侧面</span></div>
+</div></div></figure></div>
+<div class="after"><a class="tally" href="#open-items"><span><b>说好了 7 块</b><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span><b>没说好 1 块</b><i class="open"></i></span><u>看差哪两件</u></a></div>
+</header>
+
+<section id="shelf">
+<div class="section-head"><span class="number">2</span><h2>做书架</h2><span class="section-note">开张前，第一个周末</span></div>
+<div class="intro"><p>用两个现成的旧柜子。周六做完，晾一夜，周日收尾。</p></div>
+<div class="body"><figure id="fig-shelf"><figcaption>图二　一个周末怎么排<span class="subtitle">晾漆要一整夜，所以刷漆必须在周六做完</span></figcaption>
+<div class="scroll"><ol class="flow">
+<li><div class="node"><b>搬柜子</b><p>从 402 和 601 搬到门厅</p><span class="tag">周六上午</span></div></li>
+<li><div class="node"><b>加固</b><p>背板换新，顶上钉进墙里</p><span class="tag">周六上午</span></div></li>
+<li><div class="node blue"><b>刷漆</b><p>水性漆，薄刷两遍</p><span class="tag">周六下午</span></div></li>
+<li><div class="node"><b>装护角</b><p>一米以下的边角都包上</p><span class="tag">周日下午</span></div></li>
+</ol></div>
+<ul class="legend"><li><span class="swatch blue"></span>拖了就要顺延一周的一步</li><li><span class="swatch"></span>当天能补的</li></ul></figure></div>
+<div class="block"><div class="body"><div class="columns">
+<div><h3>目标<small>做成什么样</small></h3><ul><li>放得下 150 本</li><li>孩子拉着也不会倒</li></ul></div>
+<div><h3>做法<small>怎么省事</small></h3><ul><li>旧柜子不拆，只换背板</li><li>漆用上次刷楼道剩的</li></ul></div>
+<div><h3>检查<small>怎么算好</small></h3><ul><li>大人用力拽，柜子不晃</li><li>周日晚上摸着不粘手</li></ul></div>
+</div></div></div>
+<div class="more">
+<details><summary>材料和花费<small>合计 310 元</small></summary><div class="more-body">
+<div class="body"><div class="scroll"><table><thead><tr><th>东西</th><th>数量</th><th>花费</th><th>从哪来</th></tr></thead><tbody>
+<tr><td>旧柜子</td><td>2 个</td><td>0 元</td><td>402 和 601 不要的</td></tr>
+<tr><td>背板</td><td>2 块</td><td>160 元</td><td>建材店按尺寸裁</td></tr>
+<tr><td>膨胀螺丝</td><td>8 颗</td><td>30 元</td><td>五金店</td></tr>
+<tr><td>护角条</td><td>6 米</td><td>120 元</td><td>网上买，提前一周下单</td></tr>
+</tbody></table></div></div>
+<div class="after"><div class="note"><p>剩下的 290 元留给色标、登记本和第一次换季。</p></div></div>
+</div></details>
+<details><summary>打孔前要问物业的事</summary><div class="more-body">
+<div class="body"><ul><li>墙里有没有电线，请他们拿图纸指一下。</li><li>打孔时间：周六上午十点以后。</li></ul></div>
+</div></details>
+</div>
+</section>
+
+<section id="sort">
+<div class="section-head"><span class="number">4</span><h2>编号上架</h2><span class="section-note">开张前，第二个周末</span></div>
+<div class="intro"><p>按谁来拿决定放多高。颜色贴在书脊上，还书时照颜色放回去。</p></div>
+<div class="body"><figure id="fig-sort"><figcaption>图三　书架正面<span class="subtitle">左边是离地高度，每一格是一类书</span></figcaption>
+<div class="scroll"><div class="frame">
+<div class="frame-row"><div class="frame-label"><b>顶层</b><small>150 厘米以上</small></div>
+<div class="frame-body"><div class="node-grid"><div class="node"><b>小说</b><p>红色标</p></div><div class="node"><b>做饭和家务</b><p>黄色标</p></div><div class="node orange"><b>杂志</b><p>橙色标，地方不够就先撤</p></div></div></div></div>
+<div class="frame-row"><div class="frame-label"><b>中层</b><small>80 到 150 厘米</small></div>
+<div class="frame-body"><div class="node-grid"><div class="node blue"><b>小学课外书</b><p>绿色标</p></div><div class="node blue"><b>漫画</b><p>紫色标</p></div><div class="node grey"><b>登记本和笔</b><p>用绳子拴住</p></div></div></div></div>
+<div class="frame-row"><div class="frame-label"><b>底层</b><small>80 厘米以下</small></div>
+<div class="frame-body"><div class="node-grid"><div class="node blue"><b>绘本</b><p>蓝色标，封面朝外</p></div><div class="node blue"><b>布书和洞洞书</b><p>白色标，装在筐里</p></div></div></div></div>
+</div></div>
+<ul class="legend"><li><span class="swatch blue"></span>孩子自己够得着</li><li><span class="swatch"></span>大人拿</li><li><span class="swatch grey"></span>不是书</li><li><span class="swatch orange"></span>最先让位</li></ul></figure></div>
+<div class="block"><div class="body"><div class="columns">
+<div><h3>目标</h3><ul><li>五岁的孩子能自己拿、自己放回</li><li>找一本书不超过一分钟</li></ul></div>
+<div><h3>做法</h3><ul><li>一类一种颜色，不编流水号</li><li>书名和主人记在登记本最后几页</li></ul></div>
+</div></div></div>
+<div class="more">
+<details><summary>哪些书不收<small>收书时当面说清</small></summary><div class="more-body">
+<div class="body"><div class="scroll"><table><thead><tr><th>种类</th><th>为什么不收</th><th>怎么办</th></tr></thead><tbody>
+<tr><td>教材教辅</td><td>换版快，借的人少</td><td>送到街道的回收点</td></tr>
+<tr><td>缺页的书</td><td>看到一半会扫兴</td><td>退给主人</td></tr>
+<tr><td>成套的书</td><td>少一本就配不齐</td><td>主人同意拆开借才收</td></tr>
+</tbody></table></div></div>
+</div></details>
+</div>
+</section>
+
+<section id="borrow">
+<div class="section-head"><span class="number">6</span><h2>借和还</h2><span class="section-note">平时</span></div>
+<div class="intro"><p>没有人值班，全靠一个本子。步骤越少，越有人照做。</p></div>
+<div class="body"><figure id="fig-borrow"><figcaption>图四　一本书借出去再回来<span class="subtitle">前三步是借书人自己做，最后一步每周日有人看一眼</span></figcaption>
+<div class="scroll"><ol class="flow">
+<li><div class="node"><b>挑书</b><p>一次最多两本</p><span class="tag">借书人</span></div></li>
+<li><div class="node"><b>写一行</b><p>日期、门牌、书名</p><span class="tag">借书人</span></div></li>
+<li><div class="node"><b>放回去</b><p>照颜色放，把那一行划掉</p><span class="tag">借书人</span></div></li>
+<li><div class="node dashed"><b>周日看一眼</b><p>只找超过两周没划掉的</p><span class="tag blue">志愿者</span></div></li>
+</ol></div></figure></div>
+<div class="block"><div class="body"><div class="columns">
+<div><h3>说好的</h3><ul><li>两周一还，想续就再写一行</li><li>不收押金，也不用报名</li></ul></div>
+<div><h3>好处</h3><ul><li>半夜也能借</li><li>翻本子就知道哪类书受欢迎</li></ul></div>
+<div id="open-items"><h3>没定的<small>要大家说</small></h3><ul><li>超期了，在群里提醒还是上门问</li><li>书弄丢了，赔钱还是赔一本别的</li></ul></div>
+</div></div></div>
+<div class="block"><h3 id="overdue">超期了怎么提醒<small>没定</small></h3>
+<div class="body"><p>周日看本子时，把超过两周没划掉的门牌抄下来。提醒的办法有两种：</p>
+<ul><li>在群里发一句，只写书名，不写门牌。</li><li>上门问一声，顺便把书带回来。</li></ul></div></div>
+<div class="block"><h3 id="lost">书弄丢了怎么赔<small>没定</small></h3>
+<div class="body"><p>先问书的主人。主人不在意就算了，在意的话有两种赔法：</p>
+<ul><li>按旧书的价钱赔给主人。</li><li>换一本差不多的放上来，主人点头就行。</li></ul></div></div>
+<div class="more">
+<details><summary>登记本的格式</summary><div class="more-body">
+<div class="block"><h3 id="book-columns">登记本每一栏怎么填</h3>
+<div class="body"><div class="scroll"><table><thead><tr><th>栏目</th><th>怎么填</th><th>例子</th></tr></thead><tbody>
+<tr><td>日期</td><td>拿走那天</td><td>3 月 8 日</td></tr>
+<tr><td>门牌</td><td>只写房号，不写名字</td><td><code>502</code></td></tr>
+<tr><td>书名</td><td>写得出是哪本就行</td><td>昆虫记，绿色标</td></tr>
+</tbody></table></div></div></div>
+<div class="block"><h3 id="book-full">登记本写满以后</h3>
+<div class="body"><p>旧本子收在书架底层，留一年。没还的几行抄到新本子的第一页。</p></div></div>
+</div></details>
+</div>
+</section>
+<footer><p>这一页是组件样例。真实的页面在这里写明以哪份原文为准。</p></footer>
+</main>
+<script>
+// 目录、当前节高亮、细节全部展开 / 收起、导出 PDF。不跑脚本时正文照常可读，只是没有目录。
+(function () {
+  'use strict';
+
+  const main = document.querySelector('main');
+  if (!main) return;
+
+  function element(tag, className, text) {
+    const el = document.createElement(tag);
+    if (className) el.className = className;
+    if (text) el.textContent = text;
+    return el;
+  }
+
+  // 目录要靠 id 跳转。页面作者写了就用他的，没写就补一个不重复的。
+  function ensureId(el, prefix) {
+    let n = 1;
+    while (!el.id) {
+      if (!document.getElementById(prefix + n)) el.id = prefix + n;
+      n += 1;
+    }
+    return el.id;
+  }
+
+  // 小标题里的 <small> 副题和 .tag 标签不进目录。
+  function subheadingText(heading) {
+    const copy = heading.cloneNode(true);
+    copy.querySelectorAll('small, .tag').forEach(function (el) { el.remove(); });
+    return copy.textContent.replace(/\s+/g, ' ').trim();
+  }
+
+  // 一节里的内容小标题。图里和并排小栏里的 h3 只是那一格的名字，不算。
+  function readSubheadings(section) {
+    return Array.from(section.querySelectorAll('h3')).filter(function (heading) {
+      return !heading.closest('figure, .columns') && subheadingText(heading);
+    }).map(function (heading) {
+      return { el: heading, id: ensureId(heading, 'heading-'), title: subheadingText(heading) };
+    });
+  }
+
+  // <main> 下面带标题的 <header> 和 <section> 各算一节。
+  function readSections() {
+    const sections = [];
+    Array.from(main.children).forEach(function (el) {
+      const heading = el.matches('header, section') && el.querySelector('h1, h2');
+      if (!heading) return;
+      const number = el.querySelector('.section-head .number');
+      sections.push({
+        el: el,
+        id: ensureId(el, 'section-'),
+        title: heading.textContent.trim(),
+        number: number ? number.textContent.trim() : '',
+        subs: readSubheadings(el),
+      });
+    });
+    return sections;
+  }
+
+  function link(id, number, title) {
+    const a = element('a');
+    a.href = '#' + id;
+    if (number) a.appendChild(element('span', 'toc-number', number));
+    a.appendChild(element('span', 'toc-title', title));
+    // 长标题在目录里会截断，悬停时看全文。
+    a.title = title;
+    return a;
+  }
+
+  function buildNav(sections) {
+    const nav = element('nav');
+    nav.setAttribute('aria-label', '目录');
+    const list = element('ol', 'toc-list');
+    sections.forEach(function (section) {
+      const item = element('li');
+      item.appendChild(link(section.id, section.number, section.title));
+      if (section.subs.length) {
+        const subs = element('ol', 'toc-subs');
+        section.subs.forEach(function (sub) {
+          const row = element('li');
+          row.appendChild(link(sub.id, '', sub.title));
+          subs.appendChild(row);
+        });
+        item.appendChild(subs);
+      }
+      list.appendChild(item);
+    });
+    nav.appendChild(list);
+    return nav;
+  }
+
+  // 页面里没有折叠区就不放按钮。
+  function buildToggle(details) {
+    const button = element('button', 'toggle-details');
+    button.type = 'button';
+    button.hidden = details.length === 0;
+    return button;
+  }
+
+  // 登记脚本在页面旁边生成过 PDF，就打开那一份。文件名在它注入的数据里，没生成时没有这一项。
+  function pageData() {
+    try { return JSON.parse(document.getElementById('fpa-data').textContent) || {}; } catch (e) { return {}; }
+  }
+
+  // 本地打开时用绝对路径，Agent 在哪个目录都找得到。Windows 的路径去掉盘符前的斜杠。
+  function pagePath() {
+    if (location.protocol !== 'file:') return pageData().page || location.href;
+    return decodeURIComponent(location.pathname).replace(/^\/(?=[A-Za-z]:)/, '');
+  }
+
+  // 页面自己写不了文件，给一段话让用户贴给 Agent 去导出。
+  function askForPdf() {
+    const box = element('dialog', 'pdf-ask');
+    // 里面的文字不是正文，不接受批注。
+    box.setAttribute('data-no-annotate', '');
+    box.setAttribute('aria-label', '导出 PDF');
+    const text = element('textarea');
+    text.readOnly = true;
+    text.rows = 3;
+    text.value = '请用 ldt-review-page 导出 PDF：`' + pagePath() + '`';
+    const copy = element('button', 'pdf-copy', '复制');
+    const close = element('button', 'pdf-close', '关闭');
+    copy.type = close.type = 'button';
+    copy.addEventListener('click', async function () {
+      let done = false;
+      try { await navigator.clipboard.writeText(text.value); done = true; } catch (e) {
+        text.select();
+        try { done = document.execCommand('copy'); } catch (e2) { done = false; }
+      }
+      if (!done) text.select();
+      copy.textContent = done ? '已复制' : '没复制成，请手动复制';
+    });
+    close.addEventListener('click', function () { box.close(); });
+    box.addEventListener('close', function () { box.remove(); });
+    const buttons = element('p', 'pdf-buttons');
+    buttons.append(copy, close);
+    box.append(element('p', '', '这一版还没有 PDF。把下面这段话贴给 Agent 就会生成，生成后刷新本页，再点「导出 PDF」就能打开。'), text, buttons);
+    document.body.appendChild(box);
+    box.showModal();
+    text.select();
+  }
+
+  function buildExport() {
+    const button = element('button', 'export-pdf', '导出 PDF');
+    button.type = 'button';
+    button.addEventListener('click', function () {
+      const name = pageData().pdf;
+      if (name) window.open(encodeURIComponent(name), '_blank');
+      else askForPdf();
+    });
+    return button;
+  }
+
+  const details = Array.from(main.querySelectorAll('details'));
+
+  // 纸上点不开折叠区，打印前全部展开，打印完把原来收起的收回去。
+  // 从浏览器菜单打印、登记脚本导出时也走这里。
+  let unfolded = [];
+  window.addEventListener('beforeprint', function () {
+    details.forEach(function (el) {
+      if (el.open) return;
+      el.open = true;
+      unfolded.push(el);
+    });
+  });
+  window.addEventListener('afterprint', function () {
+    unfolded.forEach(function (el) { el.open = false; });
+    unfolded = [];
+  });
+
+  const sections = readSections();
+  if (!sections.length) return;
+
+  // 宽屏的左侧目录和窄屏的顶部条各有一份目录，由样式决定显示哪一份。
+  const side = element('aside', 'toc');
+  const sideHead = element('div', 'toc-head');
+  sideHead.append(element('b', '', '目录'), buildToggle(details), buildExport());
+  side.append(sideHead, buildNav(sections));
+
+  const bar = element('div', 'topbar');
+  const menu = element('details');
+  const summary = element('summary', '', '目录');
+  const barSection = element('span', 'topbar-section');
+  summary.appendChild(barSection);
+  menu.append(summary, buildNav(sections));
+  bar.append(menu, buildToggle(details), buildExport());
+
+  // 目录重复正文的标题，不让批注落在上面。
+  [side, bar].forEach(function (el) { el.setAttribute('data-no-annotate', ''); });
+  document.body.insertBefore(side, main);
+  document.body.insertBefore(bar, main);
+  document.body.classList.add('with-toc');
+
+  // ── 全部展开 / 收起 ──
+  const buttons = [side, bar].map(function (el) { return el.querySelector('.toggle-details'); });
+
+  function allOpen() {
+    return details.every(function (el) { return el.open; });
+  }
+  function updateButtons() {
+    buttons.forEach(function (button) { button.textContent = allOpen() ? '细节全部收起' : '细节全部展开'; });
+  }
+  buttons.forEach(function (button) {
+    button.addEventListener('click', function () {
+      const open = !allOpen();
+      details.forEach(function (el) { el.open = open; });
+      updateButtons();
+    });
+  });
+  // 读者单独开合某一个时，按钮上的字要跟着变，各小节的位置也变了。
+  details.forEach(function (el) {
+    el.addEventListener('toggle', function () { updateButtons(); requestMark(); });
+  });
+  updateButtons();
+
+  // ── 当前节高亮 ──
+  let marked = '';
+  let waiting = false;
+  // 刚从目录里点的那一项，读者自己滚动之前都高亮它。
+  // 小节很短或者靠近页尾时，按位置会算到别的小节。
+  let picked = null;
+
+  // 顶边已经越过 y 的最后一个；都没越过就是 null。收起的折叠区里的不算。
+  function lastAbove(items, y) {
+    let found = null;
+    items.forEach(function (item) {
+      if (item.el.checkVisibility() && item.el.getBoundingClientRect().top <= y) found = item;
+    });
+    return found;
+  }
+
+  function markCurrent() {
+    waiting = false;
+    // 页尾的节和小节可能很短，顶边到不了上面那条线，滚到底就算到了最后一个。
+    const page = document.documentElement;
+    const canScroll = page.scrollHeight > window.innerHeight;
+    const atBottom = canScroll && window.scrollY + window.innerHeight >= page.scrollHeight - 2;
+    const y = atBottom ? window.innerHeight : Math.min(window.innerHeight * 0.3, 160);
+    const section = picked ? picked.section : lastAbove(sections, y) || sections[0];
+    const sub = picked ? picked.sub : lastAbove(section.subs, y);
+
+    const key = section.id + '/' + (sub ? sub.id : '');
+    if (key === marked) return;
+    marked = key;
+    barSection.textContent = (section.number + ' ' + section.title).trim();
+    document.querySelectorAll('.toc-list').forEach(function (list) {
+      Array.from(list.children).forEach(function (item, index) {
+        item.classList.toggle('current', sections[index] === section);
+      });
+      list.querySelectorAll('a').forEach(function (a) {
+        const id = a.getAttribute('href').slice(1);
+        if (id === section.id || (sub && id === sub.id)) a.setAttribute('aria-current', 'true');
+        else a.removeAttribute('aria-current');
+      });
+    });
+    keepInView(side);
+  }
+
+  // 目录可能比屏幕高，保证高亮的那一项看得见。小节和它所在的节都高亮时，看小节。
+  function keepInView(scroller) {
+    const height = scroller.clientHeight;
+    if (!height) return;
+    const item = Array.from(scroller.querySelectorAll('a[aria-current]')).pop();
+    const box = item.getBoundingClientRect();
+    const top = box.top - scroller.getBoundingClientRect().top;
+    if (top < 60 || top + box.height > height - 20) scroller.scrollTop += top - height * 0.35;
+  }
+
+  function requestMark() {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(markCurrent);
+  }
+  window.addEventListener('scroll', requestMark, { passive: true });
+  window.addEventListener('resize', requestMark);
+  ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach(function (type) {
+    window.addEventListener(type, function () { picked = null; }, { passive: true });
+  });
+  markCurrent();
+
+  // ── 点目录 ──
+  // 目标在收起的折叠区里时先展开，浏览器随后才跳得过去。
+  function openFolds(el) {
+    for (let fold = el.closest('details'); fold; fold = fold.parentElement.closest('details')) fold.open = true;
+  }
+
+  function onPick(event) {
+    const a = event.target.closest('.toc-list a');
+    if (!a) return;
+    const id = a.getAttribute('href').slice(1);
+    sections.forEach(function (section) {
+      if (section.id === id) picked = { section: section, sub: null };
+      section.subs.forEach(function (sub) {
+        if (sub.id === id) picked = { section: section, sub: sub };
+      });
+    });
+    openFolds(document.getElementById(id));
+    menu.open = false;
+    requestMark();
+  }
+  side.addEventListener('click', onPick);
+  bar.addEventListener('click', onPick);
+  menu.addEventListener('toggle', function () {
+    if (menu.open) keepInView(menu.querySelector('nav'));
+  });
+})();
+</script>
+</body>
+</html>

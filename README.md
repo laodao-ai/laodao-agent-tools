@@ -1,6 +1,122 @@
-# laodao-agent-tools
+# 老刀 Agent 工程工具包
 
-检查 Agent 工程做得怎么样的一组工具。现在有一个：`laodao-skill-checkup`，评估一个 Agent Skill 的质量，出一份报告。另有 `laodao-agent-tools-upgrade`，用来升级。
+Laodao Agent Engineering Toolkit，仓库和插件名 `laodao-agent-toolkit`，原名 `laodao-agent-tools`。
+
+一组给 AI 编程 Agent 用的 Skill，共 13 个，名字都以 `ldt-` 开头。支持 Claude Code 和 Codex。分两类：
+
+- **通用工具**：检查、记录、问别的模型、出审阅页。每个都能单独用，任何项目都行。
+- **多 Bot 工作流**：从明确需求到排 roadmap，一步一步把项目定下来，每一步由你批准。
+
+## 有哪些 Skill
+
+### 通用工具（`tools/`）
+
+| Skill | 做什么 | 对 Agent 怎么说 |
+|---|---|---|
+| [ldt-init](tools/ldt-init/SKILL.md) | 给项目配置工具包：按项目情况推荐 Skill 并装进项目，写好目录和通用约定 | 「初始化这个项目」 |
+| [ldt-skill-checkup](tools/ldt-skill-checkup/SKILL.md) | 评估一个 Agent Skill 写得好不好，出一份带原文和依据的报告 | 「检查一下 `path/to/my-skill` 这个 Skill」 |
+| [ldt-lint](tools/ldt-lint/SKILL.md) | 检查 Markdown、JSON、YAML、Python 和 Shell 文件 | 「用 ldt-lint 检查 `docs/`」 |
+| [ldt-comment-check](tools/ldt-comment-check/SKILL.md) | 找过期的、多余的和漏写的代码注释，只出意见 | 「检查一下这次改动的注释」 |
+| [ldt-issues](tools/ldt-issues/README.md) | 在项目的 `.ldt/issues/` 里登记、核实和关闭问题 | 「把这个问题登记下来」 |
+| [ldt-env-guard](tools/ldt-env-guard/README.md) | 拦住 Agent 读写 `.env` 这类含密钥的文件 | 「装上 env 守卫」 |
+| [ldt-agent-run](tools/ldt-agent-run/SKILL.md) | 把同一个问题同时交给 Claude Code、Codex 和 Antigravity，各收一份答案 | 「让几个模型都看看这份方案」 |
+| [ldt-review-page](tools/ldt-review-page/SKILL.md) | 把报告或方案做成一页 HTML，可以划选写意见，可以导出 PDF | 「把这份方案做成方便 review 的页面」 |
+| [ldt-upgrade](tools/ldt-upgrade/SKILL.md) | 升级全局安装，再更新当前项目 | 「升级 laodao-agent-toolkit」 |
+
+### 多 Bot 工作流（`workflow/`）
+
+按先后用。每一步写好文档、出一份报告，你批准后才进下一步。文档都在项目的 `.ldt/` 里。
+
+| 顺序 | Skill | 做什么 | 写出什么 |
+|---|---|---|---|
+| 1 | [ldt-requirements](workflow/skills/ldt-requirements/SKILL.md) | 和你谈清做什么、不做什么 | `spec.md` |
+| 2 | [ldt-top-design](workflow/skills/ldt-top-design/SKILL.md) | 三家模型各做一份，比较后分好模块、定下技术路线 | `design.md` |
+| 3 | [ldt-roadmap](workflow/skills/ldt-roadmap/SKILL.md) | 排先后，定每一项怎么做，之后跟踪进度 | `roadmap.md` |
+| 4 | [ldt-spike](workflow/skills/ldt-spike/SKILL.md) | 把没把握的事先试出结论 | `tasks/<编号>/` |
+
+文档的格式和规则见[模板说明](workflow/templates/README.md)。
+
+**工作流还在试用。** 这四步只在一个项目上走过，`ldt-spike` 只做完一项。写代码和验收还没有专门的 Skill。以后格式可能会变。
+
+## 安装
+
+需要 Git、Python 3.9 以上和 Bash。Windows 在 Git Bash 里跑。
+
+### 1. 每台电脑装一次
+
+```sh
+git clone https://github.com/laodao-ai/laodao-agent-toolkit.git ~/.skills/laodao-agent-toolkit
+bash ~/.skills/laodao-agent-toolkit/setup.sh
+```
+
+全局只装两个入口：`ldt-init` 和 `ldt-upgrade`。Claude Code 和 Codex 一次装好，装到 `~/.claude/skills` 和 `~/.agents/skills`。已经有同名的 Skill 时不覆盖，会列出来。
+
+### 2. 每个项目初始化一次
+
+在项目里开一个新会话，对 Agent 说「初始化这个项目」。`ldt-init` 先看项目情况，推荐装哪几个 Skill、改哪些文件，你确认后才写：
+
+- 选中的 Skill 复制到项目的 `.claude/skills` 和 `.agents/skills`。
+- `.gitignore` 加上 `/.runs/` 和 `/.worktree/`。
+- `AGENTS.md` 末尾加一段[通用约定](tools/ldt-init/references/project-rules.md)。
+
+它不提交。你提交以后，别人克隆下来就能用，不用装工具包。以后要加装或去掉，也对它说。
+
+### 升级
+
+在项目里说「升级 laodao-agent-toolkit」。它先升全局，再更新这个项目里已经装的 Skill，告诉你这次改了什么。
+
+- 别的项目还是旧版的，会列出来。说「都更新」，就逐个更新。
+- 你改过的副本不覆盖，有没提交改动的项目会跳过，都会列出来。
+- 更新后的文件要你自己提交。
+
+### 别的装法
+
+**想在所有项目里都能用**，把名字写在后面，装到全局。`--all` 装全部：
+
+```sh
+bash ~/.skills/laodao-agent-toolkit/setup.sh ldt-skill-checkup ldt-agent-run
+```
+
+**不经过对话，直接装进一个项目**：
+
+```sh
+bash ~/.skills/laodao-agent-toolkit/setup.sh --project <你的项目> ldt-lint ldt-issues
+```
+
+**按插件装**，13 个一起装到全局，不能只选几个。Claude Code 2.1.275 以上，在对话里输入：
+
+```
+/plugin install laodao-agent-toolkit --marketplace laodao-ai/laodao-agent-toolkit
+```
+
+Codex，在终端里运行：
+
+```sh
+codex plugin marketplace add laodao-ai/laodao-agent-toolkit
+codex plugin add laodao-agent-toolkit@laodao-agent-toolkit
+```
+
+### 从 laodao-agent-tools 升级
+
+| 以前怎么装的 | 现在怎么做 |
+|---|---|
+| `setup.sh` | 说「升级 laodao-agent-tools」。原来的克隆目录和远端地址不用改。检查工具会留在全局，另外装上 `ldt-init` |
+| 插件 | 先卸掉旧名插件，再装新名的 |
+| 手工拷贝 | 把旧目录移走，再用 `setup.sh` 装 |
+
+检查工具原名 `laodao-skill-checkup`，现在叫 `ldt-skill-checkup`。如果新名字已被别的 Skill 占用，安装会停在那一处，返回 1，并尽量保留旧版。把占用的移走，再跑一次 `setup.sh`。
+
+## 用之前要知道的
+
+| Skill | 要先准备 | 会影响什么 |
+|---|---|---|
+| ldt-agent-run、ldt-top-design | 登录 `claude`、`codex`、`agy`，至少两家 | 材料会发给这几家厂商，用掉各家的额度 |
+| ldt-env-guard | 无。不支持 Windows | 安装守卫时改 Agent 的全局配置，所有项目都生效。它防误读，不是安全边界。去掉这个 Skill 之前，先让它卸载守卫，否则守卫还在 |
+| ldt-review-page | 检查页面和导出 PDF 要有 Chrome、Edge 或 Chromium | 只写你指定的页面 |
+| ldt-lint、ldt-skill-checkup | 基础检查不用准备。外部检查器要 Python 3.10 以上，[初始化一次](docs/skill-checkup.md#初始化可选工具) | 初始化时才下载，平时不联网 |
+| 工作流的四个 | `ldt-top-design` 见第一行 | 在项目里建 `.ldt/`，要提交。原始输出放 `.runs/`，不提交 |
+
+## ldt-skill-checkup
 
 报告说清三件事：哪些做得不好、怎么改、先改什么；哪些做得好；哪些没查。每条意见都指到原文的行号，写明依据哪条规则。
 
@@ -12,94 +128,18 @@
 
 完整的样子见 [`docs/examples/`](docs/examples/)：一个合成的小 Skill，和它的报告（[Markdown](docs/examples/sort-list.md)、[HTML](docs/examples/sort-list.html)，HTML 下载后用浏览器打开）。
 
-## 查什么
+一共 34 条规则，14 条由脚本查，20 条由模型判断。29 条给出公开资料的网址和原文，另外 5 条是本工具从使用中归纳的，规则里写明了。
 
-分六块。前四块是四级，一级一级做到；后两块每一级都要顾到。
+它只出报告，不改被查的 Skill，不联网，也不执行被查 Skill 里的脚本。它不是完整的安全扫描，没发现不等于安全。详细用法见[使用说明](docs/skill-checkup.md)。
 
-| 块 | 看什么 |
-|---|---|
-| 第一级 写清楚 | 合规范，名字和描述写清做什么、什么时候用，没有空话和用不上的内容 |
-| 第二级 定松紧 | 常规任务给方向，容易出错的步骤写具体，禁令有理由 |
-| 第三级 交脚本守边界 | 每次必须一致的事交给脚本，脚本不读源码就会用、算出来是对的，不往自己目录里写 |
-| 第四级 能验证 | 有题考过，题分得出好坏，该用时用上了，结果不用返工，花得值 |
-| 安全 | 有没有隐藏字符和写死的密钥，会不会瞒着用户、执行下载来的东西、碰凭据、放行全部命令 |
-| 可移植 | 换一家 Agent 会不会失效 |
+## 验证到哪里
 
-一共 35 条规则，17 条由脚本查，18 条由模型判断。30 条给出公开资料的网址和原文，另外 5 条是本工具从使用中归纳的，规则里写明了。
+- macOS 上测过安装、升级和各个工具的脚本。Linux 和 Windows 没有在真机上跑过。
+- `ldt-init` 在 Claude Code 和 Codex 里各走过一遍：推荐、确认、写入、再跑一次没有变化。
+- Codex 0.180.0 上，用插件装过，点名和自然说法都能用上 `ldt-skill-checkup`。其余的只确认过能被发现，没有逐个在插件会话里用过。
+- 从公开仓安装 Codex 插件，还没验证。
 
-## 安装
-
-要有 Python 3.9 以上，只用标准库，不用装别的包。三种装法选一种。
-
-### 克隆仓库，跑 setup.sh
-
-Claude Code 和 Codex 一次装好，以后能用一句话升级：
-
-```sh
-git clone https://github.com/laodao-ai/laodao-agent-tools.git ~/.skills/laodao-agent-tools
-bash ~/.skills/laodao-agent-tools/setup.sh
-```
-
-它在 `~/.claude/skills` 和 `~/.agents/skills` 里建软链接，指回这个仓库。Windows 上在 Git Bash 里跑，改为复制。已经有同名的 Skill 时不覆盖，会列出来。
-
-升级时对 Agent 说「升级 laodao-agent-tools」。它更新这个仓库，重新装一遍，告诉你这次改了什么。仓库里有你自己的改动时，它停下来，不动你的东西。
-
-### 拷贝一个目录
-
-不改任何设置。把 `skills/laodao-skill-checkup/` 拷到 Agent 找 Skill 的地方：
-
-```sh
-git clone https://github.com/laodao-ai/laodao-agent-tools.git
-
-# Claude Code：只在某个项目里用
-mkdir -p <你的项目>/.claude/skills
-cp -R laodao-agent-tools/skills/laodao-skill-checkup <你的项目>/.claude/skills/
-
-# Codex：只在某个项目里用
-mkdir -p <你的项目>/.agents/skills
-cp -R laodao-agent-tools/skills/laodao-skill-checkup <你的项目>/.agents/skills/
-```
-
-想在所有项目里用，把 `<你的项目>` 换成 `~`。
-
-### 按插件装
-
-会在 Agent 的设置里记下这个插件，以后可以跟着更新。
-
-Claude Code，2.1.275 以上，在对话里输入：
-
-```
-/plugin install laodao-agent-tools --marketplace laodao-ai/laodao-agent-tools
-```
-
-Codex，先在终端里加上这个来源，再到插件目录里选它安装：
-
-```sh
-codex plugin marketplace add laodao-ai/laodao-agent-tools
-```
-
-Codex 0.180.0 上装得上，还没在会话里实际用过。有问题就换成前两种办法。
-
-## 怎么用
-
-对 Agent 说：
-
-- 「检查一下 `path/to/my-skill` 这个 Skill」
-- 「`my-skill` 为什么这么慢？」
-- 「评估 `skills/` 下的这些 Skill」
-
-它跑脚本、读文件、逐条判断，本机有这个 Skill 的使用记录、或者你给了跑过的评测结果时，也一起看。最后给你总评、结论和两个文件的路径：Markdown 报告和 HTML 页面。
-
-在页面上划选文字可以写意见，复制后粘回对话，它照着改报告。
-
-详细用法见 [使用说明](docs/skill-checkup.md)。
-
-## 不做什么
-
-- 只出报告，不改被查的 Skill。
-- 检查时不联网。
-- 不执行被查 Skill 里的脚本。
-- 不做完整的安全扫描。没发现，不等于安全。
+产品版本看发布标签和两份插件清单。单个 Skill 的 `metadata.version` 只作说明。
 
 ## 许可证
 

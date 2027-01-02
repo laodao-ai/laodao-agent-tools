@@ -1,15 +1,15 @@
 {
-  "name": "laodao-agent-tools",
-  "description": "检查 Agent 工程做得怎么样的一组工具",
+  "name": "laodao-agent-toolkit",
+  "description": "老刀 Agent 工程工具包",
   "owner": {
     "name": "laodao-ai",
     "url": "https://github.com/laodao-ai"
   },
   "plugins": [
     {
-      "name": "laodao-agent-tools",
+      "name": "laodao-agent-toolkit",
       "source": "./",
-      "description": "评估 Agent Skill，出一份带原文和依据的报告"
+      "description": "一组给 AI 编程 Agent 用的 Skill：检查 Skill、文件和代码注释，记录问题，守住密钥文件，同时问几家模型，出审阅页，以及从需求到 roadmap 的多 Bot 工作流。"
     }
   ]
 }

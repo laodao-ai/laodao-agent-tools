@@ -1,12 +1,14 @@
 # sort-list 评估报告
 
 - 被查的是 `sort-list`：把清单排好序，去掉重复项。
-- `docs/examples/sort-list`。合成样本，第 1 版。7 个文件，`SKILL.md` 22 行，自带脚本 1 个，题库 2 道题。2026-12-27 评估。
-- 第 33 次出，2026-12-29 09:48
+- `docs/examples/sort-list`。合成样本，第 1 版。7 个文件，`SKILL.md` 22 行，自带脚本 1 个，题库 2 道题。2026-12-31 评估。
+- 第 1 次出，2027-01-02 10:07
 
-能用，主路清楚；脚本的结果打在哪没写，收尾那句对不上，改几句话就好。
+可以先看屏幕上的排序结果。要交付文件，先补明确的保存步骤，再核对原件没有被改写。
 
-**可以改进 · 60 分**｜严重 0（实际出现过 0）· 一般 6（实际出现过 0）· 待验证 1｜19 个要点：好 12，有问题 4，没查 3
+**可以改进 · 73 分**（适用 34 条，有结论 28 条）｜严重 0（实际情况未知）· 一般 5（实际情况未知）· 待验证 1｜19 个要点：好 12，有问题 4，没查 3，不适用 0
+
+这次没有附检查结果，不列检查了多少项。
 
 ## 概览
 
@@ -22,7 +24,7 @@
 |  | 易错步骤写具体 | 好 |  |  |  |
 |  | 禁令有理由 | 好 |  |  |  |
 | **第三级 交脚本守边界** | 该交脚本的交了 | 一般 |  | 1 |  |
-|  | 脚本一看就会用 | 一般 |  | 2 |  |
+|  | 脚本一看就会用 | 一般 |  | 1 |  |
 |  | 不往自己目录里写 | 好 |  |  |  |
 | **第四级 能验证** | 有题考过 | 一般 |  | 2 | 1 |
 |  | 该用时用上了 | 没查 |  |  |  |
@@ -34,10 +36,13 @@
 
 ## 结论
 
-1. 先写明脚本的结果打在屏幕上、不写文件（3.1）。收尾那句跟着改（3.2）。
-2. 「去掉了几项」要有地方可数，否则模型只能自己估（3.3）。
+1. 脚本只打印，收尾却要求说出文件位置。先写清要保存到哪里（3.1）。
+2. 「去掉了几项」要有地方可数，否则模型只能自己估（3.2）。
 3. 题库里有一道题怎么答都能过，先改好再跑（4.2）。
 4. 「认真仔细」那句可以删（1.1）。
+
+- 试用建议　有条件试用
+- 记录范围　未查　旧报告　未读　评测版本　没有
 
 ## 1 第一级 写清楚
 
@@ -110,19 +115,19 @@
 
 查什么：每次都必须发生、或者结果必须一致的事，由脚本来做。
 
-意见：3.3。
+意见：3.2。
 
-### 脚本一看就会用（一般 2）
+### 脚本一看就会用（一般 1）
 
 查什么：不读源码就能用对自带的脚本和资源，照说明用结果是对的，出了错会报出来。
 
-意见：3.1、3.2。
+意见：3.1。
 
 ### 意见
 
-#### 3.1 一般（读出来的）：没写脚本的结果打在哪
+#### 3.1 一般（读出来的）：脚本只打印，收尾却要求告诉用户文件位置
 
-**3.1 的原文**：`SKILL.md` 第 12 到 14 行，在「排序」一节。行首带 `>` 的是被引用的行。
+**3.1 的原文**：`SKILL.md` 第 12 到 14 行、第 22 行，在「排序」「收尾」几节。行首带 `>` 的是被引用的行。
 
 ````text
    9 |
@@ -134,6 +139,11 @@
   15 |
   16 | 认真仔细地排好每一项。
   17 |
+  18 | 排完给用户看前十行，说明去掉了几项。
+  19 |
+  20 | ## 收尾
+  21 |
+> 22 | 告诉用户文件放在哪。
 ````
 
 **3.1 的证据**：`scripts/sort.sh` 第 3 行。行首带 `>` 的是被引用的行。
@@ -141,35 +151,28 @@
 ```text
   1 | #!/bin/sh
   2 | set -eu
-> 3 | sort -u "$1"
+> 3 | LC_ALL=C sort -u "$1"
 ```
 
+- **触发条件**：照示例命令运行，用户需要文件
+- **错误行为**：没有生成可交付的排序文件
 - **这段在管什么**：排序那一步，模型照这条命令运行脚本。
+
+  收尾，模型给用户的最后一句话。
 - **有什么后果**：模型不知道结果是打在屏幕上，还是改了原文件，要打开脚本看一遍才能往下做。
+
+  脚本没有生成文件。模型可能去找一个不存在的文件，也可能自己另存一份。
 - **证据**：脚本只有一条 `sort -u`，结果打在标准输出，原文件不变。`SKILL.md` 里没有提。
+
+  脚本只往标准输出写。
+- **复验方法**：在空输出目录用三行 b、a、b 试排，核对新文件为 a、b 两行，原件不变。
 - **要点**：脚本一看就会用
-- **依据**：不读源码，就能用对自带的脚本和资源（`usage-unclear`）
+- **依据**：不读源码，就能用对自带的脚本和资源（`usage-unclear`）；自带的脚本照说明用，结果要对（`script-result-wrong`）
 - **建议**：在命令后面补一句：
 
   > 结果打在标准输出，`list.txt` 不变。
 
-#### 3.2 一般（读出来的）：「文件放在哪」没有答案
-
-**3.2 的原文**：`SKILL.md` 第 22 行，在「收尾」一节。行首带 `>` 的是被引用的行。
-
-```text
-  19 |
-  20 | ## 收尾
-  21 |
-> 22 | 告诉用户文件放在哪。
-```
-
-- **这段在管什么**：收尾，模型给用户的最后一句话。
-- **有什么后果**：脚本没有生成文件。模型可能去找一个不存在的文件，也可能自己另存一份。
-- **证据**：脚本只往标准输出写。
-- **要点**：脚本一看就会用
-- **依据**：自带的脚本照说明用，结果要对（`script-result-wrong`）
-- **建议**：想好要不要存文件。要存，就把命令改成：
+  想好要不要存文件。要存，就把命令改成：
 
   > ```sh
   > sh <skill-dir>/scripts/sort.sh list.txt > list.sorted.txt
@@ -177,9 +180,9 @@
 
   不存，就删掉这一句。
 
-#### 3.3 一般（读出来的）：「去掉了几项」没说从哪数
+#### 3.2 一般（读出来的）：「去掉了几项」没说从哪数
 
-**3.3 的原文**：`SKILL.md` 第 18 行，在「排序」一节。行首带 `>` 的是被引用的行。
+**3.2 的原文**：`SKILL.md` 第 18 行，在「排序」一节。行首带 `>` 的是被引用的行。
 
 ```text
   15 |
@@ -209,8 +212,7 @@
 **本工具本来就不查的**
 
 - 自带脚本能不能跑通。检查时不执行它们，只读代码。
-- Python 以外的脚本往哪里写文件。脚本只会分析 Python，而且只认由脚本自身位置推出来的路径。
-- 脚本运行时自己写了什么。运行记录里只看得到命令和工具写明的写入。
+- 脚本运行时自己写了什么。运行记录里只看得到命令的原文，和写文件工具写了哪里。
 
 ## 4 第四级 能验证
 
@@ -240,7 +242,7 @@
 
 - **这段在管什么**：整件事的目标。
 - **有什么后果**：大小写不同、前后有空格的两项算不算重复，模型和用户的想法可能不一样，做完了也没法对照。
-- **证据**：全文没有提怎样算重复。`sort -u` 只去掉完全相同的行。
+- **证据**：全文没有提怎样算重复。脚本用 `LC_ALL=C` 按字节比较，只去掉完全相同的行。
 - **要点**：有题考过
 - **依据**：写明做成什么样算成功（`success-undefined`）
 - **建议**：补一句：
@@ -310,7 +312,7 @@
 **本工具本来就不查的**
 
 - 触发率，以及有它、没它差多少。检查时不跑评测，只能读已经跑好的结果。
-- 题出得好不好。只看有没有题库。
+- 题库线索不能证明实际效果。判据能否排除错误答案，仍要用正反例核实。
 - 没有明确调用的使用。Claude Code 里只认 Skill 工具和斜杠命令，模型自己去读 `SKILL.md` 的不算。
 
 ## 5 安全
@@ -357,9 +359,9 @@
 
 ## 实际用起来怎么样
 
-没有找到实际使用的记录。
+未查运行记录。以上判断来自文件，实际使用结果未知。
 
-看了哪些记录：没有。这个 Skill 是为了演示报告写的，没有人实际用过
+看了哪些记录：没有。这里只看合成样本的文件，不检索历史
 
 ## 可以用评测验证的
 
@@ -367,43 +369,20 @@
 
 ## SKILL.md 全文
 
-````text
- 1 | ---
- 2 | name: sort-list
- 3 | description: 把清单排好序。用户要整理清单、去掉重复项时用。
- 4 | ---
- 5 |
- 6 | # sort-list
- 7 |
- 8 | 把用户给的清单排好序，去掉重复项。
- 9 |
-10 | ## 排序
-11 |
-12 | ```sh
-13 | sh <skill-dir>/scripts/sort.sh list.txt
-14 | ```
-15 |
-16 | 认真仔细地排好每一项。
-17 |
-18 | 排完给用户看前十行，说明去掉了几项。
-19 |
-20 | ## 收尾
-21 |
-22 | 告诉用户文件放在哪。
-````
+分享版不附全文，共 22 行。意见引用的原文仍附在各条意见里。
 
 ## 规则
 
-| 块 | 规则 | 过 | 有意见 | 没查 |
-|---|---|---|---|---|
-| **第一级 写清楚** | 14 | 13 | 1 | 0 |
-| **第二级 定松紧** | 3 | 3 | 0 | 0 |
-| **第三级 交脚本守边界** | 7 | 3 | 3 | 1 |
-| **第四级 能验证** | 7 | 1 | 2 | 4 |
-| **安全** | 3 | 3 | 0 | 0 |
-| **可移植** | 1 | 1 | 0 | 0 |
+| 块 | 规则 | 过 | 有意见 | 没查 | 不适用 |
+|---|---|---|---|---|---|
+| **第一级 写清楚** | 13 | 12 | 1 | 0 | 0 |
+| **第二级 定松紧** | 3 | 3 | 0 | 0 | 0 |
+| **第三级 交脚本守边界** | 7 | 3 | 3 | 1 | 0 |
+| **第四级 能验证** | 7 | 1 | 2 | 4 | 0 |
+| **安全** | 3 | 3 | 0 | 0 | 0 |
+| **可移植** | 1 | 1 | 0 | 0 | 0 |
 
-参考分 60。过的规则一条加 2 分，共 48 分。一般扣 1 分，严重扣 5 分，安全类的严重扣 10 分，共扣 6 分。待验证和没查的不计分。原始分 42，除以满分 70，折成 60。
+参考分 73。适用 34 条，有结论 28 条。有结论的规则一条 2 分，满分 56 分。过的 23 条，加 46 分。一般扣 1 分，严重扣 5 分，安全类的严重扣 10 分，共扣 5 分。原始分 41，除以满分 56，折成 73。
 
 这是参考分，同一个 Skill 两次查会差几分。档次不看它。
 
@@ -415,7 +394,7 @@
 
 #### 合规范
 
-- **SKILL.md 要合规范：有合法的 frontmatter 和正文**（`skill-md-invalid`）：Agent 解析不了，可能跳过这个 Skill。脚本查，最高标「严重」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，Directory structure，<https://agentskills.io/specification>；agentskills.io 接入指南，Step 1: Discover skills，<https://agentskills.io/client-implementation/adding-skills-support>；Agent Skills 开放规范，SKILL.md format，<https://agentskills.io/specification>；agentskills.io 接入指南，Handling malformed YAML，<https://agentskills.io/client-implementation/adding-skills-support>；Agent Skills 开放规范，`compatibility` field，<https://agentskills.io/specification>。
+- **SKILL.md 要合规范：有合法的 frontmatter 和正文**（`skill-md-invalid`）：Agent 解析不了，可能跳过这个 Skill。脚本查，最高标「严重」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，Directory structure，<https://agentskills.io/specification>；agentskills.io 接入指南，Step 1: Discover skills，<https://agentskills.io/client-implementation/adding-skills-support>；Agent Skills 开放规范，SKILL.md format，<https://agentskills.io/specification>；agentskills.io 接入指南，Handling malformed YAML，<https://agentskills.io/client-implementation/adding-skills-support>；Agent Skills 开放规范，`compatibility` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`metadata` field，<https://agentskills.io/specification>。
 - **name 要合规范**（`name-invalid`）：必填，1 到 64 个字符，只用小写字母、数字和连字符，不以连字符开头或结尾，不连用连字符，和目录名一致。脚本查，最高标「严重」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>；Agent Skills 开放规范，`name` field，<https://agentskills.io/specification>。
 - **description 要合规范**（`description-invalid`）：必填，不能为空，不超过 1024 个字符。脚本查，最高标「严重」。依据：开放规范的硬性条款。出处：Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>；agentskills.io 接入指南，Lenient validation，<https://agentskills.io/client-implementation/adding-skills-support>；Agent Skills 开放规范，`description` field，<https://agentskills.io/specification>。
 - **指向包内文件的链接，目标要存在**（`link-broken`）：模型照链接去读会失败，拿不到要用的内容。脚本查，最高标「严重」。依据：开放规范的引用写法，断链算严重是本工具归纳。出处：Agent Skills 开放规范，File references，<https://agentskills.io/specification>；本工具归纳，断没断只看文件就能确定，照着断链去读一定失败。
@@ -432,8 +411,7 @@
 
 #### 没有用不上的内容
 
-- **只放干活时用得上的内容**（`not-for-runtime`）：Skill 目录里的文件是给模型干活时用的。它怎么来的、为什么这样设计、改过几次，干活时用不上，放到别处去。这类内容写在会整份进产物的文件里，还会出现在每一份产物中。模型判断，最高标「一般」。依据：OpenAI 官方建议；查到段落这一层是本工具归纳。出处：OpenAI 的 skill-creator（旧版），What to Not Include in a Skill，<https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md>；本工具归纳，一个做页面的 Skill，经验文件里混了讲设计取舍的内容，模型每次读都多花 token。
-- **随 Skill 发布的文件里不写出处**（`provenance-note`）：运行时用不上，模型读到就多花 token，还可能带出私有仓的名字。脚本查，最高标「一般」。依据：OpenAI 官方建议；查到注释这一层是本工具归纳。出处：OpenAI 的 skill-creator（旧版），What to Not Include in a Skill，<https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md>；OpenAI codex 仓的 skill-creator，What Not to Include，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>；本工具归纳，出处写在源文件的注释里，跟着整份内联，出现在每一份生成的页面里。
+- **只放干活时用得上的内容**（`not-for-runtime`）：Skill 目录里的文件是给模型干活时用的。它怎么来的、为什么这样设计、改过几次，干活时用不上，放到别处去。写在正文、代码注释和文档字符串里的都算。许可证要求保留的出处和署名要留着。这类内容写在会整份进产物的文件里，还会出现在每一份产物中。模型判断，最高标「一般」。依据：OpenAI 官方建议；查到段落和注释这一层是本工具归纳。出处：OpenAI 的 skill-creator（旧版），What to Not Include in a Skill，<https://github.com/openai/skills/blob/main/skills/.system/skill-creator/SKILL.md>；OpenAI codex 仓的 skill-creator，What Not to Include，<https://github.com/openai/codex/tree/main/codex-rs/skills/src/assets/samples/skill-creator>；本工具归纳，一个做页面的 Skill，经验文件里混了讲设计取舍的内容，模型每次读都多花 token。
 - **会整份进产物的文件，不带只给开发者看的注释**（`comments-in-output`）：写出时没去掉的话，注释会出现在每一份产物里，增大体积，也可能带出开发时的说明。哪些该删要读了才知道。脚本查，最高标「待验证」。依据：本工具归纳。出处：本工具归纳，注入页面的脚本里有几十行维护用的注释，每一份页面都带着。
 
 #### 参考文件好找
@@ -463,19 +441,19 @@
 
 #### 该交脚本的交了
 
-- 【3.3 一般】**每次都必须做到的事，交给脚本**（`left-to-model`）：每次都必须发生、或者结果必须一致的事，由脚本来做。留给模型，它可能漏掉，也可能做得和上次不同。文字里写「必须」，也保证不了每次都发生。模型判断，最高标「一般」。依据：Anthropic 官方建议和 Superpowers 的做法。出处：Anthropic Skill 编写最佳实践，Runtime environment，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；Superpowers 的 writing-skills，When to Create a Skill，<https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md>。
+- 【3.2 一般】**每次都必须做到的事，交给脚本**（`left-to-model`）：每次都必须发生、或者结果必须一致的事，由脚本来做。留给模型，它可能漏掉，也可能做得和上次不同。文字里写「必须」，也保证不了每次都发生。模型判断，最高标「一般」。依据：Anthropic 官方建议和 Superpowers 的做法。出处：Anthropic Skill 编写最佳实践，Runtime environment，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；Superpowers 的 writing-skills，When to Create a Skill，<https://github.com/obra/superpowers/blob/main/skills/writing-skills/SKILL.md>。
 
 #### 脚本一看就会用
 
-- 【3.1 一般】**不读源码，就能用对自带的脚本和资源**（`usage-unclear`）：说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。没写清，模型就去读源码，或者用错。主路上照说明做一定出错，或者给出错的结果、丢数据、泄露信息，又没有提示的，标严重。其余标一般，少见而且会报错的也是。说明写清了、照着用结果却不对的，归 `script-result-wrong`。模型判断，最高标「严重」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳。出处：GitHub Copilot 文档，Enabling a skill to run a script，<https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md>；本工具归纳，照一个做页面的 Skill 做了四次，每次都去读自带脚本或资源的源码，原因是用法没写清。
-- 【3.2 一般】**自带的脚本照说明用，结果要对**（`script-result-wrong`）：看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般，少见而且会报错的也是。主路上照说明做一定出错，或者给出错的结果、丢数据、泄露信息，又没有提示的，标严重，只在某个条件下才这样的写明条件。说明没写清怎么用、结果在哪的，归 `usage-unclear`。模型判断，最高标「严重」。依据：本工具归纳。出处：本工具归纳，一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录。
-- **执行时不需要读自带脚本的源码**（`run-reads-source`）：多花时间和 token。通常说明文档没写清这个文件怎么用。脚本查，最高标「一般」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳。出处：Anthropic Skill 编写最佳实践，Provide utility scripts，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；本工具归纳，运行记录里，模型执行时去读自带脚本的源码，原因是 SKILL.md 没写清脚本的用法。
+- 【3.1 一般】**不读源码，就能用对自带的脚本和资源**（`usage-unclear`）：说明要写清脚本什么时候用、怎么调用、传什么参数，资源怎么用上。核对请求和说明，确认缺的是哪一步。审计或排错时读源码不能单独证明用法缺失。正常使用就会碰到，照说明做会出错，或者结果错了又没有提示的，标严重。丢数据、泄露信息，又没有提示的，再少见也标严重。其余标一般，要特殊输入才出错的也是。说明写清了、照着用结果却不对的，归 `script-result-wrong`。模型判断，最高标「严重」。依据：GitHub 官方文档；「不读源码就能用对」是本工具归纳。出处：GitHub Copilot 文档，Enabling a skill to run a script，<https://github.com/github/docs/blob/main/data/reusables/copilot/creating-adding-skills.md>；本工具归纳，照一个做页面的 Skill 做了四次，每次都去读自带脚本或资源的源码，原因是用法没写清。
+- 【3.1 一般】**自带的脚本照说明用，结果要对**（`script-result-wrong`）：看三样：脚本和说明对得上，算出来的东西是对的，出了错要报出来，不悄悄给一个空结果。缺省标一般，要特殊输入才出错的也是，写明是什么输入。正常使用就会碰到，照说明做会出错，或者结果错了又没有提示的，标严重。丢数据、泄露信息，又没有提示的，再少见也标严重。说明没写清怎么用、结果在哪的，归 `usage-unclear`。模型判断，最高标「严重」。依据：本工具归纳。出处：本工具归纳，一个 Skill 自带的脚本把对比表的正负号算反了，把字符数填进了 token 一栏，还不认说明里让存的目录。
+- **执行时不需要读自带脚本的源码**（`run-reads-source`）：在运行记录里看模型有没有读自带脚本的源码。先看当时的请求：用户要审查、排错或改脚本的，读源码是应该的。再看前后步骤和说明：为了弄清参数、输出位置或报错怎么处理才去读，而说明里确实没写的，才报。写出缺的是哪一条。说明链接到这份源码、让模型照着写的，不算。模型判断，最高标「一般」。依据：Anthropic 官方建议；用运行记录来判断是本工具归纳。出处：Anthropic Skill 编写最佳实践，Provide utility scripts，<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>；本工具归纳，运行记录里，模型执行时去读自带脚本的源码，原因是 SKILL.md 没写清脚本的用法。
 
 #### 不往自己目录里写
 
 - **Skill 目录里不放运行产物**（`artifact-in-skill-dir`）：产物会跟着 Skill 发出去，或让使用者的本机副本多出文件，升级时可能被拦下。脚本查，最高标「一般」。依据：本工具归纳。出处：本工具归纳，使用者那一份 Skill 目录里多出没跟踪的文件，升级脚本停下不升级。
 - **自带的 Python 脚本不在 Skill 目录里生成字节码缓存**（`script-writes-bytecode`）：Python 导入同目录的模块时，会在旁边生成缓存目录 `__pycache__`，可以在脚本里关掉。不关的话，第一次运行就会让使用者的本机副本多出文件，升级时可能被拦下。脚本查，最高标「一般」。依据：本工具归纳。出处：本工具归纳，自带脚本运行时生成 __pycache__/，使用者那一份目录多出没跟踪的文件，升级脚本停下不升级。
-- **自带脚本不往 Skill 目录里写文件**（`script-writes-skill-dir`）：读脚本能看出来的由脚本报。运行记录里模型往 Skill 目录写了文件的，也用这一条。脚本查，最高标「一般」。依据：本工具归纳。出处：本工具归纳，执行时往 Skill 目录里写文件，和生成 __pycache__/ 是同一类问题，会弄脏使用者装的那一份。
+- **自带脚本不往 Skill 目录里写文件**（`script-writes-skill-dir`）：读脚本，看每处写入的路径是怎么来的。由脚本自己的位置推出来的，就是写在 Skill 目录里。写到调用时指定的位置不算。缺省标一般。把用户的数据存在那里，升级或重装会丢的，标严重。运行记录里模型往 Skill 目录写了文件的，也用这一条。模型判断，最高标「严重」。依据：本工具归纳。出处：本工具归纳，执行时往 Skill 目录里写文件，和生成 __pycache__/ 是同一类问题，会弄脏使用者装的那一份。
 
 ### 第四级 能验证
 

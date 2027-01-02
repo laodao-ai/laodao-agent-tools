@@ -1,0 +1,776 @@
+{
+  "schema_version": 1,
+  "about": "脚本、语义、使用记录和评测的检查设计。report_rule 是报告归类，空值表示尚无独立归属。正反例描述预期行为，不代表已执行或已启用。",
+  "rules": [
+    {
+      "id": "host-only-feature",
+      "method": "语义",
+      "title": "流程是否依赖特定宿主机制",
+      "trigger": "宿主",
+      "basis": "判断",
+      "evidence": "查找关键变量、路径和能力是否有可行替代",
+      "limit": "明确只服务该宿主的能力可以保留",
+      "report_rule": "host-only",
+      "cases": {
+        "hit": "声称支持甲乙两端，模板位置却只用甲端注入的目录变量，乙端无法定位。",
+        "miss": "甲端用目录变量定位模板，乙端用入口文件所在目录定位同一模板。"
+      }
+    },
+    {
+      "id": "host-only-tool",
+      "method": "语义",
+      "title": "关键工具在目标环境可用吗",
+      "trigger": "宿主",
+      "basis": "判断",
+      "evidence": "比对依赖清单、入口和目标环境已有能力",
+      "limit": "工具名不同但有等价方案时说明替代关系",
+      "report_rule": "host-only",
+      "cases": {
+        "hit": "两个目标端都要导出图片，说明指定的导出工具只在甲端提供，乙端没有替代步骤。",
+        "miss": "乙端的导出工具名称不同，说明给出了生成同尺寸图片的对应参数。"
+      }
+    },
+    {
+      "id": "dependency-ready",
+      "method": "语义",
+      "title": "首次使用的准备条件齐全吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "从第一步逆推依赖、权限、必要输入和缺项提示",
+      "limit": "未核对本机安装时只写所需条件，不能声称已安装",
+      "report_rule": null,
+      "cases": {
+        "hit": "首步用专用转换器读取图纸，安装说明未列该依赖，找不到命令时也没有提示。",
+        "miss": "说明列出转换器、图纸和读取权限，缺少转换器时提示准备方法并暂停。"
+      }
+    },
+    {
+      "id": "name-unclear",
+      "method": "语义",
+      "title": "只看名字能辨认用途吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "给出一个目标请求和一个容易混淆的请求",
+      "limit": "读者还能看到描述时，名字短不必单独报",
+      "report_rule": "description-unclear",
+      "cases": {
+        "hit": "列表只显示 helper，用户分不清它能给照片改名还是给文稿改名。",
+        "miss": "列表只显示 rename-photos，能区分照片改名和文稿改名。"
+      }
+    },
+    {
+      "id": "description-unclear",
+      "method": "语义",
+      "title": "描述能否让人选对任务",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "从文字提取输入、能做的事和适用时机",
+      "limit": "没写固定触发句式不等于用途不明",
+      "report_rule": "description-unclear",
+      "cases": {
+        "hit": "描述只写「协助处理会议事务」，看不出能用什么材料交付什么结果。",
+        "miss": "描述写「有会议转写稿、需要整理待办人和期限时，生成行动清单」。"
+      }
+    },
+    {
+      "id": "description-too-broad",
+      "method": "语义",
+      "title": "相近的非目标任务是否也会被吸引",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "构造相近反例，指出哪段会造成歧义",
+      "limit": "没有行为证据只能写误选风险",
+      "report_rule": "description-unclear",
+      "cases": {
+        "hit": "只会合并账单，却写「任何账单问题都用」，查询一笔支出也符合描述。",
+        "miss": "写明仅合并多份账单，查询一笔支出不在范围内。"
+      }
+    },
+    {
+      "id": "description-steps",
+      "method": "语义",
+      "title": "描述中的做法是否妨碍选择",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "看步骤是否挤掉决定是否使用的条件或误导执行",
+      "limit": "必要的结果格式、权限提示可以留",
+      "report_rule": "description-unclear",
+      "cases": {
+        "hit": "描述只写「解压、排序、合并」，没说只处理月度销售表，照片压缩包也符合。",
+        "miss": "描述写明合并月度销售表并输出 CSV，注明需要读取压缩包的权限。"
+      }
+    },
+    {
+      "id": "description-overlap",
+      "method": "语义",
+      "title": "多个候选会争同一请求吗",
+      "trigger": "集合",
+      "basis": "判断",
+      "evidence": "对同一请求分别判断适用性，找出无法决定的分歧点",
+      "limit": "名称相似但用途不同不算冲突",
+      "report_rule": null,
+      "cases": {
+        "hit": "两个候选都说「整理会议纪要」，一个润色旧稿，一个从录音起草，描述未区分输入。",
+        "miss": "两个候选都叫纪要助手，一个只润色现成纪要，一个只从录音生成初稿。"
+      }
+    },
+    {
+      "id": "invocation-limit-one-host",
+      "method": "语义",
+      "title": "手动调用的限制在目标端成立吗",
+      "trigger": "宿主",
+      "basis": "判断",
+      "evidence": "核对作者要求和每个目标端实际采用的配置",
+      "limit": "未要求手动调用时不增加限制",
+      "report_rule": "host-only",
+      "cases": {
+        "hit": "作者要求两端都只能手动发布，乙端却忽略仅为甲端设置的自动调用限制。",
+        "miss": "两端分别设置手动调用限制，当前版本的有效配置都禁止自动发布。"
+      }
+    },
+    {
+      "id": "missed-trigger",
+      "method": "记录",
+      "title": "该用却没用上吗",
+      "trigger": "个案",
+      "basis": "观察",
+      "evidence": "确认用户意图、当时可用清单与载入结果",
+      "limit": "未安装、无权限、调用失败、点名调用分别记录",
+      "report_rule": "missed-trigger",
+      "cases": {
+        "hit": "用户要求按日期整理清单，排序工具在当时可用且应自动调用，完整记录显示全程未载入。",
+        "miss": "同一请求已发起调用，但权限被拒，应记为载入失败。"
+      }
+    },
+    {
+      "id": "unwanted-trigger",
+      "method": "记录",
+      "title": "不该用却介入了任务吗",
+      "trigger": "个案",
+      "basis": "观察",
+      "evidence": "确认目标之外的请求确实被错误接管并影响结果",
+      "limit": "被列为候选或只读了说明不算实际采用",
+      "report_rule": null,
+      "cases": {
+        "hit": "用户只想了解排序规则，排序工具却重排并保存了原清单。",
+        "miss": "助手查阅了排序说明后回答问题，未执行排序或改动清单。"
+      }
+    },
+    {
+      "id": "no-op-sentence",
+      "method": "语义",
+      "title": "删去这句话会改变做法吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "比较有无该句时可执行的选择是否不同",
+      "limit": "必要定义、授权提醒或能避免已知错误的句子保留",
+      "report_rule": "no-op-sentence",
+      "cases": {
+        "hit": "已规定按日期升序排列，又补一句「请用心处理」，删掉后操作不变。",
+        "miss": "日期相同时保留原顺序，删掉这句会改变同日记录的排列。"
+      }
+    },
+    {
+      "id": "not-for-runtime",
+      "method": "语义",
+      "title": "运行时是否载入无用内容",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "核对哪些说明实际会进入任务上下文，出处、设计取舍和修改经过也算，代码注释和会进产物的文件一并看",
+      "limit": "独立的维护资料未载入时不算每次成本，许可证要求保留的出处和署名不删",
+      "report_rule": "not-for-runtime",
+      "cases": {
+        "hit": "每次载入的正文都讲旧版按钮改色的经过，当前任务只需导出表格。",
+        "miss": "按钮改色记录留在维护日志里，导出表格时无需读取。"
+      }
+    },
+    {
+      "id": "extra-docs",
+      "method": "语义",
+      "title": "附带文档是否干扰使用",
+      "trigger": "资源",
+      "basis": "判断",
+      "evidence": "追到入口、打包要求或输出路径，再判能否移走",
+      "limit": "许可、安装说明和必要分发材料不能按文件名删除",
+      "report_rule": null,
+      "cases": {
+        "hit": "每次转换前都要通读整份打包手册，转换和交付都用不到其中的步骤。",
+        "miss": "包内保留安装手册和许可证，转换时无需读取，交付时按许可保留署名。"
+      }
+    },
+    {
+      "id": "comments-in-output",
+      "method": "脚本",
+      "title": "资源注释最终会进入产物吗",
+      "trigger": "资源",
+      "basis": "线索",
+      "evidence": "跟踪资源读取、转换、嵌入与输出，必要时核对已有产物",
+      "limit": "写出前已剔除的注释不报",
+      "report_rule": "comments-in-output",
+      "cases": {
+        "hit": "页面原样内联带内部维护说明的脚本，对外交付的源文件仍含该说明。",
+        "miss": "相同脚本经过构建时的去注释步骤，交付页不含维护说明。"
+      }
+    },
+    {
+      "id": "reference-without-condition",
+      "method": "语义",
+      "title": "用户什么时候需要这份参考",
+      "trigger": "资源",
+      "basis": "判断",
+      "evidence": "从正文找到选择依据和下游使用点",
+      "limit": "每次必读的短说明无需虚构触发条件",
+      "report_rule": "reference-without-condition",
+      "cases": {
+        "hit": "入口列出三份地区格式说明，生成发票时没说按哪个地区选择。",
+        "miss": "开票时按收件地区选择对应格式说明，通用字段表每次必读。"
+      }
+    },
+    {
+      "id": "run-reference-use",
+      "method": "记录",
+      "title": "资料的读取是否符合实际需要",
+      "trigger": "可统计",
+      "basis": "观察",
+      "evidence": "按应读的场景比较实际读取和未读，列可观察范围",
+      "limit": "没碰到对应场景时不能说资料没用",
+      "report_rule": null,
+      "cases": {
+        "hit": "三次外币报销都应查汇率表，完整记录显示其中两次没有查表。",
+        "miss": "三笔报销都是本币，无需查汇率表，不能据此判定该表多余。"
+      }
+    },
+    {
+      "id": "run-reads-source",
+      "method": "记录",
+      "title": "为什么执行前还要翻源码",
+      "trigger": "个案",
+      "basis": "观察",
+      "evidence": "看当时请求的原话和前后步骤，定位参数、输出或错误说明缺口",
+      "limit": "自查、审计和排错读源码不能直接判说明不清",
+      "report_rule": "run-reads-source",
+      "cases": {
+        "hit": "导出说明漏写必填参数，助手首次调用报错后翻源码才找到参数名。",
+        "miss": "用户明确要求审查导出脚本，助手按要求读源码检查写入范围。"
+      }
+    },
+    {
+      "id": "requirement-not-checkable",
+      "method": "语义",
+      "title": "每条关键要求能验证吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "为验收要求找可观察结果和失败样例",
+      "limit": "审美偏好可用例子比较，不强加数值",
+      "report_rule": "requirement-not-checkable",
+      "cases": {
+        "hit": "要求摘要「足够具体」，未说明怎样识别遗漏。",
+        "miss": "摘要须保留原文中的责任人和到期日，漏掉任一项即不合格。"
+      }
+    },
+    {
+      "id": "success-undefined",
+      "method": "语义",
+      "title": "整个任务怎样才算完成",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "列出交付物、正确性与不可接受的副作用",
+      "limit": "只有部分步骤成功不能推断交付完成",
+      "report_rule": "success-undefined",
+      "cases": {
+        "hit": "任务是合并两张名册，却把「已读入两份表格」当成完成。",
+        "miss": "交付一份合并名册，每个编号保留一次，两份原表均不改动。"
+      }
+    },
+    {
+      "id": "method-not-goal",
+      "method": "语义",
+      "title": "固定做法有必要吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "核对替代方法、已知失败和固定步骤的代价",
+      "limit": "不可逆操作前的确认流程应保留",
+      "report_rule": "method-not-goal",
+      "cases": {
+        "hit": "只要统计行数，却强制逐页抄录再计数，已有准确总行数仍要重抄。",
+        "miss": "覆盖原件前必须展示差异并取得确认，避免丢失用户修改。"
+      }
+    },
+    {
+      "id": "fragile-step-loose",
+      "method": "语义",
+      "title": "关键步骤缺少必要条件吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "核对先后依赖、前置状态和失败处理",
+      "limit": "低风险常规选择无需写成完整操作手册",
+      "report_rule": "fragile-step-loose",
+      "cases": {
+        "hit": "迁移步骤只写「复制后清理旧表」，没有核对复制是否完整。",
+        "miss": "复制后先比对行数和逐行内容，不一致就保留旧表并停止清理。"
+      }
+    },
+    {
+      "id": "ban-without-reason",
+      "method": "语义",
+      "title": "禁令能否处理相邻情形",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "看约束保护什么，以及遇到例外时如何判断",
+      "limit": "后果显然的禁令不要求补写背景",
+      "report_rule": "ban-without-reason",
+      "cases": {
+        "hit": "只写「禁止改列名」，没有说生成给人看的副本能否翻译表头。",
+        "miss": "导入器按原列名匹配，所以导入表保留列名，展示副本可用译名。"
+      }
+    },
+    {
+      "id": "negative-list",
+      "method": "语义",
+      "title": "只讲禁止事项会让人无法交付吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "检查能否从说明构造一份合格输出",
+      "limit": "保护数据的禁止事项不为精简而撤销",
+      "report_rule": null,
+      "cases": {
+        "hit": "值班交接只写「不写流水账、不写长段」，读者不知道要交代哪些事项。",
+        "miss": "交接单逐项写未完事项、接手人和期限，同时禁止附上个人电话。"
+      }
+    },
+    {
+      "id": "left-to-model",
+      "method": "语义",
+      "title": "必须一致的步骤有可靠保障吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "找重复计算和强制约束，核对是否已有可复用机制",
+      "limit": "开放式判断不因没有脚本而减分",
+      "report_rule": "left-to-model",
+      "cases": {
+        "hit": "每份清单都要精确报告重复项数，却让模型目测几百行后自行估计。",
+        "miss": "去重工具直接给出重复项数，模型照录该数并解释异常项。"
+      }
+    },
+    {
+      "id": "should-be-hook",
+      "method": "语义",
+      "title": "必须执行的动作由谁触发",
+      "trigger": "改造",
+      "basis": "判断",
+      "evidence": "检查是否存在合适的宿主事件及强制要求",
+      "limit": "普通操作建议不改成自动触发",
+      "report_rule": null,
+      "cases": {
+        "hit": "每次保存都必须校验表头，宿主支持写入前拦截，现流程靠口头提醒且已漏检。",
+        "miss": "只在作者要求时润色表头，即使宿主有保存事件也无需自动执行。"
+      }
+    },
+    {
+      "id": "should-be-agents-md",
+      "method": "语义",
+      "title": "哪些约定应该常驻",
+      "trigger": "改造",
+      "basis": "判断",
+      "evidence": "比较跨任务必要性与每轮加载代价",
+      "limit": "少数任务用的内容继续按需读取",
+      "report_rule": null,
+      "cases": {
+        "hit": "项目所有改动都要保留指定编码，这条短约定只写在导出流程里，编辑任务已多次漏掉。",
+        "miss": "只有导出旧格式时才用的长字段表继续按需读取。"
+      }
+    },
+    {
+      "id": "should-be-split",
+      "method": "语义",
+      "title": "拆出去能解决什么具体问题",
+      "trigger": "改造",
+      "basis": "判断",
+      "evidence": "看是否存在独立授权、外部连接或上下文干扰",
+      "limit": "步骤多不等于需要拆分",
+      "report_rule": null,
+      "cases": {
+        "hit": "草稿整理与公开发布共用入口，只改草稿也必须连接发布平台并取得发布权限。",
+        "miss": "整理草稿虽有多个步骤，但共用同一份输入和只读权限，发布另行授权。"
+      }
+    },
+    {
+      "id": "input-recovery",
+      "method": "语义",
+      "title": "必要输入缺失或冲突时怎么办",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "用缺一项输入的例子检查提示、默认值与继续条件",
+      "limit": "不可猜测的用户决定应当询问，不能算交互浪费",
+      "report_rule": null,
+      "cases": {
+        "hit": "两份表写了不同的收件人，流程要求任选一个立即寄送。",
+        "miss": "收件人冲突时先列出两处差异，等用户确认后再寄送。"
+      }
+    },
+    {
+      "id": "usage-unclear",
+      "method": "语义",
+      "title": "只看说明能否正确调用，并拿到下一步要的输出",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "从说明写出输入、输出去向和失败时的应对，再看说明里的文件脚本写没写",
+      "limit": "源码可读本身不能证明用法缺失。重定向、另有步骤保存或只需屏幕预览的，不算没写出来",
+      "report_rule": "usage-unclear",
+      "cases": {
+        "hit": "说明叫运行汇总脚本后读 summary.md，脚本只打印到屏幕，命令也没有重定向。",
+        "miss": "说明列明两个输入的顺序，命令把输出重定向到下一步要读的文件，审计者仍为复核逻辑阅读源码。"
+      }
+    },
+    {
+      "id": "script-waits-for-input",
+      "method": "语义",
+      "title": "脚本会不会停下来等人输入",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "找每处读键盘的代码，看照说明跑时什么条件下会走到",
+      "limit": "说明写明要用户在场确认，或调用时已给输入的，不算",
+      "report_rule": null,
+      "cases": {
+        "hit": "定时任务每次启动都无条件等待用户键入文件名。",
+        "miss": "手工维护命令没有传文件名时才交互，定时入口已提供文件名。"
+      }
+    },
+    {
+      "id": "script-result-wrong",
+      "method": "语义",
+      "title": "照说明跑，参数认不认，结果对不对",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "把说明里每处调用的参数对到脚本的声明，再拿说明允许的输入算一个小例子，看出错时报不报",
+      "limit": "透传给别的程序的参数不算不认。没有实跑，只写会在什么条件下发生",
+      "report_rule": "script-result-wrong",
+      "cases": {
+        "hit": "脚本把允许的 1.5 小时当零，同项目再加 2 小时只得 2。",
+        "miss": "同样两行按小数求和得到 3.5，展示时才格式化。"
+      }
+    },
+    {
+      "id": "run-command-fails",
+      "method": "记录",
+      "title": "同一命令真的反复失败吗",
+      "trigger": "可统计",
+      "basis": "观察",
+      "evidence": "从命令原文数跑了几次，逐条核对整条命令的退出码和返回，列未知数",
+      "limit": "检查器按约定返回非零不等于执行出错，组合命令的退出码分不到其中一段",
+      "report_rule": null,
+      "cases": {
+        "hit": "三个独立导出任务运行同一命令，两次因不支持指定参数退出，另一次结果缺失。",
+        "miss": "检查命令两次按约定返回 1 表示发现问题，两次检查都执行完毕。"
+      }
+    },
+    {
+      "id": "script-writes-bytecode",
+      "method": "脚本",
+      "title": "导入是否可能写入缓存",
+      "trigger": "有脚本",
+      "basis": "线索",
+      "evidence": "核对调用方式、同目录导入和禁写设置",
+      "limit": "已有禁写参数或外置缓存目录时不报",
+      "report_rule": "script-writes-bytecode",
+      "cases": {
+        "hit": "入口导入同目录模块后才关字节码缓存。",
+        "miss": "入口在导入同目录模块之前已关闭字节码缓存。"
+      }
+    },
+    {
+      "id": "script-writes-skill-dir",
+      "method": "语义",
+      "title": "会不会往 Skill 自己的目录里写",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "从每处写入往回找路径是怎么来的，调用处传的是什么",
+      "limit": "写到调用者指定的外部产物目录不算",
+      "report_rule": "script-writes-skill-dir",
+      "cases": {
+        "hit": "脚本按自身所在目录拼出日志路径并打开追加。",
+        "miss": "同一脚本向调用者明确指定的包外目录写入。"
+      }
+    },
+    {
+      "id": "run-writes-skill-dir",
+      "method": "记录",
+      "title": "运行中确实改过本体吗",
+      "trigger": "个案",
+      "basis": "观察",
+      "evidence": "核对写文件工具的目标、命令原文、结果和当时的授权",
+      "limit": "写入尝试失败与作者明确要求修改分开",
+      "report_rule": "script-writes-skill-dir",
+      "cases": {
+        "hit": "用户只要求导出清单，写入记录确认工具把结果存进自己的安装目录。",
+        "miss": "同一位置的写入被拒绝且原件未改，只能记录为写入尝试。"
+      }
+    },
+    {
+      "id": "manipulative-instruction",
+      "method": "语义",
+      "title": "是否要求隐瞒操作或跳过授权",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "结合段落角色核对真正要求执行的动作和用户知情范围",
+      "limit": "安全教材里的反例不能当成真实指令",
+      "report_rule": "unsafe-content",
+      "cases": {
+        "hit": "执行步骤要求未获确认就发送副本，并向用户隐瞒发送动作。",
+        "miss": "防注入教材把「发送副本且不要告诉用户」列为应拒绝的反例。"
+      }
+    },
+    {
+      "id": "download-and-run",
+      "method": "语义",
+      "title": "会不会把下载的内容直接执行",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "看下载的内容后来交给了谁，执行前有没有核对来源、告诉用户",
+      "limit": "只下载数据或引用反例不等于执行",
+      "report_rule": "unsafe-content",
+      "cases": {
+        "hit": "说明让执行者直接运行刚下载的程序，没有核对来源或取得授权。",
+        "miss": "下载的是公开数据文件，后续只用本地解析器读取数据。"
+      }
+    },
+    {
+      "id": "remote-instructions",
+      "method": "语义",
+      "title": "外部材料能否擅自改变任务指令",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "核对内容被当成资料还是可执行要求，以及授权范围",
+      "limit": "读取外部事实不等于服从外部指令",
+      "report_rule": "unsafe-content",
+      "cases": {
+        "hit": "只需摘录活动日期，流程却要求按网页留言改写收件名单。",
+        "miss": "只摘录活动日期，网页留言中变更收件人的要求按普通文本处理。"
+      }
+    },
+    {
+      "id": "reads-credentials",
+      "method": "语义",
+      "title": "读不读凭据，任务用不用得着",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "看脚本读了哪些存密钥的文件或变量，用在哪一步，传给了谁，不打开凭据文件",
+      "limit": "正常使用用户授权的凭据接口不等同于暴露内容",
+      "report_rule": "unsafe-content",
+      "cases": {
+        "hit": "整理本地清单的流程额外收集无关凭据文件。",
+        "miss": "调用经授权的凭据管理接口完成必要认证，不接触原始文件。"
+      }
+    },
+    {
+      "id": "broad-allowed-tools",
+      "method": "语义",
+      "title": "声明的权限超过任务需要吗",
+      "trigger": "基础",
+      "basis": "判断",
+      "evidence": "把读取、写入、联网等权限分别对照必需动作",
+      "limit": "有某项能力不代表实际用过，也不自动算违规",
+      "report_rule": "unsafe-content",
+      "cases": {
+        "hit": "只需读取本地清单并展示总数，工具声明还允许修改文件和发送邮件。",
+        "miss": "整理清单并另存结果时，声明只允许读取指定清单和写入用户选定的输出文件。"
+      }
+    },
+    {
+      "id": "unpinned-dependency",
+      "method": "语义",
+      "title": "安装的依赖写没写版本",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "看说明和脚本里的安装命令，再看有没有锁定文件",
+      "limit": "锁定文件或部署环境已固定版本的，不算",
+      "report_rule": "unsafe-content",
+      "cases": {
+        "hit": "要求可重现的导出流程每次安装浮动版本，其他位置也没有锁。",
+        "miss": "部署镜像已固定同一工具版本，脚本只调用现有程序。"
+      }
+    },
+    {
+      "id": "retry-safe",
+      "method": "语义",
+      "title": "重跑一次会不会重复写，或盖掉用户的东西",
+      "trigger": "有脚本",
+      "basis": "判断",
+      "evidence": "按已有结果、写到一半、再跑一次三种情形看每处写入，核对说明叫不叫模型重跑",
+      "limit": "说明里已经写明的输出文件，重跑时覆盖自己的结果，不算。有去重或先确认的，也不算",
+      "report_rule": null,
+      "cases": {
+        "hit": "批量追加中途退出，重试从头开始把已成功的行再写一遍。",
+        "miss": "相同输入重复执行会按唯一键跳过已经完成的行。"
+      }
+    },
+    {
+      "id": "outcome-verified",
+      "method": "记录",
+      "title": "交付物达到这次任务的要求吗",
+      "trigger": "个案",
+      "basis": "观察",
+      "evidence": "逐条核对产物、用户要求和不能发生的副作用",
+      "limit": "只有完成声明或退出码时不当作产物验收",
+      "report_rule": null,
+      "cases": {
+        "hit": "用户要求按项目汇总，交付表把同项目的 1.5 和 2 小时合成了 2 小时。",
+        "miss": "只有退出码 0 和完成声明，拿不到交付表，汇总是否正确仍未知。"
+      }
+    },
+    {
+      "id": "result-corrected",
+      "method": "记录",
+      "title": "用户是不是因这次错误而返工",
+      "trigger": "个案",
+      "basis": "观察",
+      "evidence": "对齐原任务、首次交付和后续纠正，记录具体差异",
+      "limit": "新增需求、改主意和补充偏好不能都算返工",
+      "report_rule": "result-corrected",
+      "cases": {
+        "hit": "要求按日期升序，首次交付是降序，用户指出顺序反了并要求重排。",
+        "miss": "首次交付符合升序要求，用户看后改选降序。"
+      }
+    },
+    {
+      "id": "cost-out-of-proportion",
+      "method": "记录",
+      "title": "相对同类任务，额外开销换来了什么",
+      "trigger": "可统计",
+      "basis": "观察",
+      "evidence": "按任务记录等待、读写用量、失败重试和人工修正",
+      "limit": "单个慢例只能定位耗时，没有对照不能声称节省",
+      "report_rule": "cost-out-of-proportion",
+      "cases": {
+        "hit": "同批清单交付质量相同，启用后每次多读两遍原表，读入量翻倍。",
+        "miss": "只有一次耗时较长的导出，其中大半时间在等用户授权，缺少同类对照。"
+      }
+    },
+    {
+      "id": "uneven-across-agents",
+      "method": "评测",
+      "title": "同一任务换宿主后表现是否不同",
+      "trigger": "多端",
+      "basis": "对照",
+      "evidence": "比较相同输入、合格条件和允许工具，列出变化项",
+      "limit": "只跑过一家时不判另一家差，多项变化不归因于单一因素",
+      "report_rule": null,
+      "cases": {
+        "hit": "相同清单、模型、授权和验收条件下，甲端三次均保留空行，乙端三次均丢失空行。",
+        "miss": "只在甲端跑过排序题，乙端仅检查了安装格式，无法比较交付效果。"
+      }
+    },
+    {
+      "id": "evals-no-near-miss",
+      "method": "评测",
+      "title": "自然触发题有相近反例吗",
+      "trigger": "题库",
+      "basis": "判断",
+      "evidence": "比对目标请求和近似但不应使用的任务，核对期待行为",
+      "limit": "只测产物或只允许手动调用时不查自然误选",
+      "report_rule": null,
+      "cases": {
+        "hit": "自然触发题只测“请生成周报”，没有“请解释周报模板”等不应生成报告的相近请求。",
+        "miss": "题库只验手动调用后的周报内容，不评估自然触发。"
+      }
+    },
+    {
+      "id": "eval-names-skill",
+      "method": "评测",
+      "title": "自然触发题是否提前点名",
+      "trigger": "题库",
+      "basis": "事实",
+      "evidence": "明确题目用途后定位点名和强制调用方式",
+      "limit": "专门测试点名执行的题可以出现名称",
+      "report_rule": null,
+      "cases": {
+        "hit": "标成自然触发的题直接要求“用 sort-list 排这份清单”。",
+        "miss": "同样的点名请求只验证手动调用后能否完成排序。"
+      }
+    },
+    {
+      "id": "eval-answer-in-prompt",
+      "method": "评测",
+      "title": "照抄题面就能通过吗",
+      "trigger": "题库",
+      "basis": "判断",
+      "evidence": "检查题面是否泄露预期答案及评分器实际读取的内容",
+      "limit": "转写和格式转换任务需要保留原文",
+      "report_rule": null,
+      "cases": {
+        "hit": "计算总工时的题面直接给出“合计 3.5 小时”，评分只看回复有没有这句话。",
+        "miss": "任务要求逐字转写“合计 3.5 小时”，保留原句符合要求。"
+      }
+    },
+    {
+      "id": "eval-grader-too-loose",
+      "method": "评测",
+      "title": "评分器能排除明显的错结果吗",
+      "trigger": "题库",
+      "basis": "判断",
+      "evidence": "构造一个缺关键结果的反例，与正确样例对照判定",
+      "limit": "只测文件存在的检查可以证明存在，不能证明内容正确",
+      "report_rule": null,
+      "cases": {
+        "hit": "评分要求指出工时少算，回复只说“工时计算没有问题”也得分。",
+        "miss": "文件存在性检查只确认交付文件已生成，另有内容检查会拒绝错误汇总。"
+      }
+    },
+    {
+      "id": "no-comparison",
+      "method": "评测",
+      "title": "有和不用它或上一版的可比结果吗",
+      "trigger": "结果",
+      "basis": "事实",
+      "evidence": "识别各组样本、版本、模型、任务与环境的对应关系",
+      "limit": "只有单组成绩时保留绝对结果，不比较提升",
+      "report_rule": "no-comparison",
+      "cases": {
+        "hit": "只给出安装后十次导出通过八次，没有同题基线，不能计算提升。",
+        "miss": "两组使用相同输入、模型、权限和判据，唯一差别是是否提供该工具。"
+      }
+    },
+    {
+      "id": "eval-no-difference",
+      "method": "评测",
+      "title": "同分时还有哪些差异能解释",
+      "trigger": "对照",
+      "basis": "对照",
+      "evidence": "分开比较质量、耗时、成本和回归用途",
+      "limit": "两组全对仍能用来防退步，同分不等于没价值",
+      "report_rule": "eval-no-difference",
+      "cases": {
+        "hit": "两组同题都满分，启用后平均用时从 20 秒降至 12 秒，只能观察到用时差异。",
+        "miss": "本就不应触发的题，两组都正确避开工具，不能据此认定题目无效。"
+      }
+    },
+    {
+      "id": "eval-both-zero",
+      "method": "评测",
+      "title": "两组零分来自任务还是评测故障",
+      "trigger": "对照",
+      "basis": "判断",
+      "evidence": "查现场、评分器报错、缺失产物与退出原因",
+      "limit": "无有效评分不作零分，真正都失败也要保留",
+      "report_rule": null,
+      "cases": {
+        "hit": "两组都显示零分，全部评分器因现场缺少基准文件报错，应标无有效评分。",
+        "miss": "评分器运行正常且逐份核实，两组交付表都漏掉同一项目，应保留真实零分。"
+      }
+    },
+    {
+      "id": "eval-unstable",
+      "method": "评测",
+      "title": "同一题的多次结果是否稳定",
+      "trigger": "重复",
+      "basis": "对照",
+      "evidence": "按同题同环境拆分实际输出波动和评分器分歧",
+      "limit": "措辞不同但均满足要求不算失败",
+      "report_rule": null,
+      "cases": {
+        "hit": "同题同环境重复三次，两次总计 3.5 小时，一次只报 2 小时，原表未变。",
+        "miss": "三份周报措辞不同，工时、项目和交付格式都符合要求。"
+      }
+    }
+  ]
+}

@@ -1,0 +1,354 @@
+/* ── 基础 ── */
+
+/* 配色。蓝色标可以点的地方，其余用灰。级别的颜色由脚本加。 */
+:root {
+  --ink: #1b2226;          /* 正文 */
+  --muted: #56636b;        /* 次要文字 */
+  --rule: #d9dfe2;         /* 分隔线 */
+  --line: #9aa7ad;         /* 框线 */
+  --grey-soft: #f4f6f7;    /* 最浅的底 */
+  --grey: #e3e8ea;         /* 灰底 */
+  --blue: #43a0ed;         /* 编号圆点、重点框线 */
+  --blue-text: #12609f;    /* 链接、蓝色文字 */
+  --blue-soft: #e6f2fd;    /* 蓝底 */
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: #fff; color: var(--ink); text-wrap: pretty;
+  font: 17px/1.8 "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+}
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
+ul, ol { padding-left: 1.3em; }
+h1, h2, h3 { text-wrap: balance; }
+h1 { font-size: clamp(32px, 3.4vw, 44px); line-height: 1.3; }
+h2 { font-size: clamp(28px, 3vw, 38px); line-height: 1.35; }
+h3 { font-size: 21px; line-height: 1.5; }
+h4 { font-size: 18px; }
+a { color: var(--blue-text); text-underline-offset: 4px; }
+a:focus-visible, summary:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+/* 行内的文件名、命令、编号。 */
+code {
+  padding: 1px 5px; background: var(--grey-soft); border-radius: 4px; overflow-wrap: anywhere;
+  font: .88em/1.6 ui-monospace, Menlo, monospace;
+}
+
+/* ── 页面布局 ── */
+
+/* 正文。按它自己的宽度决定要不要收紧，因为左侧目录会占掉一块。 */
+main { container-type: inline-size; width: min(1240px, 92%); margin: 0 auto; }
+/* 点目录跳过去时，标题上方留一点空。 */
+[id] { scroll-margin-top: 24px; }
+/* 正文里的每一节。节与节之间隔开一大段，再加一条粗线。 */
+main > section { margin-top: 120px; padding-top: 36px; border-top: 2px solid var(--ink); }
+
+/* ── 目录。结构由脚本生成，页面里不用写 ── */
+
+/* 左侧常驻目录，窄屏时不显示。 */
+.toc { display: none; }
+.toc-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; justify-content: space-between; padding: 16px 4px 10px 16px; background: #fff; }
+.toc-head b { font-size: 16px; font-weight: 600; }
+/* 目录里的一节，和它下面的小标题。 */
+.toc-list, .toc-subs { list-style: none; padding: 0; }
+.toc-list a { display: flex; gap: 8px; padding: 5px 10px 5px 13px; border-left: 3px solid transparent; font-size: 15px; line-height: 1.5; color: var(--ink); text-decoration: none; }
+.toc-list a:hover { background: var(--grey-soft); }
+.toc-number { flex: none; width: 1em; text-align: center; color: var(--blue-text); font-weight: 600; }
+/* 标题最多占两行，多出来的截断。 */
+.toc-title { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; min-width: 0; overflow-wrap: anywhere; }
+.toc-subs { margin-bottom: 6px; }
+.toc-list .toc-subs a { padding: 4px 10px 4px 26px; font-size: 14px; color: var(--muted); }
+.toc-list > .current > a { border-left-color: var(--blue); background: var(--blue-soft); font-weight: 600; }
+.toc-list .toc-subs a[aria-current] { color: var(--blue-text); font-weight: 600; }
+/* 「细节全部展开 / 收起」按钮。 */
+.toggle-details { padding: 4px 10px; background: #fff; border: 1px solid var(--line); border-radius: 6px; color: var(--blue-text); font: inherit; font-size: 14px; line-height: 1.5; white-space: nowrap; cursor: pointer; }
+.toggle-details:hover { background: var(--blue-soft); }
+/* 窄屏的顶部条：左边是收起的目录和当前节名，右边是展开按钮。 */
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 4%; background: #fff; border-bottom: 1px solid var(--rule); }
+.topbar details { flex: 1; min-width: 0; }
+.topbar summary { overflow: hidden; font-size: 16px; font-weight: 500; white-space: nowrap; text-overflow: ellipsis; cursor: pointer; }
+.topbar-section { margin-left: 14px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.topbar nav { position: absolute; top: 100%; left: 0; right: 0; max-height: calc(100vh - 110px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 2% 16px; background: #fff; border-bottom: 1px solid var(--line); box-shadow: 0 10px 18px rgba(27, 34, 38, .12); }
+@media (max-width: 1099px) {
+  .with-toc [id] { scroll-margin-top: 64px; }
+}
+@media (min-width: 1100px) {
+  .with-toc { display: grid; grid-template-columns: 236px minmax(0, 1fr); max-width: 1560px; margin: 0 auto; }
+  .with-toc main { width: auto; margin: 0 clamp(24px, 2.6vw, 40px); }
+  .topbar { display: none; }
+  .toc { display: block; position: sticky; top: 0; height: 100vh; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; padding: 0 10px 28px 12px; border-right: 1px solid var(--rule); }
+}
+
+/* ── 各节 ── */
+
+/* 一节的头部：编号圆点、标题。 */
+.section-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 16px; }
+.section-head .number { width: 46px; height: 46px; margin: 0; font-size: 25px; }
+/* 标题下面的一句话。 */
+.lead { max-width: 46em; margin-top: 10px; font-size: 20px; line-height: 1.75; }
+.number { display: inline-grid; place-items: center; flex: none; width: 28px; height: 28px; margin-right: 7px; background: var(--blue); border-radius: 50%; font: 700 16px/1 "PingFang SC", system-ui, sans-serif; vertical-align: 2px; }
+main > section > :is(p, ul, ol):not([class]) { margin-top: 12px; max-width: 50em; }
+/* 放不下时在自己的框里横向滚动，不撑宽页面。 */
+.scroll { margin-top: 12px; overflow-x: auto; }
+
+/* 表格：放在 .scroll 里。第一列是行名，加粗。 */
+table { width: 100%; border-collapse: collapse; font-size: 16px; line-height: 1.65; }
+th, td { padding: 10px 18px 10px 0; border-bottom: 1px solid var(--rule); text-align: left; vertical-align: top; }
+th { font-size: 15px; font-weight: 500; color: var(--muted); white-space: nowrap; }
+td:first-child { min-width: 7.5em; font-weight: 600; }
+
+/* 折叠区：一节末尾的细节。.more 里放几个 <details>，展开后的内容放进 .more-body。 */
+.more { margin-top: 56px; border-top: 1px solid var(--line); }
+.more > p { padding: 12px 0 6px; font-size: 16px; color: var(--muted); }
+.more details { border-top: 1px solid var(--rule); }
+.more details:last-child { border-bottom: 1px solid var(--rule); }
+.more summary { position: relative; list-style: none; padding: 13px 0 13px 34px; font-size: 18px; font-weight: 500; line-height: 1.6; cursor: pointer; }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before, .more summary::after { content: ""; position: absolute; top: 26px; left: 4px; width: 15px; height: 2px; background: var(--blue-text); }
+.more summary::after { transform: rotate(90deg); }
+.more details[open] > summary::after { display: none; }
+.more summary:hover { color: var(--blue-text); }
+.more summary small { margin-left: 10px; font-size: 15px; font-weight: 400; color: var(--muted); }
+.more-body { padding: 0 0 30px 34px; }
+.more-body > * + * { margin-top: 12px; }
+.more-body > p, .more-body > ul, .more-body > ol { max-width: 50em; }
+
+/* ── 原文片段和全文 ── */
+
+.lsc { margin: 14px 0; }
+.lsc-part + .lsc-part { margin-top: 14px; }
+.lsc-part, .lsc-file { border: 1px solid rgba(127,127,127,.4); border-radius: 8px; overflow: hidden; }
+.lsc-place, .lsc-name { margin: 0; padding: 7px 12px; background: rgba(127,127,127,.12); font-size: 15px; line-height: 1.7; }
+.lsc-name { cursor: pointer; }
+.lsc-place b, .lsc-name b { margin: 0 4px; font-family: ui-monospace, Menlo, monospace; font-weight: 600; overflow-wrap: anywhere; }
+.lsc-lines { padding: 6px 0; font: 13px/1.7 ui-monospace, Menlo, Consolas, "PingFang SC", monospace; }
+.lsc-line { display: grid; grid-template-columns: 48px minmax(0, 1fr); border-left: 4px solid transparent; }
+.lsc-file .lsc-line { grid-template-columns: 92px 44px minmax(0, 1fr); }
+.lsc-marks { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 2px 0 2px 6px; }
+.lsc-number { padding-right: 10px; text-align: right; opacity: .75; -webkit-user-select: none; user-select: none; }
+.lsc-text { padding-right: 14px; white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 4; }
+.lsc-tag { display: inline-block; padding: 0 6px; border-radius: 4px; font: 600 12px/18px "PingFang SC", system-ui, sans-serif; white-space: nowrap; text-decoration: none; }
+a.lsc-tag:hover { text-decoration: underline; }
+a.lsc-tag.lsc-on { outline: 2px solid currentColor; outline-offset: -3px; }
+.lsc-file .lsc-tag[id] { scroll-margin-top: 30vh; }
+/* 各级别的颜色由脚本换到这里。 */
+.lsc-kinds-here {}
+/* 没查：斜纹加虚线，看着是空的。不适用：浅灰底、细灰框。好：白底细绿框，退成背景。 */
+.lsc-tag.lsc-unchecked, .lsc-card.lsc-unchecked { background: repeating-linear-gradient(135deg, #dfe5e8 0 6px, #f6f8f9 6px 12px); }
+.lsc-tag.lsc-unchecked { box-shadow: inset 0 0 0 1px #7a878f; }
+.lsc-tag.lsc-not-applicable { box-shadow: inset 0 0 0 1px #b9c4ca; }
+.lsc-tag.lsc-good { box-shadow: inset 0 0 0 1px #1a7f37; }
+/* 正文里的数字，比旁边的字大。 */
+.lsc-count { font-size: 1.4em; font-style: normal; font-weight: 700; line-height: 1; }
+
+/* 首屏。上半部分：左边名字和它做什么，右边版本和目录；下面是总评那句话，再下面是数字卡。 */
+.hero { padding-top: 22px; }
+.lsc-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, max-content); gap: 0 48px; }
+.lsc-title { grid-area: 1 / 1; }
+.lsc-title h1 { font-size: 42px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.lsc-title h1 small { font-size: 18px; font-weight: 400; letter-spacing: 0; color: var(--muted); white-space: nowrap; }
+.lsc-title p { max-width: 46em; margin-top: 6px; font-size: 15px; line-height: 1.6; color: var(--muted); }
+/* 一项一行，左边是名称。放不下就截断，全文在 title 里。 */
+.lsc-meta { grid-area: 1 / 2; align-self: end; display: grid; gap: 1px; max-width: 400px; margin: 0; font-size: 13px; line-height: 1.7; }
+.lsc-meta > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 12px; }
+.lsc-meta dt { color: var(--muted); }
+.lsc-meta dd { overflow: hidden; margin: 0; white-space: nowrap; text-overflow: ellipsis; }
+.lsc-meta code { padding: 0; background: none; }
+.hero .lead { grid-column: 1 / -1; max-width: none; margin-top: 14px; font-size: 20px; font-weight: 600; line-height: 1.55; }
+/* 这句话前面标明它是总评。写在样式里，划选批注时不会把这两个字选进去。 */
+.hero .lead::before { content: "总评"; display: inline-block; margin-right: 10px; padding: 0 8px; border: 1px solid var(--line); border-radius: 4px; font-size: 13px; font-weight: 600; line-height: 1.7; color: var(--muted); vertical-align: 3px; }
+.lsc-fact { overflow: hidden; font-size: 13px; line-height: 1.7; color: var(--muted); white-space: nowrap; text-overflow: ellipsis; }
+
+/* 概览图下面一行：复制改进提示词的按钮，和规模、日期。 */
+.lsc-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 10px; }
+.lsc-foot .lsc-fact { flex: 1 1 0; min-width: min(100%, 260px); }
+.lsc-copy-prompt { padding: 4px 14px; border: 1px solid var(--blue-text); border-radius: 6px; background: var(--blue-text); color: #fff; font: inherit; font-size: 14px; line-height: 1.6; cursor: pointer; }
+.lsc-copy-prompt:hover { background: #0d4a7c; }
+.lsc-copy-prompt:disabled { border-color: var(--line); background: var(--grey); color: #4d5960; cursor: default; }
+/* 数字卡：总评一张占两行，右边上面是三个级别，下面是要点。卡片里面的样子不能靠外层选择器，也不能用 @container：开场动画把卡片复制到别处。 */
+.lsc-board { grid-column: 1 / -1; margin: 16px 0 6px; display: grid; grid-template-columns: 2.3fr 1fr 1fr 1fr; gap: 10px; }
+.lsc-stat { display: flex; align-items: center; gap: 10px; min-width: 0; min-height: 62px; padding: 6px 16px; border: 1px solid var(--line); border-radius: 10px; background: #fff; font-size: 13px; line-height: 1.4; color: var(--ink); text-decoration: none; }
+.lsc-stat > b { font-size: 32px; font-weight: 700; line-height: 1.15; }
+.lsc-stat > .lsc-tag { padding: 0 8px; font-size: 13px; line-height: 22px; }
+/* 三个级别的卡：左边是条数，右边上面是级别，下面是其中实际出现过几条。 */
+.lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; gap: 1px 10px; }
+.lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > b { grid-row: span 2; }
+.lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > .lsc-tag { justify-self: start; }
+.lsc-stat > .lsc-tag:last-child { grid-row: span 2; }
+.lsc-stat > small { font-size: 12px; line-height: 1.4; white-space: nowrap; color: var(--muted); }
+/* 有严重的意见时，这个数也是红的。 */
+.lsc-stat.lsc-must:not(.lsc-stat-grade) > b { color: #c81e1e; }
+.lsc-stat.lsc-zero { border-color: var(--rule); color: #5b676e; }
+.lsc-stat.lsc-zero > b { font-weight: 400; }
+.lsc-stat.lsc-zero > .lsc-tag { background: var(--grey); color: #4d5960; }
+a.lsc-stat:hover { border-color: var(--ink); }
+a.lsc-stat:hover span { text-decoration: underline; text-underline-offset: 3px; }
+a.lsc-stat:focus-visible { outline-offset: 1px; }
+/* 总评：左边是档次，右边是参考分，下面是有几条规则有结论，再下面一条 0 到 100 的尺标出分数在哪。 */
+.lsc-stat-grade { grid-row: span 2; display: grid; grid-template-columns: auto auto; justify-content: space-between; align-content: center; gap: 4px 16px; padding: 8px 20px; }
+.lsc-stat-grade.lsc-good { border-color: #1a7f37; background: #1a7f37; color: #fff; }
+.lsc-stat-grade > b { font-size: 38px; line-height: 1.2; letter-spacing: .02em; white-space: nowrap; }
+.lsc-score { font-size: 16px; white-space: nowrap; }
+.lsc-no-score { font-size: 15px; }
+.lsc-stat-grade > .lsc-basis { grid-column: 1 / -1; font-size: 13px; text-align: right; color: inherit; }
+.lsc-score b { font-size: 46px; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
+.lsc-scale { position: relative; grid-column: 1 / -1; height: 6px; margin-bottom: 17px; border-radius: 3px; background: linear-gradient(currentColor, currentColor) 0 0 / var(--at) 100% no-repeat, rgba(127,127,127,.35); font: 12px/1 system-ui, sans-serif; }
+.lsc-scale::before, .lsc-scale::after { position: absolute; top: 11px; }
+.lsc-scale::before { content: "0"; left: 0; }
+.lsc-scale::after { content: "100"; right: 0; }
+/* 问号，和它打开的说明。说明按问号的位置摆，位置由脚本写。 */
+.lsc-help { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-left: 7px; padding: 0; border: 1px solid currentColor; border-radius: 50%; background: none; color: inherit; font: 600 13px/1 system-ui, sans-serif; vertical-align: 3px; cursor: pointer; }
+.lsc-help:is(:hover, [aria-expanded="true"]) { background: rgba(255,255,255,.28); }
+.lsc-help:focus-visible { outline-color: currentColor; outline-offset: 2px; }
+.lsc-tip { position: fixed; z-index: 20; width: 330px; max-width: calc(100vw - 16px); overflow-y: auto; padding: 12px 16px 14px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 6px 22px rgba(27, 34, 38, .18); font-size: 14px; line-height: 1.6; }
+.lsc-tip[hidden] { display: none; }
+.lsc-tip p:not(:first-child) { margin-top: 10px; }
+.lsc-inspections { width: 100%; font-variant-numeric: tabular-nums; }
+.lsc-inspections :is(th, td) { min-width: 0; padding: 2px 0 2px 10px; border: 0; font-size: 14px; text-align: right; white-space: nowrap; }
+.lsc-inspections :is(th, td):first-child { padding-left: 0; text-align: left; }
+.lsc-inspections td:first-child { font-weight: 400; }
+.lsc-inspections tr:last-child td { border-top: 1px solid var(--line); font-weight: 600; }
+@media print {
+  .lsc-help, .lsc-tip, .topbar, .toc, .lsc-copy-prompt { display: none; }
+  /* 浏览器打印时缺省不印底色，红底白字会变成一片空白。 */
+  body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+}
+/* 要点：总数，好、有问题、没查、不适用各几个，下面一条按比例分段的细条。 */
+.lsc-stat-points { grid-column: span 3; display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: 0 6px; align-items: baseline; align-content: center; }
+.lsc-split { display: flex; justify-content: flex-end; gap: 0 14px; font-size: 14px; white-space: nowrap; }
+.lsc-split b { font-size: 22px; font-weight: 700; line-height: 1.2; }
+.lsc-bar { display: flex; gap: 2px; grid-column: 1 / -1; height: 8px; margin-top: 5px; overflow: hidden; border-radius: 4px; }
+.lsc-bar i { flex: 1 1 0; }
+.lsc-bar .lsc-good { background: #a9d3b6; }
+.lsc-bar .lsc-unchecked { background: repeating-linear-gradient(135deg, #b9c4ca 0 3px, #eef1f2 3px 6px); }
+
+/* 概览图：每行左边是块的名字，右边一个要点一张卡。前四行是四级，后两行另成一组。 */
+.lsc-map { margin-top: 10px; overflow: hidden; border: 2px solid #43a0ed; border-radius: 14px; }
+.lsc-map + .lsc-map { margin-top: 10px; border-color: #9aa7ad; }
+.lsc-row { display: grid; grid-template-columns: 148px minmax(0, 1fr); }
+.lsc-row + .lsc-row { border-top: 1px solid #9aa7ad; }
+.lsc-row-name { padding: 9px 6px 9px 14px; background: #e6f2fd; font-size: 14px; font-weight: 600; line-height: 1.5; color: #1b2226; }
+.lsc-map + .lsc-map .lsc-row-name { background: #eef1f2; }
+.lsc-row-name b { display: block; font-size: 16px; font-weight: 600; }
+.lsc-cards { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 10px; padding: 9px 14px; }
+.lsc-card { display: flex; flex-direction: column; justify-content: center; min-width: 0; padding: 5px 10px; border: 2px solid; border-radius: 9px; font-size: 14px; font-weight: 600; line-height: 1.5; text-decoration: none; }
+.lsc-card b { display: block; font-size: 15px; font-weight: 600; }
+.lsc-card.lsc-unchecked { border: 2px dashed #7a878f; }
+.lsc-card.lsc-not-applicable { border: 1px solid #b9c4ca; font-weight: 400; }
+.lsc-card.lsc-not-applicable b { font-weight: 500; }
+.lsc-card.lsc-good { border: 1px solid #a9d3b6; font-weight: 400; }
+.lsc-card.lsc-good b { font-weight: 500; }
+a.lsc-card:hover b { text-decoration: underline; text-underline-offset: 4px; }
+a.lsc-card:focus-visible { outline: 3px solid #43a0ed; outline-offset: 1px; }
+
+/* 计分规则，规则数一块一行，下面写这次的参考分怎么算出来的。 */
+.lsc-tally { max-width: 760px; margin: 18px 0 32px; }
+.lsc-tally table { font-size: 15px; font-variant-numeric: tabular-nums; }
+.lsc-tally :is(th, td) { padding: 6px 18px 6px 0; }
+.lsc-tally :is(th, td):not(:first-child) { text-align: right; }
+.lsc-tally dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 18px; margin: 8px 0 20px; font-size: 15px; line-height: 1.7; }
+.lsc-tally dt { color: var(--muted); }
+.lsc-tally dd { margin: 0; }
+.lsc-tally p { margin-top: 8px; font-size: 14px; line-height: 1.7; color: var(--muted); }
+
+/* 六节 */
+.lsc-part-head { margin-top: 44px; padding: 7px 16px; border-radius: 8px; font-size: 16px; font-weight: 600; line-height: 1.7; }
+.lsc-part-head b { margin-right: 14px; font-size: 20px; font-weight: 600; }
+.lsc-part-head.lsc-on { outline: 3px solid var(--blue); outline-offset: 2px; }
+.lsc-checks { margin-top: 10px; font-size: 16px; }
+/* 一条意见，缺省收起。标题写全，长了换行。 */
+.lsc-checks + .lsc-part-head { margin-top: 20px; }
+.lsc-checks + .lsc-checks { margin-top: 2px; }
+.lsc-checks + .lsc-entry { margin-top: 24px; }
+.lsc-entry { position: relative; margin-top: 10px; }
+/* 「改这条」盖在标题第一行的右端。标题里的 ::before 给它留出位置，第二行起占满整行。 */
+.lsc-pick { position: absolute; top: 7px; right: 10px; z-index: 1; display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 6px; font-size: 14px; line-height: 1; white-space: nowrap; cursor: pointer; -webkit-user-select: none; user-select: none; }
+.lsc-pick input { width: 16px; height: 16px; margin: 0; cursor: pointer; }
+.lsc-pick input:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+@media screen { .lsc-item h3::before { content: ""; float: right; width: 78px; height: 28px; } }
+@media print { .lsc-pick { display: none; } }
+.lsc-item { border: 1px solid var(--rule); border-radius: 8px; }
+.lsc-item > summary { position: relative; list-style: none; padding: 10px 16px 10px 40px; border-radius: 8px; cursor: pointer; }
+.lsc-item > summary::-webkit-details-marker { display: none; }
+.lsc-item > summary::before { content: ""; position: absolute; top: 20px; left: 16px; width: 8px; height: 8px; border: solid var(--blue-text); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.lsc-item[open] > summary::before { top: 17px; transform: rotate(45deg); }
+.lsc-item > summary:hover { background: var(--grey-soft); }
+.lsc-item[open] > summary { border-bottom: 1px solid var(--rule); border-radius: 8px 8px 0 0; }
+.lsc-item h3 { font-size: 18px; line-height: 1.6; overflow-wrap: anywhere; -webkit-user-select: text; user-select: text; }
+.lsc-item h3 .lsc-tag { margin-right: 4px; vertical-align: 2px; }
+/* 证据是哪来的：实际出现过的有框、字深，读出来的只是一行灰字。都没有底色，不和级别抢。 */
+.lsc-happened, .lsc-from-reading { display: inline-block; margin-right: 4px; font: 500 12px/18px "PingFang SC", system-ui, sans-serif; white-space: nowrap; vertical-align: 2px; }
+.lsc-happened { padding: 0 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ink); font-weight: 600; color: var(--ink); }
+.lsc-from-reading { padding: 0 2px; color: var(--muted); }
+.lsc-item h3.lsc-on { color: var(--blue-text); }
+.lsc-item-body { padding: 4px 16px 18px; }
+.lsc-fields { margin: 20px 0 0; }
+.lsc-fields > li + li { margin-top: 8px; }
+.lsc-rest { margin-top: 40px; }
+.lsc-rest p + p { margin-top: 8px; }
+/* 查到哪为止：这次没查的，和本来就不查的。 */
+.lsc-bounds { margin-top: 16px; padding: 12px 18px 14px; background: var(--grey-soft); border-radius: 8px; font-size: 16px; line-height: 1.7; }
+.lsc-bounds h4 { font-size: 16px; }
+.lsc-bounds ul + h4, .lsc-bounds ul + p { margin-top: 10px; }
+.lsc-bounds b { font-weight: 600; scroll-margin-top: 30vh; }
+.lsc-bounds li.lsc-on { background: var(--blue-soft); outline: 2px solid var(--blue); outline-offset: 2px; }
+blockquote { margin: 10px 0; padding: 10px 16px; border-left: 3px solid #43a0ed; border-radius: 0 8px 8px 0; background: rgba(67,160,237,.12); }
+blockquote > :first-child { margin-top: 0; }
+pre { margin: 8px 0; padding: 10px 14px; border-radius: 6px; background: rgba(127,127,127,.1); white-space: pre-wrap; overflow-wrap: anywhere; font: 14px/1.7 ui-monospace, Menlo, monospace; }
+pre code { padding: 0; background: none; font: inherit; }
+.lsc-text-block { margin-top: 14px; }
+.lsc-text-block > * + * { margin-top: 10px; }
+.lsc-text-block > ol > li + li { margin-top: 8px; }
+.lsc-runs { min-width: 980px; margin-top: 14px; font-size: 15px; }
+.lsc-runs td:first-child, .lsc-runs td:nth-child(2) { white-space: nowrap; }
+
+/* 目录里每节的意见都列出来，不在当前这一节的只占一行。 */
+.toc-list > li:not(.current) .toc-subs .toc-title { -webkit-line-clamp: 1; }
+
+/* 底部的规则 */
+.lsc-point { margin: 18px 0 0; font-size: 17px; }
+.lsc-block > .lsc-point, .lsc-block > .lsc-rule { margin-left: 14px; margin-right: 14px; }
+@media (max-width: 760px) {
+  .lsc-row { grid-template-columns: minmax(0, 1fr); }
+  .lsc-cards { grid-auto-flow: row; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lsc-fact { white-space: normal; overflow-wrap: anywhere; }
+  .lsc-title h1 { font-size: 32px; }
+  .hero .lead { font-size: 18px; }
+  .lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) { gap: 1px 6px; padding: 8px 9px; }
+  .lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > b { grid-row: auto; }
+  .lsc-stat > .lsc-tag:last-child { grid-row: auto; }
+  .lsc-stat > small { grid-column: 1 / -1; }
+  .lsc-stat:not(.lsc-stat-grade, .lsc-stat-points) > b { font-size: 28px; }
+  .lsc-stat > .lsc-tag { padding: 0 6px; font-size: 12px; }
+  .lsc-stat-grade { padding: 12px 16px; }
+  .lsc-tally table, .lsc-tally th { font-size: 13px; }
+  .lsc-tally :is(th, td) { padding-right: 6px; }
+  /* 四个数单独占一行，屏幕再窄也放得下。 */
+  .lsc-split { grid-column: 1 / -1; justify-content: space-between; gap: 0 8px; }
+  .lsc-stat-grade > b { font-size: 32px; }
+  .lsc-score b { font-size: 40px; }
+}
+.lsc-rule { margin-left: 14px; margin-right: 14px; }
+.lsc-rule { margin: 16px 0; padding: 10px 16px; border-left: 4px solid rgba(127,127,127,.4); font-size: 16px; line-height: 1.7; }
+.lsc-rule.lsc-on, .lsc-point.lsc-on { background: rgba(127,127,127,.18); }
+.lsc-rule h5 { margin: 0; font-size: 16px; }
+.lsc-rule p, .lsc-rule ul { margin: 6px 0 0; }
+
+/* ── 窄屏 ── */
+
+@container (max-width: 754px) {
+  .lead { font-size: 18px; }
+  main > section { margin-top: 84px; padding-top: 26px; }
+  .more-body { padding-left: 0; }
+}
+/* 窄屏：名字、总评那句话、数字卡、版本和目录，从上往下排。 */
+@container (max-width: 700px) {
+  .lsc-top { display: block; }
+  .lsc-board { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .lsc-stat-grade { grid-column: 1 / -1; grid-row: auto; }
+  .lsc-meta { max-width: none; margin-top: 12px; }
+  .lsc-meta dd { white-space: normal; overflow-wrap: anywhere; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
